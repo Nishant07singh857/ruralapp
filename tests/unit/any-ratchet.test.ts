@@ -17,7 +17,7 @@ import { join } from "node:path";
 // 974 at first measure; 989 after concurrent P1 batches landed in the
 // same tree — parent must re-baseline once all batches are integrated,
 // then this number only moves down.
-const ANY_CEILING = 989;
+const ANY_CEILING = 894; // 2026-12-25 panel round: catch-any cleanup
 const ANY_RE = /(: any\b|as any\b|any\[\]|<any>|Array<any>)/g;
 
 function countAny(dir: string): number {

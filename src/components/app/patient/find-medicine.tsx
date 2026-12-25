@@ -35,7 +35,7 @@ import {
 } from '@/components/app/common/states'
 import { MedicineImage } from '@/components/app/common/medicine-image'
 import { toast } from 'sonner'
-import { EmptyArt } from './kit'
+import { EmptyArt, SortSelect, safeNumber, tOr } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface Medicine {
@@ -223,6 +223,7 @@ export function FindMedicine() {
   const [searched, setSearched] = React.useState(false)
   const [expanded, setExpanded] = React.useState<Record<string, boolean>>({})
   const [visibleCount, setVisibleCount] = React.useState(20)
+  const [sort, setSort] = React.useState('relevance')
   const [pincode, setPincode] = React.useState('')
   const cart = useAppStore((s) => s.cart)
   const searchSeqRef = React.useRef(0)
@@ -241,12 +242,13 @@ export function FindMedicine() {
     setAiLoading(true)
     try {
       const data = await api.post<{ matches: AiMatch[] }>('/ai/medicine-match', { query: q })
+      if (aiQueryRef.current !== q.trim()) return // stale response
       setAiMatches(Array.isArray(data?.matches) ? data.matches : [])
-    } catch (e: any) {
+    } catch (e) {
       // Silent — AI is best-effort; do not toast error on every keystroke
-      setAiMatches([])
+      if (aiQueryRef.current === q.trim()) setAiMatches([])
     } finally {
-      setAiLoading(false)
+      if (aiQueryRef.current === q.trim()) setAiLoading(false)
     }
   }, [])
 
@@ -285,9 +287,9 @@ export function FindMedicine() {
           }
         )
         if (searchSeqRef.current !== seq) return // stale response
-        setResults(data.results || [])
+        setResults((Array.isArray(data?.results) ? data.results : []).filter((r) => r?.medicine?.id))
         setSearched(true)
-      } catch (e: any) {
+      } catch (e) {
         if (searchSeqRef.current !== seq) return
         setError(friendlyError(e))
       } finally {
@@ -512,11 +514,34 @@ export function FindMedicine() {
         />
       ) : (
         <div className="space-y-4">
-          <p className="text-base text-sw-muted">
-            {t('pat2.find.resultsCount', { count: results.length, radius })}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-base text-sw-muted" role="status">
+              {t('pat2.find.resultsCount', { count: results.length, radius })}
+            </p>
+            <SortSelect value={sort} onChange={setSort} label={t('common.sort')}
+              options={[
+                { value: 'relevance', label: tOr(t, 'pat2.find.sortRelevance', 'Best match') },
+                { value: 'price', label: tOr(t, 'pat2.find.sortPrice', 'Lowest price') },
+                { value: 'distance', label: t('pat.sortNearest') },
+                { value: 'name', label: t('pat.sortName') },
+              ]} />
+          </div>
           <div className="grid gap-4 xl:grid-cols-2">
-            {results.slice(0, visibleCount).map((r) => (
+            {[...results].sort((a, b) => {
+              const best = (r: SearchResult) => (r.pharmacies || []).filter((x) => x.availabilityStatus !== 'OUT_OF_STOCK')
+              if (sort === 'price') {
+                const pa = Math.min(...best(a).map((x) => safeNumber(x.sellingPrice, Number.MAX_SAFE_INTEGER)), Number.MAX_SAFE_INTEGER)
+                const pb = Math.min(...best(b).map((x) => safeNumber(x.sellingPrice, Number.MAX_SAFE_INTEGER)), Number.MAX_SAFE_INTEGER)
+                return pa - pb
+              }
+              if (sort === 'distance') {
+                const da = Math.min(...best(a).map((x) => safeNumber(x.distanceKm, Number.MAX_SAFE_INTEGER)), Number.MAX_SAFE_INTEGER)
+                const db = Math.min(...best(b).map((x) => safeNumber(x.distanceKm, Number.MAX_SAFE_INTEGER)), Number.MAX_SAFE_INTEGER)
+                return da - db
+              }
+              if (sort === 'name') return String(a.medicine.name || '').localeCompare(String(b.medicine.name || ''))
+              return 0
+            }).slice(0, visibleCount).map((r) => (
               <MedicineResultCard
                 key={r.medicine.id}
                 result={r}
@@ -668,7 +693,7 @@ function MedicineResultCard({
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-sw-muted">
                   <span className="inline-flex items-center gap-1">
                     <MapPin className="h-4 w-4" aria-hidden />
-                    {p.distanceKm != null ? t('pat2.common.km', { distance: p.distanceKm }) : '—'}
+                    {p.distanceKm != null && Number.isFinite(p.distanceKm) ? t('pat2.common.km', { distance: safeNumber(p.distanceKm).toFixed(1) }) : '—'}
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Clock className="h-4 w-4" aria-hidden />

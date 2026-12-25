@@ -53,6 +53,10 @@ const LabViews = dynamic(() => import('@/components/app/lab/views').then(m => m.
 const DeliveryViews = dynamic(() => import('@/components/app/delivery/views').then(m => m.DeliveryViews), { ssr: false })
 const AshaViews = dynamic(() => import('@/components/app/asha/views').then(m => m.AshaViews), { ssr: false })
 const VoiceOperator = dynamic(() => import('@/components/app/common/voice-operator').then(m => m.VoiceOperator), { ssr: false })
+const PanelSettings = dynamic(() => import('@/components/app/layout/panel-settings').then(m => m.PanelSettings), { ssr: false })
+import { useAshaPanelEnabled } from '@/components/app/common/panel-config'
+import { performLogout } from '@/lib/client-session'
+import './pharmacy/pharmacy.css'
 const LoginScreen = dynamic(() => import('@/components/app/login').then(m => m.LoginScreen))
 const PharmacyRegisterScreen = dynamic(() => import('@/components/app/pharmacy-register').then(m => m.PharmacyRegisterScreen))
 const RegisterRequestScreen = dynamic(() => import('@/components/app/register-request').then(m => m.RegisterRequestScreen))
@@ -112,6 +116,7 @@ function AppShellInner({ hasSessionCookie, googleClientId, partnerRole }: AppShe
   const legalPage = useAppStore((s) => s.legalPage)
   const authView = useAppStore((s) => s.authView)
   const pathname = usePathname() ?? '/'
+  const ashaPanel = useAshaPanelEnabled()
   const router = useRouter()
 
   // Session/cart are memory-only (HIGH 25, no PHI in localStorage): after
@@ -225,6 +230,18 @@ function AppShellInner({ hasSessionCookie, googleClientId, partnerRole }: AppShe
   // First-login forced password change (admin-created ID on a temporary
   // password): no dashboard until the user sets their own password.
   // Forgot/reset stay reachable — resetting also clears the flag.
+  if (session?.role === 'ASHA_WORKER' && ashaPanel.loaded && !ashaPanel.enabled) {
+    return (
+      <div className="sw-shell-bg flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center text-foreground" role="alert">
+        <p className="text-xl font-semibold">ASHA panel abhi band hai</p>
+        <p className="max-w-sm text-base text-muted-foreground">Admin ne ASHA panel band kiya hai. Aapka data surakshit hai — panel chalu hote hi sab waisa hi milega.</p>
+        <button type="button" onClick={() => { void performLogout() }} className="min-h-12 rounded-full bg-[#0b3b36] px-6 text-base font-semibold text-white outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">
+          {t('common.logout')}
+        </button>
+      </div>
+    )
+  }
+
   if (session && !(route.kind === 'auth' && (route.authView === 'forgot' || route.authView === 'reset'))) {
     if ((session as any).mustChangePassword) {
       return <ForcedPasswordGate>{null}</ForcedPasswordGate>
@@ -270,13 +287,12 @@ function AppShellInner({ hasSessionCookie, googleClientId, partnerRole }: AppShe
                   {/* Footer lives inside the scroll area (not pinned under
                       the fixed bottom nav); main's pb clears nav+safe-area
                       so every footer link scrolls fully into reach. */}
-                  {session.role !== 'ASHA_WORKER' && session.role !== ROLES.PHARMACY_ADMIN && session.role !== ROLES.PHARMACIST && <Footer />}
+                  {/* Policy/legal only in Settings (big-company pattern, all panels) */}
                 </main>
               </div>
             </div>
 
             <MobileNav />
-            <ChatWidget />
           </div>
         <LegalDialog page={legalPage} />
       </FcmProvider>
@@ -384,20 +400,29 @@ function PharmacyRegisterWithFooter({ legalPage }: { legalPage: any }) {
   )
 }
 
+const SETTINGS_VIEWS = new Set(['settings', 'doc-settings', 'lab-settings', 'del-settings', 'asha-settings', 'admin-settings'])
+
 function ViewRenderer() {
   const session = useAppStore((s) => s.session)
   const view = useAppStore((s) => s.view)
   if (!session) return null
-  if (session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER) return <PatientViews />
+  // Same compact font/density as pharmacy in every panel (.ph-sec);
+  // pharmacy views already carry it per-section.
+  const wrap = (node: React.ReactNode) =>
+    session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST || view === 'ph-assisted'
+      ? <>{node}</>
+      : <div className="ph-sec min-w-0">{node}</div>
+  if (SETTINGS_VIEWS.has(view)) return wrap(<PanelSettings />)
+  if (session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER) return wrap(<PatientViews />)
   // ASHA ka apna panel /asha hai; purana assisted-ordering kaam sirf
   // ph-assisted view par pharmacy shell se chalta rahe (route guard bhi
   // ASHA ko sirf /pharmacy/assisted tak jaane deta hai — routes.ts).
-  if (session.role === 'ASHA_WORKER') return view === 'ph-assisted' ? <PharmacyViews /> : <AshaViews />
+  if (session.role === 'ASHA_WORKER') return view === 'ph-assisted' ? <PharmacyViews /> : wrap(<AshaViews />)
   if (session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST) return <PharmacyViews />
-  if (session.role === ROLES.DOCTOR) return <DoctorViews />
-  if (session.role === ROLES.DELIVERY_PARTNER) return <DeliveryViews />
-  if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN || session.role === 'SUPPORT_AGENT') return <AdminViews />
-  if (session.role === ROLES.LAB_ADMIN || session.role === 'LAB_OPERATOR') return <LabViews />
+  if (session.role === ROLES.DOCTOR) return wrap(<DoctorViews />)
+  if (session.role === ROLES.DELIVERY_PARTNER) return wrap(<DeliveryViews />)
+  if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN || session.role === 'SUPPORT_AGENT') return wrap(<AdminViews />)
+  if (session.role === ROLES.LAB_ADMIN || session.role === 'LAB_OPERATOR') return wrap(<LabViews />)
   return <UnknownRole />
 }
 

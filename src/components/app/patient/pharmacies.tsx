@@ -37,7 +37,7 @@ import {
 } from '@/components/app/common/states'
 import { StarDisplay, StarPicker } from './reviews'
 import { toast } from 'sonner'
-import { EmptyArt, fmtDate } from './kit'
+import { EmptyArt, fmtDate, fmtRating, safeNumber, ShowMore, SortSelect, tOr, useVisibleCount, useInFlightGuard } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface Pharmacy {
@@ -100,6 +100,7 @@ interface PharmacyDetail extends Pharmacy {
 // ---------------- Reviews tab inside pharmacy dialog ----------------
 function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; pharmacyName: string }) {
   const t = useT()
+  const guard = useInFlightGuard()
   const reviewsQuery = useReviews<{ items: PharmacyReview[]; avgRating: number | null; ratingCount: number }>('PHARMACY', pharmacyId)
   const createReview = useCreateReview()
   const reviews = reviewsQuery.data?.items || []
@@ -118,6 +119,7 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
 
 
   const submit = async () => {
+    if (!guard.tryStart('setSubmitting')) return
     setSubmitting(true)
     try {
       await createReview.mutateAsync({
@@ -133,10 +135,10 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
       setComment('')
       setRating(5)
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
-      setSubmitting(false)
+      guard.end('setSubmitting'); setSubmitting(false)
     }
   }
 
@@ -166,7 +168,7 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
         <div className="flex items-center gap-3">
           <StarDisplay value={avg || 0} size={18} />
           <div className="text-base text-sw-ink">
-            <span className="text-lg font-semibold text-sw-forest">{avg ? avg.toFixed(1) : '—'}</span>
+            <span className="text-lg font-semibold text-sw-forest">{fmtRating(avg)}</span>
             <span className="text-sw-muted"> {t('pat2.pharm.reviewsCount', { count })}</span>
           </div>
         </div>
@@ -264,6 +266,9 @@ export function PharmaciesView() {
   const [search, setSearch] = React.useState('')
   const [sort, setSort] = React.useState<'nearest' | 'rating' | 'name'>('nearest')
   const [inventorySearch, setInventorySearch] = React.useState('')
+  const [inventorySort, setInventorySort] = React.useState('name')
+  const visible = useVisibleCount(12, `${search}|${sort}`)
+  const inventoryVisible = useVisibleCount(20, `${inventorySearch}|${inventorySort}|${selectedId}`)
   const [open, setOpen] = React.useState(false)
   const detailQuery = usePharmacy<{ pharmacy: Pharmacy; inventory: InventoryItem[]; summary: any }>(open ? selectedId : null)
   const selected: PharmacyDetail | null = detailQuery.data
@@ -305,9 +310,9 @@ export function PharmaciesView() {
       `${ph.name} ${ph.city || ''} ${ph.pincode || ''} ${ph.address}`.toLowerCase()
         .includes(search.trim().toLowerCase()))
     .sort((a, b) =>
-      sort === 'name' ? a.name.localeCompare(b.name)
-      : sort === 'rating' ? (b.rating || 0) - (a.rating || 0)
-      : (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999))
+      sort === 'name' ? String(a.name || '').localeCompare(String(b.name || ''))
+      : sort === 'rating' ? safeNumber(b.rating) - safeNumber(a.rating)
+      : safeNumber(a.distanceKm, 9999) - safeNumber(b.distanceKm, 9999))
 
   if (loading) return <DesignLoadingState label={t('common.loading')} rows={3} />
   if (error) {
@@ -353,11 +358,14 @@ export function PharmaciesView() {
         {!coords && (
           <Button
             variant="outline" className="min-h-14 rounded-full px-5"
-            onClick={() => navigator.geolocation?.getCurrentPosition(
-              (pos) => setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-              () => toast.error(t('pat.locationDenied')),
-              { timeout: 8000, maximumAge: 600000 },
-            )}
+            onClick={() => {
+              if (!navigator.geolocation) { toast.error(t('pat.locationDenied')); return }
+              navigator.geolocation.getCurrentPosition(
+                (pos) => setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+                () => toast.error(t('pat.locationDenied')),
+                { timeout: 8000, maximumAge: 600000 },
+              )
+            }}
           >
             {t('pat.useLocation')}
           </Button>
@@ -365,14 +373,15 @@ export function PharmaciesView() {
       </div>
 
       {visiblePharmacies.length === 0 ? (
-        <EmptyArt kind="search"
-         
-          title={t('pat.noVerifiedPharmacies')}
-          sub={t('pat2.pharm.emptyMsg')}
-        />
+        pharmacies.length > 0 ? (
+          <EmptyArt kind="search" title={tOr(t, 'pat2.common.noMatches', 'No matches found')}
+            action={<Button variant="outline" className="min-h-12 rounded-full px-5" onClick={() => setSearch('')}>{tOr(t, 'pat2.common.clearSearch', 'Clear search')}</Button>} />
+        ) : (
+          <EmptyArt kind="search" title={t('pat.noVerifiedPharmacies')} sub={t('pat2.pharm.emptyMsg')} />
+        )
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {visiblePharmacies.map((p) => (
+          {visiblePharmacies.slice(0, visible.count).map((p) => (
             <button
               key={p.id}
               type="button"
@@ -405,7 +414,7 @@ export function PharmaciesView() {
                 {p.rating > 0 && (p.ratingCount ?? 0) > 0 ? (
                   <span className="inline-flex items-center gap-1.5 font-semibold text-sw-forest">
                     <Star className="h-5 w-5 fill-sw-olive text-sw-olive" aria-hidden />
-                    {p.rating.toFixed(1)} ({p.ratingCount})
+                    {fmtRating(p.rating)} ({p.ratingCount})
                   </span>
                 ) : <span />}
                 {p.operatingHours && (
@@ -418,6 +427,10 @@ export function PharmaciesView() {
           ))}
         </div>
       )}
+
+      <ShowMore shown={Math.min(visible.count, visiblePharmacies.length)} total={visiblePharmacies.length}
+        onMore={visible.showMore} label={tOr(t, 'pat2.common.showMore', 'Show more')}
+        countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(visible.count, visiblePharmacies.length)} of ${visiblePharmacies.length}`, { shown: Math.min(visible.count, visiblePharmacies.length), total: visiblePharmacies.length })} />
 
       {/* Pharmacy inventory dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
@@ -489,11 +502,29 @@ export function PharmaciesView() {
                       className="min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted"
                     />
                   </label>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm text-sw-muted" role="status">
+                      {tOr(t, 'pat2.common.showing', `Showing ${Math.min(inventoryVisible.count, (selected.inventory || []).filter((inv) => inv?.medicine?.name && (!inventorySearch.trim() || inv.medicine.name.toLowerCase().includes(inventorySearch.trim().toLowerCase()))).length)} of ${(selected.inventory || []).filter((inv) => inv?.medicine?.name && (!inventorySearch.trim() || inv.medicine.name.toLowerCase().includes(inventorySearch.trim().toLowerCase()))).length}`, { shown: Math.min(inventoryVisible.count, (selected.inventory || []).filter((inv) => inv?.medicine?.name && (!inventorySearch.trim() || inv.medicine.name.toLowerCase().includes(inventorySearch.trim().toLowerCase()))).length), total: (selected.inventory || []).filter((inv) => inv?.medicine?.name && (!inventorySearch.trim() || inv.medicine.name.toLowerCase().includes(inventorySearch.trim().toLowerCase()))).length })}
+                    </span>
+                    <SortSelect value={inventorySort} onChange={setInventorySort} label={t('common.sort')}
+                      options={[
+                        { value: 'name', label: t('pat.sortName') },
+                        { value: 'price', label: tOr(t, 'pat2.pharm.sortPrice', 'Lowest price') },
+                      ]} />
+                  </div>
                   {(selected.inventory || []).length === 0 ? (
                     <EmptyArt kind="search" title={t('pat.noInventory')} />
+                  ) : !(selected.inventory || []).some((inv) => inv?.medicine?.name && (!inventorySearch.trim() || inv.medicine.name.toLowerCase().includes(inventorySearch.trim().toLowerCase()))) ? (
+                    <EmptyArt kind="search" title={tOr(t, 'pat2.common.noMatches', 'No matches found')}
+                      action={<Button variant="outline" className="min-h-12 rounded-full px-5" onClick={() => setInventorySearch('')}>{tOr(t, 'pat2.common.clearSearch', 'Clear search')}</Button>} />
                   ) : (
                     (selected.inventory || [])
+                      .filter((inv) => inv?.medicine?.name)
                       .filter((inv) => !inventorySearch.trim() || inv.medicine.name.toLowerCase().includes(inventorySearch.trim().toLowerCase()))
+                      .sort((a, b) => inventorySort === 'price'
+                        ? safeNumber(a.sellingPrice, Number.MAX_SAFE_INTEGER) - safeNumber(b.sellingPrice, Number.MAX_SAFE_INTEGER)
+                        : String(a.medicine.name).localeCompare(String(b.medicine.name)))
+                      .slice(0, inventoryVisible.count)
                       .map((inv) => (
                       <div
                         key={inv.id}
@@ -530,6 +561,10 @@ export function PharmaciesView() {
                       </div>
                     ))
                   )}
+                  <ShowMore shown={Math.min(inventoryVisible.count, (selected.inventory || []).filter((inv) => inv?.medicine?.name && (!inventorySearch.trim() || inv.medicine.name.toLowerCase().includes(inventorySearch.trim().toLowerCase()))).length)}
+                    total={(selected.inventory || []).filter((inv) => inv?.medicine?.name && (!inventorySearch.trim() || inv.medicine.name.toLowerCase().includes(inventorySearch.trim().toLowerCase()))).length}
+                    onMore={inventoryVisible.showMore} label={tOr(t, 'pat2.common.showMore', 'Show more')}
+                    countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(inventoryVisible.count, (selected.inventory || []).length)} of ${(selected.inventory || []).length}`, { shown: Math.min(inventoryVisible.count, (selected.inventory || []).length), total: (selected.inventory || []).length })} />
                 </div>
 
                 {selected.summary && selected.summary.nearExpiry > 0 && (

@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
 import { useT } from '@/components/app/common/use-t'
 import { useConfirm } from '@/components/app/common/confirm-dialog'
-import { BarRow } from './shared'
+import { BarRow, safeNum, safeArr, LoadMore, SkeletonRows } from './shared'
 import { SectionCard } from '@/components/design/section-card'
 import { EmptyArt } from '@/components/design/empty-art'
 import { FlaskConical } from 'lucide-react'
@@ -36,15 +36,30 @@ export function AdminExperiments() {
   const [items, setItems] = React.useState<ExperimentRow[]>([])
   const [error, setError] = React.useState<string | null>(null)
   const [form, setForm] = React.useState({ key: '', surface: '', rolloutPercent: '10' })
+  const [loading, setLoading] = React.useState(true)
+  const [busy, setBusy] = React.useState<string | null>(null)
+  const [visible, setVisible] = React.useState(20)
+  const busyRef = React.useRef<string | null>(null)
+  React.useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('admin-experiment-draft')
+      if (raw) setForm({ key: '', surface: '', rolloutPercent: '10', ...JSON.parse(raw) })
+    } catch { /* ignore */ }
+  }, [])
+  React.useEffect(() => {
+    try { sessionStorage.setItem('admin-experiment-draft', JSON.stringify(form)) } catch { /* ignore */ }
+  }, [form])
 
   const load = React.useCallback(async () => {
+    setLoading(true)
     try {
       const data = await api.get<{ items: ExperimentRow[] }>('/experiments')
-      setItems(data.items ?? [])
+      setItems(safeArr<ExperimentRow>(data?.items).filter((x) => x && x.key)
+        .map((x) => ({ ...x, rolloutPercent: Math.min(100, Math.max(0, safeNum(x.rolloutPercent))) })))
       setError(null)
     } catch (e) {
       setError(friendlyError(e, t('admin4.experiments.failedToLoadExperiments')))
-    }
+    } finally { setLoading(false) }
   }, [t])
 
   React.useEffect(() => {
@@ -52,10 +67,12 @@ export function AdminExperiments() {
   }, [load])
 
   async function create() {
+    if (busyRef.current) return
     const rollout = parseIntInRange(form.rolloutPercent, 0, 100)
-    if (!form.key.trim() || !form.surface.trim() || rollout == null) {
+    if (!/^[a-z0-9_]+$/.test(form.key.trim()) || !form.surface.trim() || rollout == null) {
       toast.error(t('common.error')); return
     }
+    busyRef.current = 'create'; setBusy('create')
     try {
       await api.post('/experiments', {
         key: form.key.trim(),
@@ -70,19 +87,22 @@ export function AdminExperiments() {
       })
       toast.success(t('admin4.experiments.experimentCreatedAsDRAFT'))
       setForm({ key: '', surface: '', rolloutPercent: '10' })
+      try { sessionStorage.removeItem('admin-experiment-draft') } catch { /* ignore */ }
       await load()
     } catch (e) {
       toast.error(friendlyError(e, t('admin4.experiments.createFailed')))
-    }
+    } finally { busyRef.current = null; setBusy(null) }
   }
 
   async function patch(key: string, body: Record<string, unknown>) {
+    if (busyRef.current) return
+    busyRef.current = key; setBusy(key)
     try {
       await api.patch('/experiments', { key, ...body })
       await load()
     } catch (e) {
       toast.error(friendlyError(e, t('admin4.experiments.updateFailed')))
-    }
+    } finally { busyRef.current = null; setBusy(null) }
   }
 
   return (
@@ -105,7 +125,12 @@ export function AdminExperiments() {
         <p className="max-w-3xl text-base leading-relaxed text-sw-muted">
           {t('admin.experiments.guardrail')}
         </p>
-        {error ? <p role="alert" className="text-base font-bold text-destructive">{error}</p> : null}
+        {error ? (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3">
+            <p className="text-base font-bold text-destructive">{error}</p>
+            <Button variant="outline" className="min-h-12" onClick={() => void load()}>{t('common.retry')}</Button>
+          </div>
+        ) : null}
         <div className="flex flex-wrap gap-2">
           <Input
             placeholder={t('admin4.experiments.keySnakeCase')}
@@ -132,10 +157,11 @@ export function AdminExperiments() {
             onChange={(e) => setForm({ ...form, rolloutPercent: e.target.value })}
             className="w-28 shrink-0 text-base tabular-nums"
           />
-          <Button arrowChip onClick={create} disabled={!form.key || !form.surface} className="min-h-12">{t('admin.experiments.createDraft')}</Button>
+          <Button arrowChip onClick={create} disabled={busy !== null || !form.key.trim() || !form.surface.trim()} aria-busy={busy === 'create' || undefined} className="min-h-12">{t('admin.experiments.createDraft')}</Button>
         </div>
+        {loading && items.length === 0 ? <SkeletonRows label={t('common.loading')} rows={3} /> : null}
         <div className="space-y-2">
-          {items.map((x) => (
+          {items.slice(0, visible).map((x) => (
             <div key={x.key} className="flex flex-wrap items-center gap-2 rounded-card border border-sw-hairline bg-sw-card p-4">
               <span className="min-w-0 break-all font-mono text-base font-bold text-sw-forest">{x.key}</span>
               <Badge variant="outline" className="bg-sw-sage text-sw-forest">{x.surface}</Badge>
@@ -145,15 +171,17 @@ export function AdminExperiments() {
               </span>
               <span className="ms-auto flex flex-wrap gap-2">
                 {x.status !== 'RUNNING' ? (
-                  <Button size="sm" variant="outline" className="min-h-12" onClick={() => patch(x.key, { status: 'RUNNING', killed: false })}>{t('admin.experiments.start')}</Button>
+                  <Button size="sm" variant="outline" className="min-h-12" disabled={busy !== null} onClick={async () => { if (await confirm(`${x.key} — ${t('admin.experiments.start')}?`)) void patch(x.key, { status: 'RUNNING', killed: false }) }}>{t('admin.experiments.start')}</Button>
                 ) : (
-                  <Button size="sm" variant="outline" className="min-h-12" onClick={() => patch(x.key, { status: 'PAUSED' })}>{t('admin.experiments.pause')}</Button>
+                  <Button size="sm" variant="outline" className="min-h-12" disabled={busy !== null} onClick={() => patch(x.key, { status: 'PAUSED' })}>{t('admin.experiments.pause')}</Button>
                 )}
-                <Button size="sm" variant="destructive" className="min-h-12" onClick={async () => { if (await confirm(`${x.key} — ${t('admin.experiments.killSwitch')}?`, { destructive: true })) void patch(x.key, { killed: true }) }}>{t('admin.experiments.killSwitch')}</Button>
+                <Button size="sm" variant="destructive" className="min-h-12" disabled={busy !== null || x.killed} onClick={async () => { if (await confirm(`${x.key} — ${t('admin.experiments.killSwitch')}?`, { destructive: true })) void patch(x.key, { killed: true }) }}>{t('admin.experiments.killSwitch')}</Button>
               </span>
             </div>
           ))}
-          {items.length === 0 && !error ? (
+          <LoadMore shown={Math.min(visible, items.length)} total={items.length}
+            label={t('common.viewAll')} onMore={() => setVisible((v) => v + 20)} />
+          {items.length === 0 && !error && !loading ? (
             <EmptyArt kind="chart" title={t('admin.experiments.empty')} sub={t('admin6.experiments.emptySub')} />
           ) : null}
         </div>

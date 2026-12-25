@@ -31,7 +31,8 @@ import {
 } from '@/components/design/states'
 import { toast } from 'sonner'
 import { openLabReport, transitionLabOrder } from '@/components/app/lab/lab-api'
-import { EmptyArt, fmtDate, fmtDateTime, statusLabel } from './kit'
+import { EmptyArt, fmtDate, fmtDateTime, statusLabel, useInFlightGuard, ListSearch, SortSelect, Segmented, tOr, ShowMore, useVisibleCount } from './kit'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { friendlyError } from '@/lib/friendly-error'
 import { BackButton } from '@/components/design/back-button'
 
@@ -48,8 +49,8 @@ interface LabOrder {
   hasReport: boolean
   reportAvailable: boolean
   createdAt: string
-  test: { id: string; name: string; sampleType: string | null; reportTime: string | null }
-  lab: { id: string; name: string; address: string; city: string | null }
+  test?: { id: string; name: string; sampleType: string | null; reportTime: string | null } | null
+  lab?: { id: string; name: string; address: string; city: string | null } | null
 }
 
 const TIMELINE = ['BOOKED', 'SAMPLE_COLLECTED', 'PROCESSING', 'REPORT_READY', 'DELIVERED']
@@ -64,6 +65,7 @@ const STAGE_ICON: Record<string, React.ComponentType<{ className?: string }>> = 
 
 export function LabOrdersView() {
   const t = useT()
+  const guard = useInFlightGuard()
   const viewParams = useAppStore((s) => s.viewParams)
   const setView = useAppStore((s) => s.setView)
   const initialId = viewParams.id
@@ -72,41 +74,50 @@ export function LabOrdersView() {
   const [error, setError] = React.useState<string | null>(null)
   const [expandedId, setExpandedId] = React.useState<string | null>(null)
   const [busyId, setBusyId] = React.useState<string | null>(null)
-  const [confirmCancelId, setConfirmCancelId] = React.useState<string | null>(null)
+  const { confirm, confirmDialog } = useConfirm()
+  const [search, setSearch] = React.useState('')
+  const [filter, setFilter] = React.useState<'all' | 'active' | 'done'>('all')
+  const [sort, setSort] = React.useState('newest')
+  const visible = useVisibleCount(10, `${search}|${filter}|${sort}`)
 
   const downloadReport = async (o: LabOrder) => {
+    if (!guard.tryStart(String(o.id))) return
     setBusyId(o.id)
     try {
       // Ownership-checked signed URL (5 min) — reports are never public links.
       await openLabReport(o.id)
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('pat2.labOrders.downloadError')))
     } finally {
-      setBusyId(null)
+      guard.end(); setBusyId(null)
     }
   }
 
   const cancelOrder = async (o: LabOrder) => {
+    if (!await confirm(t('pat.cancelLabConfirm'), { destructive: true })) return
+    if (!guard.tryStart(String(o.id))) return
     setBusyId(o.id)
     try {
       await transitionLabOrder(o.id, 'CANCELLED')
       toast.success(t('pat2.labOrders.cancelledToast'))
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('pat2.labOrders.cancelError')))
     } finally {
-      setBusyId(null)
+      guard.end(); setBusyId(null)
     }
   }
 
+  const loadedOnce = React.useRef(false)
   const load = React.useCallback(async () => {
-    setLoading(true)
+    if (!loadedOnce.current) setLoading(true)
     setError(null)
     try {
       const data = await api.get<{ items: LabOrder[] }>('/lab-orders')
-      setOrders(data.items || [])
+      loadedOnce.current = true
+      setOrders(Array.isArray(data?.items) ? data.items : [])
       if (initialId) setExpandedId(initialId)
-    } catch (e: any) {
+    } catch (e) {
       setError(friendlyError(e))
     } finally {
       setLoading(false)
@@ -115,8 +126,21 @@ export function LabOrdersView() {
 
   React.useEffect(() => { load() }, [load])
 
+  const filtered = orders
+    .filter((o) => {
+      if (filter === 'active' && ['DELIVERED', 'CANCELLED'].includes(o.status)) return false
+      if (filter === 'done' && !['DELIVERED', 'CANCELLED'].includes(o.status)) return false
+      const q = search.trim().toLowerCase()
+      return !q || `${o.orderCode || ''} ${o.test?.name || ''} ${o.lab?.name || ''}`.toLowerCase().includes(q)
+    })
+    .sort((a, b) => sort === 'oldest'
+      ? String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+      : sort === 'scheduled'
+        ? String(a.scheduledAt || '').localeCompare(String(b.scheduledAt || ''))
+        : String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+
   if (loading) return <DesignLoadingState label={t('common.loading')} rows={3} />
-  if (error) {
+  if (error && orders.length === 0) {
     return (
       <DesignErrorState
         title={t('common.error')}
@@ -148,6 +172,37 @@ export function LabOrdersView() {
           <span className="hidden sm:inline">{t('common.refresh')}</span>
         </Button>
       </header>
+      {confirmDialog}
+      {error ? (
+        <p role="alert" className="flex flex-wrap items-center gap-3 rounded-card border border-destructive/40 bg-destructive/5 p-4 text-base">
+          <span className="min-w-0 flex-1">{error}</span>
+          <Button variant="outline" size="sm" className="min-h-12 rounded-full px-4" onClick={load}>{t('common.retry')}</Button>
+        </p>
+      ) : null}
+      {orders.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <ListSearch value={search} onChange={setSearch}
+            placeholder={tOr(t, 'pat2.labOrders.search', 'Search test, lab or order code')}
+            label={tOr(t, 'pat2.labOrders.search', 'Search test, lab or order code')} />
+          <SortSelect value={sort} onChange={setSort} label={t('common.sort')}
+            options={[
+              { value: 'newest', label: tOr(t, 'pat2.common.sortNewest', 'Newest first') },
+              { value: 'oldest', label: tOr(t, 'pat2.common.sortOldest', 'Oldest first') },
+              { value: 'scheduled', label: tOr(t, 'pat2.labOrders.sortScheduled', 'Scheduled first') },
+            ]} />
+        </div>
+      ) : null}
+      {orders.length > 0 ? (
+        <Segmented
+          options={[
+            { value: 'all', label: t('pat2.orders.all'), badge: orders.length || undefined },
+            { value: 'active', label: t('pat.active'), badge: orders.filter((o) => !['DELIVERED', 'CANCELLED'].includes(o.status)).length || undefined },
+            { value: 'done', label: t('pat.completed'), badge: orders.filter((o) => ['DELIVERED', 'CANCELLED'].includes(o.status)).length || undefined },
+          ]}
+          value={filter}
+          onChange={(v) => setFilter(v as typeof filter)}
+        />
+      ) : null}
 
       {orders.length === 0 ? (
         <EmptyArt kind="chart"
@@ -160,9 +215,14 @@ export function LabOrdersView() {
             </ArrowButton>
           }
         />
+      ) : filtered.length === 0 ? (
+        <EmptyArt kind="search"
+          title={tOr(t, 'pat2.common.noMatches', 'No matches found')}
+          action={<Button variant="outline" className="min-h-12 rounded-full px-5" onClick={() => { setSearch(''); setFilter('all') }}>{tOr(t, 'pat2.common.clearSearch', 'Clear search')}</Button>}
+        />
       ) : (
         <div className="space-y-4">
-          {orders.map((o) => {
+          {filtered.slice(0, visible.count).map((o) => {
             const expanded = expandedId === o.id
             const currentIdx = TIMELINE.indexOf(o.status)
             const cancelled = o.status === 'CANCELLED'
@@ -181,10 +241,10 @@ export function LabOrdersView() {
                     </span>
                     <div className="min-w-0">
                       <h2 className="text-xl leading-snug font-semibold text-sw-forest">
-                        {o.test.name}
+                        {o.test?.name || t('lab.test')}
                       </h2>
                       <p className="mt-0.5 text-sm text-sw-muted">
-                        {o.orderCode} · {o.lab.name}
+                        {o.orderCode} · {o.lab?.name || t('lab.lab')}
                       </p>
                     </div>
                   </div>
@@ -235,7 +295,7 @@ export function LabOrdersView() {
                   <div>
                     <dt className="text-sm text-sw-muted">{t('pat.sample')}</dt>
                     <dd className="mt-0.5 text-base font-semibold capitalize text-sw-forest">
-                      {o.test.sampleType || '—'}
+                      {o.test?.sampleType || '—'}
                     </dd>
                   </div>
                   <div>
@@ -347,12 +407,9 @@ export function LabOrdersView() {
                         variant="ghost"
                         className="text-destructive hover:bg-destructive/10"
                         disabled={busyId === o.id}
-                        onClick={() => {
-                          if (confirmCancelId === o.id) { setConfirmCancelId(null); cancelOrder(o) }
-                          else setConfirmCancelId(o.id)
-                        }}
+                        onClick={() => cancelOrder(o)}
                       >
-                        {confirmCancelId === o.id ? t('pat.cancelLabConfirm') : t('common.cancel')}
+                        {t('common.cancel')}
                       </Button>
                     )}
                     <Button
@@ -375,14 +432,14 @@ export function LabOrdersView() {
                     <div className="flex flex-wrap gap-x-2">
                       <dt className="font-semibold text-sw-forest">{t('lab.lab')}:</dt>
                       <dd className="text-sw-muted">
-                        {o.lab.name}, {o.lab.address}
-                        {o.lab.city ? `, ${o.lab.city}` : ''}
+                        {o.lab?.name || t('lab.lab')}{o.lab?.address ? `, ${o.lab.address}` : ''}
+                        {o.lab?.city ? `, ${o.lab.city}` : ''}
                       </dd>
                     </div>
                     <div className="flex flex-wrap gap-x-2">
                       <dt className="font-semibold text-sw-forest">{t('lab.test')}:</dt>
                       <dd className="text-sw-muted">
-                        {o.test.name} ({t('lab.reportTime')}: {o.test.reportTime || '—'})
+                        {o.test?.name || t('lab.test')} ({t('lab.reportTime')}: {o.test?.reportTime || '—'})
                       </dd>
                     </div>
                     <div className="flex flex-wrap gap-x-2">
@@ -404,6 +461,10 @@ export function LabOrdersView() {
               </article>
             )
           })}
+          <ShowMore shown={Math.min(visible.count, filtered.length)} total={filtered.length}
+            onMore={visible.showMore}
+            label={tOr(t, 'pat2.common.showMore', 'Show more')}
+            countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(visible.count, filtered.length)} of ${filtered.length}`, { shown: Math.min(visible.count, filtered.length), total: filtered.length })} />
         </div>
       )}
     </div>

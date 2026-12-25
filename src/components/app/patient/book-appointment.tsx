@@ -28,7 +28,7 @@ import {
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
-import { EmptyArt, AvatarDisc, fmtDateTime } from './kit'
+import { EmptyArt, AvatarDisc, fmtDateTime, fmtRating, safeNumber, tOr, useInFlightGuard } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 import { bcp47ForLang } from '@/lib/i18n/registry'
 import { BackButton } from '@/components/design/back-button'
@@ -77,6 +77,7 @@ function StepHeading({ step, total, title }: { step: number; total: number; titl
 
 export function BookAppointmentView() {
   const t = useT()
+  const guard = useInFlightGuard()
   const lang = useAppStore((s) => s.lang) as string
   // Day label + slot time in the patient's language, 12-hour clock
   // (server dayLabel/time are en-IN 24h — "17:30" meant little to a
@@ -120,16 +121,21 @@ export function BookAppointmentView() {
     setLoading(true)
     setError(null)
     try {
-      const [docs, slotsRes] = await Promise.all([
+      const [docs, slotsRes] = await Promise.allSettled([
         api.get<{ items: Doctor[] }>('/doctors'),
         api.get<{ days: SlotDay[]; availability?: string }>(`/doctors/${doctorId}/slots`),
       ])
-      const found = (docs.items || []).find((d) => d.id === doctorId) || null
-      if (!found) setError(t('pat.doctorNotFound'))
-      else setDoctor(found)
-      setSlots(slotsRes.days || [])
-      setAvailability(slotsRes.availability === 'NOT_PUBLISHED' ? 'NOT_PUBLISHED' : 'PUBLISHED')
-    } catch (e: any) {
+      if (docs.status === 'rejected' && slotsRes.status === 'rejected') throw docs.reason
+      if (docs.status === 'fulfilled') {
+        const found = (Array.isArray(docs.value.items) ? docs.value.items : []).find((d) => d.id === doctorId) || null
+        if (!found) setError(t('pat.doctorNotFound'))
+        else setDoctor(found)
+      }
+      if (slotsRes.status === 'fulfilled') {
+        setSlots(Array.isArray(slotsRes.value.days) ? slotsRes.value.days : [])
+        setAvailability(slotsRes.value.availability === 'NOT_PUBLISHED' ? 'NOT_PUBLISHED' : 'PUBLISHED')
+      }
+    } catch (e) {
       setError(friendlyError(e))
     } finally {
       setLoading(false)
@@ -144,6 +150,12 @@ export function BookAppointmentView() {
       toast.error(t('pat.pickTimeSlot'))
       return
     }
+    if (new Date(selectedIso).getTime() <= Date.now()) {
+      toast.error(tOr(t, 'pat2.book.slotPast', 'That time has passed — pick another slot'))
+      setSelectedIso('')
+      return
+    }
+    if (!guard.tryStart('setSubmitting')) return
     setSubmitting(true)
     try {
       const res = await api.post<{ appointment: any }>('/appointments', {
@@ -153,29 +165,32 @@ export function BookAppointmentView() {
         reason: reason.trim() || null,
       })
       toast.success(t('appt.booked'), {
-        description: `${doctor.user.name} • ${fmtDateTime(selectedIso)} • ${res.appointment?.appointmentCode || ''}`,
+        description: `${doctor.user?.name || ''} • ${fmtDateTime(selectedIso)} • ${res.appointment?.appointmentCode || ''}`,
       })
       setView('appointments', { id: res.appointment?.id })
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
-      setSubmitting(false)
+      guard.end('setSubmitting'); setSubmitting(false)
     }
   }
 
-  const anySlotAvailable = slots.some((day) => day.slots.some((s) => s.available))
+  const anySlotAvailable = slots.some((day) => (day.slots || []).some((s) => s.available))
   const allSlotsFull = slots.length > 0 && !anySlotAvailable
 
-  if (loading) return <DesignLoadingState label={t('common.loading')} rows={3} />
+  if (loading && !doctor) return <DesignLoadingState label={t('common.loading')} rows={3} />
   if (error) {
     return (
       <DesignErrorState
         title={doctorId ? t('common.error') : error}
         description={doctorId ? error : undefined}
         action={
-          <ArrowButton onClick={() => setView('doctors')}>
-            {t('pat2.book.backToDoctors')}
-          </ArrowButton>
+          <span className="flex flex-wrap gap-2">
+            {doctorId ? <ArrowButton onClick={load}>{t('common.retry')}</ArrowButton> : null}
+            <ArrowButton onClick={() => setView('doctors')}>
+              {t('pat2.book.backToDoctors')}
+            </ArrowButton>
+          </span>
         }
       />
     )
@@ -196,10 +211,10 @@ export function BookAppointmentView() {
       {doctor && (
         <section className="p-focal-mint p-rise p-5 sm:p-6">
           <div className="flex flex-wrap items-start gap-4">
-            <AvatarDisc name={doctor.user.name} size="size-16" className="text-xl" />
+            <AvatarDisc name={doctor.user?.name || ''} size="size-16" className="text-xl" />
             <div className="min-w-0 flex-1">
               <h2 className="text-xl leading-snug font-semibold text-sw-forest">
-                {doctor.user.name}
+                {doctor.user?.name || ''}
               </h2>
               <p className="mt-0.5 text-base text-sw-muted">{doctor.specialty}</p>
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -209,15 +224,15 @@ export function BookAppointmentView() {
                     {t('pat.verified')}
                   </Sticker>
                 )}
-                {doctor.rating > 0 && (doctor.ratingCount ?? 0) > 0 && (
+                {safeNumber(doctor.rating) > 0 && safeNumber(doctor.ratingCount) > 0 && (
                   <Sticker>
                     <Star className="fill-sw-olive text-sw-olive" aria-hidden />
-                    <span className="tabular-nums">{doctor.rating.toFixed(1)} ({doctor.ratingCount})</span>
+                    <span className="tabular-nums">{fmtRating(doctor.rating)} ({safeNumber(doctor.ratingCount)})</span>
                   </Sticker>
                 )}
-                {doctor.experienceYears > 0 && (
+                {safeNumber(doctor.experienceYears) > 0 && (
                   <Sticker tone="sage">
-                    {t('pat2.doctors.experience', { years: doctor.experienceYears })}
+                    {t('pat2.doctors.experience', { years: safeNumber(doctor.experienceYears) })}
                   </Sticker>
                 )}
                 {doctor.languages && <Sticker tone="sage">{doctor.languages}</Sticker>}
@@ -226,7 +241,7 @@ export function BookAppointmentView() {
             <div className="text-end">
               <p className="text-sm text-sw-muted">{t('appt.fee')}</p>
               <p className="text-2xl font-semibold tabular-nums text-sw-forest">
-                <Currency amount={doctor.consultationFee} />
+                <Currency amount={safeNumber(doctor.consultationFee)} />
               </p>
             </div>
           </div>
@@ -251,7 +266,7 @@ export function BookAppointmentView() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {slots.map((day) => {
               const daySelected =
-                !!selectedIso && day.slots.some((s) => s.iso === selectedIso)
+                !!selectedIso && (day.slots || []).some((s) => s.iso === selectedIso)
               return (
                 <div
                   key={day.date}
@@ -263,7 +278,7 @@ export function BookAppointmentView() {
                 >
                   <p className="mb-3 text-base font-semibold text-sw-forest">{dayLabel(day.date, day.dayLabel)}</p>
                   <div className="grid grid-cols-3 gap-2">
-                    {day.slots.map((s) => {
+                    {(day.slots || []).map((s) => {
                       const selected = selectedIso === s.iso
                       return (
                         <button
@@ -363,13 +378,13 @@ export function BookAppointmentView() {
           )}
           {doctor && (
             <p className="mt-1 text-base text-sw-muted">
-              <span className="font-semibold text-sw-forest">{doctor.user.name}</span>
+              <span className="font-semibold text-sw-forest">{doctor.user?.name || ''}</span>
               {' · '}
               {t(TYPES.find((typ) => typ.key === type)?.label ?? 'appt.type.VIDEO')}
               {' · '}
               {t('appt.fee')}:{' '}
               <span className="font-semibold tabular-nums text-sw-forest">
-                <Currency amount={doctor.consultationFee} />
+                <Currency amount={safeNumber(doctor.consultationFee)} />
               </span>
             </p>
           )}

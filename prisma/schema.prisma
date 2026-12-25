@@ -2524,3 +2524,14 @@ model AshaReferralEvent {
   @@index([referralId, createdAt])
   @@index([status, createdAt])
 }
+
+// Admin-controlled panel switches (owner 2026-12-25): one-click
+// enable/disable of a whole panel (e.g. ASHA) from admin Settings.
+// Data is never deleted — off only blocks entry/API until re-enabled.
+model PlatformSetting {
+  key       String   @id
+  value     String
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+}

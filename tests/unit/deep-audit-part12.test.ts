@@ -87,8 +87,8 @@ describe("public/auth root fixes stay in place", () => {
 });
 
 describe("patient root fixes stay in place", () => {
-  it("mobile nav has cart tab; More has ABHA/insurance/records/consents", () => {
-    const src = read("src/components/app/patient/mobile-nav.tsx");
+  it("mobile nav has cart tab; drawer/sidebar has ABHA/insurance/records/consents", () => {
+    const src = read("src/components/app/layout/sidebar.tsx");
     for (const k of ["cart", "abha", "insurance", "records", "consents", "lab-orders"]) {
       expect(src, k).toContain(k);
     }

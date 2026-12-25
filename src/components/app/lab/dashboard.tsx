@@ -24,7 +24,7 @@ import { fetchLabOrders, type LabOrdersResponse } from './lab-api'
 import {
   ActionCountTile, LicenceAlert, PipelineTrack, RefreshPill, relTimeLabel, riseClass, riseStyle,
   todayBookingsLabel,
-  cardClass, pillOutlineClass,
+  cardClass, pillOutlineClass, safeNum, useInFlightGuard,
 } from './lab-ui'
 import { StatHero } from '@/components/design/stat-hero'
 import { ProgressRing } from '@/components/design/progress-ring'
@@ -42,20 +42,24 @@ export function LabDashboard() {
   const [data, setData] = React.useState<LabOrdersResponse | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
+  const guard = useInFlightGuard()
 
   const load = React.useCallback(async () => {
+    if (!guard.acquire('load')) return
     setLoading(true)
     setError(null)
     try {
-      setData(await fetchLabOrders())
-    } catch (e: any) {
+      const d = await fetchLabOrders()
+      setData({ ...d, items: (d?.items || []).filter(Boolean), total: safeNum(d?.total), summary: { byStatus: d?.summary?.byStatus || {}, todayBookings: safeNum(d?.summary?.todayBookings), todayBookingsValuePaise: safeNum(d?.summary?.todayBookingsValuePaise) } })
+    } catch (e) {
       setError(friendlyError(e, t('pro3.lab.loadOrdersError')))
     } finally {
+      guard.release('load')
       setLoading(false)
     }
     // t is stable enough for the fallback string; load identity is kept
     // so the mount effect below does not refetch on language change.
-  }, [])
+  }, [guard])
 
   React.useEffect(() => { load() }, [load])
 
@@ -80,8 +84,9 @@ export function LabDashboard() {
     .sort((a, b) => +new Date(a.scheduledAt) - +new Date(b.scheduledAt))
     .slice(0, 10)
 
-  const waiting = ACTIVE_STATUSES.reduce((n, st) => n + (summary.byStatus[st] || 0), 0)
-  const delivered = summary.byStatus.DELIVERED || 0
+  const waiting = ACTIVE_STATUSES.reduce((n, st) => n + safeNum(summary.byStatus[st]), 0)
+  const activeTotal = data.items.filter((o) => ACTIVE_STATUSES.includes(o.status)).length
+  const delivered = safeNum(summary.byStatus.DELIVERED)
   const pipelineTotal = waiting + delivered
   const nextSample = queue.find((o) => +new Date(o.scheduledAt) >= Date.now()) || null
   const overdueSample = queue.find((o) => +new Date(o.scheduledAt) < Date.now()) || null
@@ -100,25 +105,25 @@ export function LabDashboard() {
   const actions = [
     {
       status: 'BOOKED',
-      value: summary.byStatus.BOOKED || 0,
+      value: safeNum(summary.byStatus.BOOKED),
       label: t('lab.newRequests'),
       hint: t('pro3.lab.hintCollect'),
     },
     {
       status: 'SAMPLE_COLLECTED',
-      value: summary.byStatus.SAMPLE_COLLECTED || 0,
+      value: safeNum(summary.byStatus.SAMPLE_COLLECTED),
       label: t('lab.status.SAMPLE_COLLECTED'),
       hint: t('pro3.lab.hintProcess'),
     },
     {
       status: 'PROCESSING',
-      value: summary.byStatus.PROCESSING || 0,
+      value: safeNum(summary.byStatus.PROCESSING),
       label: t('lab.status.PROCESSING'),
       hint: t('pro3.lab.hintUpload'),
     },
     {
       status: 'REPORT_READY',
-      value: summary.byStatus.REPORT_READY || 0,
+      value: safeNum(summary.byStatus.REPORT_READY),
       label: t('lab.reportsReady'),
       hint: t('pro3.lab.hintDeliver'),
     },
@@ -160,7 +165,7 @@ export function LabDashboard() {
                   ✦ {overdueSample ? t('fix3.overdueAppt') : t('v6.lab.nextSample')} · {relTimeLabel(heroSample.scheduledAt, t)}
                 </span>
                 <span className="font-bold">{heroSample.patient?.name || t('pro3.lab.patient')}</span>
-                <span className="text-sw-cream/80">· {heroSample.test.name} · {heroSample.orderCode}</span>
+                <span className="text-sw-cream/80">· {heroSample.test?.name || '—'} · {heroSample.orderCode}</span>
               </p>
             ) : null}
             <div className="mt-4 flex flex-wrap items-center gap-2.5">
@@ -195,6 +200,16 @@ export function LabDashboard() {
         </div>
       </section>
 
+      {error && data ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3">
+          <p className="text-base font-semibold text-destructive">{error}</p>
+          <button type="button" onClick={load} disabled={loading} aria-busy={loading || undefined} className={pillOutlineClass}>{t('common.retry')}</button>
+        </div>
+      ) : null}
+      {data.total > data.items.length ? (
+        <p className="text-sm font-semibold text-sw-muted">{`${data.items.length} / ${data.total}`}</p>
+      ) : null}
+
       {/* Today at a glance + pipeline health */}
       <section className={`grid gap-3 sm:grid-cols-2 xl:grid-cols-4 ${riseClass}`} style={riseStyle(1)}>
         <StatHero
@@ -227,7 +242,7 @@ export function LabDashboard() {
                   {['BOOKED','SAMPLE_COLLECTED','PROCESSING','REPORT_READY','DELIVERED'].map((st) => (
                     <li key={st} className="flex items-center justify-between gap-3 text-base">
                       <span className="text-sw-muted">{t(`lab.status.${st}`) || st}</span>
-                      <span className="font-bold tabular-nums text-sw-forest">{summary.byStatus[st] || 0}</span>
+                      <span className="font-bold tabular-nums text-sw-forest">{safeNum(summary.byStatus[st])}</span>
                     </li>
                   ))}
                 </ul>
@@ -260,7 +275,7 @@ export function LabDashboard() {
             <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-sw-forest">
               {t('pro3.lab.queueTitle')}
             </h2>
-            <p className="mt-1 text-base text-sw-muted">{t('pro3.lab.queueCaption')}</p>
+            <p className="mt-1 text-base text-sw-muted">{t('pro3.lab.queueCaption')}{activeTotal > queue.length ? ` · ${queue.length} / ${activeTotal}` : ''}</p>
           </div>
           <button
             type="button"
@@ -290,7 +305,7 @@ export function LabDashboard() {
                 key={order.id}
                 icon={<FlaskConical className="size-5" aria-hidden="true" />}
                 title={order.patient?.name || t('pro3.lab.patient')}
-                sub={`${order.test.name} · ${order.homeCollection ? t('lab.homeCollection') : t('pat.labVisit')}`}
+                sub={`${order.test?.name || '—'} · ${order.homeCollection ? t('lab.homeCollection') : t('pat.labVisit')}`}
                 meta={`${order.orderCode} · ${relTimeLabel(order.scheduledAt, t)} · ${fmtDateTime(order.scheduledAt)}`}
                 status={t(`lab.status.${order.status}`) || order.status}
                 statusTone={order.status === 'REPORT_READY' ? 'ok' : order.status === 'PROCESSING' ? 'info' : 'muted'}

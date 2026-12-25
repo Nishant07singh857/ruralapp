@@ -319,7 +319,7 @@ export function StepJourney({
   current: number
 }) {
   return (
-    <ol className="flex items-center gap-2" aria-label={steps[current]}>
+    <ol className="flex items-center gap-2" aria-label={steps[Math.min(Math.max(current, 0), steps.length - 1)]}>
       {steps.map((label, i) => {
         const done = i < current
         const active = i === current
@@ -365,7 +365,7 @@ export function ProgressLine({
   valueLabel?: string
   percent: number
 }) {
-  const pct = Math.max(0, Math.min(100, percent))
+  const pct = Math.max(0, Math.min(100, safeNumber(percent)))
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
@@ -400,5 +400,191 @@ export function MetaPill({
       {icon}
       {children}
     </span>
+  )
+}
+
+/* ---- Shared panel-deficiency helpers (2026-12-25 audit) -------------
+   One implementation for every patient view: synchronous in-flight
+   guard (busy state alone lets a fast double-tap fire twice before
+   React re-renders the disabled button), partial-data guards (a
+   missing rating/price/array from the API must never crash or print
+   NaN), i18n fallback for keys not yet in the packs, and honest
+   count + load-more for capped lists. */
+
+/** Pure guard core (unit-testable without React). */
+export function createInFlightGuard() {
+  const active = new Set<string>()
+  const order: string[] = []
+  return {
+    /** True when the caller may proceed; false = already in flight. */
+    tryStart(key = 'default'): boolean {
+      if (active.has(key)) return false
+      active.add(key)
+      order.push(key)
+      return true
+    },
+    end(key?: string): void {
+      const k = key ?? order[order.length - 1]
+      if (k === undefined) return
+      active.delete(k)
+      const i = order.lastIndexOf(k)
+      if (i >= 0) order.splice(i, 1)
+    },
+    isActive(key = 'default'): boolean {
+      return active.has(key)
+    },
+  }
+}
+
+export type InFlightGuard = ReturnType<typeof createInFlightGuard>
+
+/** Per-component in-flight guard for mutations. Usage:
+ *  if (!guard.tryStart()) return; setBusy(true);
+ *  try { ... } finally { guard.end(); setBusy(false) } */
+export function useInFlightGuard(): InFlightGuard {
+  const [guard] = React.useState(createInFlightGuard)
+  return guard
+}
+
+/** Finite number or fallback — NaN/undefined/null/string junk safe. */
+export function safeNumber(value: unknown, fallback = 0): number {
+  const n = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(n) ? n : fallback
+}
+
+/** Rating label: '4.5' or an honest dash, never NaN/undefined crash. */
+export function fmtRating(value: unknown): string {
+  const n = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(n) && n > 0 ? n.toFixed(1) : '—'
+}
+
+/** Array or empty array — partial API payloads never crash a .map. */
+export function asArray<T>(value: T[] | null | undefined): T[] {
+  return Array.isArray(value) ? value : []
+}
+
+/** Translated string, or the English fallback while the key is still
+ *  missing from the i18n packs (t() returns the raw key then). */
+export function tOr(
+  t: (key: string, vars?: Record<string, string | number>) => string,
+  key: string,
+  fallback: string,
+  vars?: Record<string, string | number>,
+): string {
+  const v = t(key, vars)
+  return v === key ? fallback : v
+}
+
+/** Visible-count state for capped lists: resets when the reset key
+ *  (search/filter/sort) changes so load-more never hides matches. */
+export function useVisibleCount(step: number, resetKey: string) {
+  const [count, setCount] = React.useState(step)
+  const [seenKey, setSeenKey] = React.useState(resetKey)
+  if (seenKey !== resetKey) {
+    setSeenKey(resetKey)
+    setCount(step)
+  }
+  return {
+    count,
+    showMore: () => setCount((c) => c + step),
+    showAll: () => setCount(Number.MAX_SAFE_INTEGER),
+  }
+}
+
+/** Honest cap footer: "Showing X of Y" + load-more, or nothing when
+ *  everything is already visible. Never a silent slice. */
+export function ShowMore({
+  shown,
+  total,
+  onMore,
+  label,
+  countLabel,
+}: {
+  shown: number
+  total: number
+  onMore: () => void
+  label: string
+  countLabel: string
+}) {
+  if (total <= shown) return null
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+      <span className="text-sm text-sw-muted" role="status">{countLabel}</span>
+      <button
+        type="button"
+        onClick={onMore}
+        className="p-press inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+      >
+        {label}
+      </button>
+    </div>
+  )
+}
+
+/** Pill search field matching the pharmacy toolbar language. */
+export function ListSearch({
+  value,
+  onChange,
+  placeholder,
+  label,
+}: {
+  value: string
+  onChange: (v: string) => void
+  placeholder: string
+  label: string
+}) {
+  return (
+    <label className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-full border border-input bg-sw-card px-5 focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+      <span className="sr-only">{label}</span>
+      <input
+        type="search"
+        inputMode="search"
+        enterKeyHint="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-label={label}
+        className="min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted"
+      />
+      {value ? (
+        <button
+          type="button"
+          onClick={() => onChange('')}
+          aria-label="Clear search"
+          className="hit-area shrink-0 rounded-full px-2 text-base font-semibold text-sw-forest outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+        >
+          ×
+        </button>
+      ) : null}
+    </label>
+  )
+}
+
+/** Pill sort select matching the pharmacy toolbar language. */
+export function SortSelect({
+  value,
+  onChange,
+  label,
+  options,
+}: {
+  value: string
+  onChange: (v: string) => void
+  label: string
+  options: { value: string; label: string }[]
+}) {
+  return (
+    <label className="flex min-h-14 shrink-0 items-center gap-2 rounded-full border border-input bg-sw-card px-4 focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+      <span className="text-sm font-semibold text-sw-muted">{label}</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={label}
+        className="min-h-12 min-w-0 bg-transparent text-base font-semibold text-sw-ink outline-none"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>{o.label}</option>
+        ))}
+      </select>
+    </label>
   )
 }

@@ -33,7 +33,7 @@ import { formatDateTime } from '@/lib/i18n'
 import { Wordmark } from '@/components/design/wordmark'
 import { LanguageMenu } from '@/components/app/common/language-menu'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet'
-import { pharmacyGroups, groupLabel } from '@/components/app/layout/sidebar'
+import { navGroupsForRole, groupLabel } from '@/components/app/layout/sidebar'
 import { VoiceNavButton } from '@/components/app/common/voice-nav'
 import { friendlyError } from '@/lib/friendly-error'
 import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
@@ -146,16 +146,17 @@ export function Topbar() {
   if (!session) return null
 
   const initials = session.name.trim().split(/\s+/).map((n) => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'S'
-  // Pharmacy shell = Dribbble board toolbar language: pale canvas
-  // header, white pill controls, pill search. Other panels unchanged.
-  const isPharmacy = session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST
+  // Every panel = pharmacy/Dribbble toolbar language (owner
+  // 2026-12-25): pale canvas header, white pill controls, hamburger
+  // drawer with every feature, Saathi/chat promo removed.
+  const isPharmacy = true
 
   const markAllRead = async () => {
     try {
       await api.patch('/notifications', {})
       await refresh()
       toast.success(t('topbar.allRead'))
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     }
   }
@@ -254,10 +255,10 @@ export function Topbar() {
       try {
         await api.post('/devices/register-token', { token })
         toast.success(t('fcm.granted'))
-      } catch (e: any) {
+      } catch (e) {
         toast.error(friendlyError(e, t('common.error')))
       }
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('common.error')))
     } finally {
       setEnabling(false)
@@ -302,12 +303,7 @@ export function Topbar() {
             the old search-pill destination reachable. */}
         {isPharmacy && (
           <nav aria-label={t('nav.allFeatures')} className="order-1 hidden items-center gap-1 min-[600px]:order-none min-[600px]:flex">
-            {([
-              { key: 'ph-dashboard', label: t('nav.home'), icon: LayoutDashboard },
-              { key: 'ph-orders', label: t('nav.orders'), icon: ShoppingBag },
-              { key: 'ph-requests', label: t('phdash.requests'), icon: Bell },
-              { key: 'ph-inventory', label: t('phdash.inventory'), icon: Package },
-            ] as const).map((tab) => {
+            {navGroupsForRole(session.role, t, 0).flatMap((g) => g.items).slice(0, 4).map((tab) => {
               const Icon = tab.icon
               const active = view === tab.key
               return (
@@ -379,7 +375,7 @@ export function Topbar() {
             the compact pill fits); patient/family phones stay ≥600px
             (logo/mic/theme/bell/avatar already fill the row, and
             Profile carries the full selector). */}
-        {session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? (
+        {false ? (
           <LanguageMenu className="order-4 hidden min-[600px]:order-none min-[600px]:block" />
         ) : isPharmacy ? (
           // REAUDIT-2: the compact pill truncated to "Engl…" on phones.
@@ -586,7 +582,7 @@ export function Topbar() {
               </div>
             </SheetHeader>
             <nav aria-label={t('nav.allFeatures')} className="px-3 pb-4">
-              {pharmacyGroups(t).map((group, groupIndex) => {
+              {navGroupsForRole(session.role, t, 0).map((group, groupIndex) => {
                 // Drawer = SAB kuch: Home samet har feature (owner
                 // 2026-12-25), bottom-nav wale bhi — kuch missing nahi.
                 const rest = group.items

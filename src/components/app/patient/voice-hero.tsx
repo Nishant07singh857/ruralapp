@@ -86,6 +86,8 @@ export function VoiceHeroFlow() {
   const pollRef = React.useRef<ReturnType<typeof setInterval> | null>(null)
   const phaseRef = React.useRef(phase)
   const clarifyRef = React.useRef(0)
+  const postingRef = React.useRef(false)
+  const selectingRef = React.useRef(false)
   const startListeningRef = React.useRef<(c: 'request' | 'answer') => void>(() => {})
   const handleRef = React.useRef<(text: string, c: 'request' | 'answer') => void>(() => {})
   const confirmRef = React.useRef<() => Promise<void>>(async () => {})
@@ -257,11 +259,14 @@ export function VoiceHeroFlow() {
   }
 
   async function postMedicineRequest(item: string, quantity: number, notes?: string) {
+    if (postingRef.current) return
+    postingRef.current = true
     setPhase('posting')
     say(t('voice.hero.posting'))
     try {
       const coords = await getCoords()
       if (!coords) {
+        postingRef.current = false
         setPhase('idle')
         say(t('geo.locationNeededVoice'))
         return
@@ -275,7 +280,8 @@ export function VoiceHeroFlow() {
         pincode: null,
         notes,
       })
-      const id = data.request.id
+      const id = data.request?.id
+      if (!id) throw new Error('no request id')
       setRequestId(id)
       setPhase('waiting')
       say(`${t('voice.hero.posted')} ${t('voice.hero.waitingOffers')}`)
@@ -283,6 +289,8 @@ export function VoiceHeroFlow() {
     } catch {
       setPhase('idle')
       say(t('voice.hero.errorSimple'))
+    } finally {
+      postingRef.current = false
     }
   }
 
@@ -293,7 +301,7 @@ export function VoiceHeroFlow() {
       tries += 1
       try {
         const data = await api.get<{ request: { responses: Offer[] } }>(`/medicine-requests/${id}`)
-        const offers = (data.request.responses || [])
+        const offers = (data.request?.responses || [])
           .filter((r) => ELIGIBLE.includes(r.status))
           .sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99) || paiseOf(a.price) - paiseOf(b.price))
         if (offers.length > 0) {
@@ -303,7 +311,7 @@ export function VoiceHeroFlow() {
           phaseRef.current = 'offer'
           say(
             `${t('voice.hero.offerFound', {
-              pharmacy: offers[0].pharmacy.name,
+              pharmacy: offers[0].pharmacy?.name || '',
               price: Math.round(paiseOf(offers[0].price) / 100),
             })} ${t('voice.hero.sayYesNo')}`,
             true,
@@ -329,6 +337,8 @@ export function VoiceHeroFlow() {
   async function confirmCurrent() {
     listenRef.current?.stop()
     if (phaseRef.current === 'offer' && offer && requestId && parsed) {
+      if (selectingRef.current) return
+      selectingRef.current = true
       try {
         await api.post(`/medicine-requests/${requestId}/select`, { responseId: offer.id })
         // Rx gate: authoritative flag from the server, fail closed.
@@ -340,12 +350,13 @@ export function VoiceHeroFlow() {
           rxRequired = detail.request.prescriptionRequired !== false
         } catch { /* fail closed */ }
         if (!offer.price || paiseOf(offer.price) <= 0) {
+          selectingRef.current = false
           say(t('voice.hero.errorSimple'))
           return
         }
         addToCart({
           pharmacyId: offer.pharmacyId,
-          pharmacyName: offer.pharmacy.name,
+          pharmacyName: offer.pharmacy?.name || '',
           medicineName: parsed.item || GENERIC_CONSULT_REQUEST,
           quantity: Math.max(1, parsed.quantity),
           price: paiseOf(offer.price),
@@ -354,6 +365,7 @@ export function VoiceHeroFlow() {
         say(t('voice.hero.checkoutNote'))
         setView('checkout')
       } catch {
+        selectingRef.current = false
         say(t('voice.hero.errorSimple'))
       }
       return

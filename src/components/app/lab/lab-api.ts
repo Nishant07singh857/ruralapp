@@ -65,7 +65,7 @@ export function transitionLabOrder(
   status: string,
   extra?: { cancelReason?: string; sampleCollectorName?: string },
 ): Promise<{ order: LabOrderItem }> {
-  return api.post(`/lab-orders/${orderId}/status`, { status, ...extra })
+  return api.post(`/lab-orders/${encodeURIComponent(orderId)}/status`, { status, ...extra })
 }
 
 /** Multipart report upload (api client is JSON-only, so fetch directly;
@@ -76,7 +76,7 @@ export async function uploadLabReport(
 ): Promise<{ order: LabOrderItem }> {
   const form = new FormData()
   form.append('file', file)
-  const res = await fetch(`/api/v1/lab-orders/${orderId}/report`, {
+  const res = await fetch(`/api/v1/lab-orders/${encodeURIComponent(orderId)}/report`, {
     method: 'POST',
     body: form,
     cache: 'no-store',
@@ -89,13 +89,15 @@ export async function uploadLabReport(
 }
 
 /** Ownership-checked signed download URL (5 min). Caller opens it. */
-export function fetchLabReportUrl(
+function fetchLabReportUrl(
   orderId: string,
 ): Promise<{ signedUrl: string; signedUrlExpiresAt: string; orderCode: string }> {
-  return api.get(`/lab-orders/${orderId}/report`)
+  return api.get(`/lab-orders/${encodeURIComponent(orderId)}/report`)
 }
 
 export async function openLabReport(orderId: string): Promise<void> {
   const { signedUrl } = await fetchLabReportUrl(orderId)
-  window.open(signedUrl, '_blank', 'noopener,noreferrer')
+  if (!signedUrl || !/^https?:\/\//.test(signedUrl)) throw new Error('Report link unavailable')
+  const win = window.open(signedUrl, '_blank', 'noopener,noreferrer')
+  if (!win) throw new Error('Report link unavailable')
 }

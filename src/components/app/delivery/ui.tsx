@@ -15,6 +15,51 @@ import { EmptyArt as EmptyArtBase } from '@/components/design/empty-art'
 import { SectionCard as SectionCardBase } from '@/components/design/section-card'
 import { SkeletonRows as SharedSkeletonRows } from '@/components/design/panel-primitives'
 
+/** Synchronous in-flight guard (pharmacy standard): disabled={busy}
+ *  alone lets two same-tick taps both fire before React re-renders.
+ *  acquire() flips a ref immediately; keyed per row/action. */
+export function useInFlightGuard() {
+  const held = React.useRef<Set<string>>(new Set())
+  return React.useMemo(() => ({
+    acquire(key = 'default'): boolean {
+      if (held.current.has(key)) return false
+      held.current.add(key)
+      return true
+    },
+    release(key = 'default') { held.current.delete(key) },
+  }), [])
+}
+
+/** Partial-data guard: API numbers can arrive null/string/NaN. */
+export function safeNum(v: unknown, fallback = 0): number {
+  const n = typeof v === 'number' ? v : Number(v)
+  return Number.isFinite(n) ? n : fallback
+}
+
+interface DraftEnvelope<T> { savedAt: number; data: T }
+/** Form draft autosave (pharmacy standard). Never store OTPs/secrets. */
+export function savePanelDraft<T>(prefix: string, key: string, data: T) {
+  try {
+    const envelope: DraftEnvelope<T> = { savedAt: Date.now(), data }
+    window.localStorage.setItem(prefix + key, JSON.stringify(envelope))
+  } catch { /* quota/private mode: best-effort */ }
+}
+export function loadPanelDraft<T>(prefix: string, key: string, maxAgeMs: number): T | null {
+  try {
+    const raw = window.localStorage.getItem(prefix + key)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as DraftEnvelope<T>
+    if (!parsed || typeof parsed.savedAt !== 'number' || Date.now() - parsed.savedAt > maxAgeMs) {
+      window.localStorage.removeItem(prefix + key)
+      return null
+    }
+    return parsed.data
+  } catch { return null }
+}
+export function clearPanelDraft(prefix: string, key: string) {
+  try { window.localStorage.removeItem(prefix + key) } catch { /* ignore */ }
+}
+
 export const cardClass =
   'rounded-card border border-sw-hairline bg-sw-card p-5 sm:p-6'
 
@@ -22,7 +67,7 @@ export const focusRing =
   'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50'
 
 /** Press feedback for raw buttons/links (Button primitive has its own). */
-export const pressClass =
+const pressClass =
   'motion-safe:transition-[color,background-color,transform,box-shadow] motion-safe:duration-200 motion-safe:ease-out motion-safe:active:scale-[0.98]'
 
 /** Secondary pill action (48px), thumb-safe. */
@@ -60,17 +105,20 @@ export function LedgerRow({
  * One string state stays with the caller; paste fills all boxes.
  */
 export function OtpBoxes({
-  value,
+  value: rawValue,
   onChange,
   label,
   describedBy,
+  disabled,
 }: {
   value: string
   onChange: (next: string) => void
   label: string
   describedBy?: string
+  disabled?: boolean
 }) {
   const refs = React.useRef<(HTMLInputElement | null)[]>([])
+  const value = String(rawValue ?? '').replace(/[^0-9]/g, '').slice(0, 4)
   const digits = value.padEnd(4, ' ').slice(0, 4).split('')
 
   const setDigit = (i: number, raw: string) => {
@@ -108,6 +156,7 @@ export function OtpBoxes({
           maxLength={i === 0 ? 4 : 1}
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
           enterKeyHint="done"
+          disabled={disabled}
           aria-label={`${label} ${i + 1}/4`}
           aria-describedby={describedBy}
           className={`h-16 w-14 shrink-0 rounded-2xl ${i === 2 ? 'ms-3' : ''} border-[1.5px] text-center text-2xl font-bold tabular-nums text-sw-forest caret-sw-forest outline-none transition-[border-color,background-color,box-shadow] duration-200 ease-out focus:border-sw-forest focus:shadow-[0_0_0_3px_var(--sw-mint)] ${
@@ -135,7 +184,7 @@ const statusTone = (tone?: Tone) =>
   : 'ok' as const
 
 export function Sparkline({ data, height, tone }: { data: number[]; height?: number; tone?: Tone }) {
-  return <SparklineBase data={data} height={height} tone={tone === 'lime' ? 'lime' : tone === 'olive' ? 'olive' : 'forest'} />
+  return <SparklineBase data={(data ?? []).map((n) => safeNum(n))} height={height} tone={tone === 'lime' ? 'lime' : tone === 'olive' ? 'olive' : 'forest'} />
 }
 
 export function StatHero({ label, value, sub, delta, deltaLabel, spark, tone, icon, action }: {
@@ -163,7 +212,7 @@ export function StatHero({ label, value, sub, delta, deltaLabel, spark, tone, ic
       sub={sub}
       delta={numeric}
       deltaLabel={pill}
-      spark={spark}
+      spark={spark?.map((n) => safeNum(n))}
       tone={tone === 'forest' ? 'forest' : tone === 'mint' || tone === 'olive' ? 'mint' : 'cream'}
       icon={icon}
       action={action}
@@ -180,7 +229,7 @@ export function ProgressRing({ value, size, label, sub, tone }: {
 }) {
   return (
     <ProgressRingBase
-      value={value}
+      value={Math.min(100, Math.max(0, safeNum(value)))}
       size={size}
       label={label}
       sub={sub}
@@ -217,7 +266,7 @@ export function ActivityFeed({ items }: {
 }) {
   return (
     <ActivityFeedBase
-      items={items.map((item) => ({
+      items={(items ?? []).filter(Boolean).map((item) => ({
         ...item,
         tone: item.tone === 'forest' ? 'forest' as const : statusTone(item.tone),
       }))}
@@ -230,7 +279,7 @@ export function Timeline({ steps }: {
 }) {
   return (
     <TimelineBase
-      steps={steps.map((step) => ({
+      steps={(steps ?? []).filter(Boolean).map((step) => ({
         ...step,
         state: step.state === 'upcoming' ? 'todo' as const : step.state,
       }))}

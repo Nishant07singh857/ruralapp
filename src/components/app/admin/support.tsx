@@ -3,18 +3,16 @@
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
 import { useConfirm, LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
-import { AdminHero, HeroStat, RowList, SkeletonRows, KpiGrid, AgePill } from './shared'
+import { AdminHero, HeroStat, RowList, SkeletonRows, KpiGrid, AgePill, safeArr, LoadMore, RefreshError } from './shared'
 import { StatHero } from '@/components/design/stat-hero'
 import { Segmented } from '@/components/design/segmented'
 import { RichRow } from '@/components/design/rich-row'
 import { EmptyArt } from '@/components/design/empty-art'
 import { api } from '@/lib/api-client'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
-import { AvatarFallback } from '@/components/ui/avatar'
 import {
   Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
 } from '@/components/ui/select'
@@ -22,7 +20,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog'
 import {
-  Headphones, RefreshCw, Send, Search, User, ChevronRight,
+  Headphones, RefreshCw, Send, Search, User,
 } from 'lucide-react'
 import { ErrorState, StatusBadge, Freshness } from '@/components/app/common/states'
 import { useRealtimeSocket } from '@/components/app/realtime-provider'
@@ -32,10 +30,6 @@ import { fmtDateTime, fmtNumber } from '@/components/app/common/format-date'
 
 const CATEGORIES = ['ORDER', 'PHARMACY', 'DOCTOR', 'PAYMENT', 'DELIVERY', 'ACCOUNT', 'PRESCRIPTION', 'REFUND']
 const STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED']
-
-function initials(name: string) {
-  return name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()
-}
 
 interface Message {
   id: string
@@ -78,22 +72,28 @@ function TicketDetailDialog({
   const [reply, setReply] = React.useState('')
   const [sending, setSending] = React.useState(false)
   const [updatingStatus, setUpdatingStatus] = React.useState(false)
+  const [loadError, setLoadError] = React.useState<string | null>(null)
+  const sendRef = React.useRef(false)
+  const statusRef = React.useRef(false)
   const scrollRef = React.useRef<HTMLDivElement>(null)
 
   const load = React.useCallback(async () => {
     if (!ticketId) return
     setLoading(true)
+    setLoadError(null)
     try {
       const data = await api.get<{ ticket: AdminTicket & { messages: Message[] } }>(`/support/tickets/${ticketId}`)
-      setTicket(data.ticket)
-      setMessages(data.ticket.messages || [])
-    } catch (e: any) {
+      if (!data?.ticket) throw new Error(t('pat.ticketNotFound'))
+      setTicket({ ...data.ticket, subject: data.ticket.subject || '—', status: data.ticket.status || 'OPEN', category: data.ticket.category || 'ACCOUNT' })
+      setMessages(safeArr<Message>(data.ticket.messages).filter((m) => m && m.id)
+        .map((m) => ({ ...m, content: m.content || '' })))
+    } catch (e) {
+      setLoadError(friendlyError(e))
       toast.error(friendlyError(e))
-      onOpenChange(false)
     } finally {
       setLoading(false)
     }
-  }, [ticketId, onOpenChange])
+  }, [ticketId, t])
 
   React.useEffect(() => {
     if (open && ticketId) {
@@ -123,7 +123,8 @@ function TicketDetailDialog({
   }, [messages])
 
   const send = async () => {
-    if (!ticketId || !reply.trim()) return
+    if (!ticketId || !reply.trim() || sendRef.current) return
+    sendRef.current = true
     setSending(true)
     try {
       await api.post(`/support/tickets/${ticketId}/messages`, { content: reply.trim() })
@@ -131,26 +132,29 @@ function TicketDetailDialog({
       await load()
       onStatusChanged()
       toast.success(t('support.sent'))
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
+      sendRef.current = false
       setSending(false)
     }
   }
 
   const updateStatus = async (status: string) => {
-    if (!ticketId || !ticket) return
+    if (!ticketId || !ticket || statusRef.current) return
     if ((ticket.status === 'CLOSED' || ticket.status === 'RESOLVED') && status === 'OPEN' && !await confirm(t(`support.status.${status}`))) return
-    if (status === 'CLOSED' && !await confirm(t(`support.status.${status}`))) return
+    if (status === 'CLOSED' && !await confirm(t(`support.status.${status}`), { destructive: true })) return
+    statusRef.current = true
     setUpdatingStatus(true)
     try {
       await api.patch(`/support/tickets/${ticketId}`, { status })
       toast.success(t('admin4.support.statusChanged', { status: t(`support.status.${status}`) }))
       await load()
       onStatusChanged()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
+      statusRef.current = false
       setUpdatingStatus(false)
     }
   }
@@ -158,7 +162,7 @@ function TicketDetailDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {confirmDialog}
-      <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
+      <DialogContent showCloseButton={false} className="ph-sec ph-dialog max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
           <LocalizedDialogClose />
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
@@ -176,8 +180,10 @@ function TicketDetailDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {loading ? (
-          <div className="py-8 text-center text-base text-sw-muted">{t('common.loading')}</div>
+        {loading && !ticket ? (
+          <div className="py-8 text-center text-base text-sw-muted" role="status" aria-busy="true">{t('common.loading')}</div>
+        ) : loadError && !ticket ? (
+          <ErrorState message={loadError} onRetry={load} />
         ) : ticket ? (
           <div className="space-y-3">
             {ticket.description && (
@@ -219,7 +225,7 @@ function TicketDetailDialog({
                 className="min-h-14 resize-none rounded-card bg-sw-card px-4 py-3 text-base"
                 maxLength={4000}
               />
-              <Button size="icon" onClick={send} disabled={sending || !reply.trim()} aria-label={t('support.send')} className="shrink-0 bg-sw-lime text-sw-forest hover:bg-sw-mint">
+              <Button size="icon" onClick={send} disabled={sending || !reply.trim()} aria-busy={sending || undefined} aria-label={t('support.send')} className="min-h-12 min-w-12 shrink-0 bg-sw-lime text-sw-forest hover:bg-sw-mint">
                 <Send className="size-5 rtl:-scale-x-100" aria-hidden="true" />
               </Button>
             </div>
@@ -244,7 +250,7 @@ function TicketDetailDialog({
                       variant="outline"
                       className="min-h-12"
                       onClick={() => updateStatus(s)}
-                      disabled={updatingStatus}
+                      disabled={updatingStatus || sending}
                     >
                       {t(`support.status.${s}`)}
                     </Button>
@@ -271,8 +277,11 @@ export function AdminSupportView() {
   const [statusFilter, setStatusFilter] = React.useState('')
   const [categoryFilter, setCategoryFilter] = React.useState('')
   const [detailId, setDetailId] = React.useState<string | null>(null)
+  const [visible, setVisible] = React.useState(50)
+  const seqRef = React.useRef(0)
 
   const load = React.useCallback(async () => {
+    const seq = ++seqRef.current
     setLoading(true)
     setError(null)
     try {
@@ -281,16 +290,23 @@ export function AdminSupportView() {
       if (categoryFilter) params.set('category', categoryFilter)
       if (search) params.set('search', search)
       const data = await api.get<{ items: AdminTicket[] }>(`/admin/support/tickets${params.toString() ? `?${params.toString()}` : ''}`)
-      setTickets(data.items || [])
-    } catch (e: any) {
+      if (seq !== seqRef.current) return
+      setTickets(safeArr<AdminTicket>(data?.items).filter((x) => x && x.id)
+        .map((x) => ({ ...x, subject: x.subject || '—', status: x.status || 'OPEN', category: x.category || 'ACCOUNT' })))
+    } catch (e) {
+      if (seq !== seqRef.current) return
       setError(friendlyError(e))
       toast.error(friendlyError(e))
     } finally {
-      setLoading(false)
+      if (seq === seqRef.current) setLoading(false)
     }
   }, [statusFilter, categoryFilter, search])
 
-  React.useEffect(() => { load() }, [load])
+  // Debounced: typing must not fire a request per keystroke.
+  React.useEffect(() => {
+    const id = setTimeout(() => { void load() }, search ? 300 : 0)
+    return () => clearTimeout(id)
+  }, [load, search])
 
 
   // Stats
@@ -338,23 +354,24 @@ export function AdminSupportView() {
           <Input
             placeholder={t('admin4.support.searchBySubject')}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setVisible(50) }}
             className="rounded-full bg-sw-card ps-11 text-base"
             aria-label={t('admin4.support.searchTickets')}
           />
         </div>
         <Segmented
           ariaLabel={t('support.status')}
-          value={['OPEN', 'IN_PROGRESS', 'RESOLVED'].includes(statusFilter) ? statusFilter : 'ALL'}
-          onChange={(v) => setStatusFilter(v === 'ALL' ? '' : v)}
+          value={['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'].includes(statusFilter) ? statusFilter : 'ALL'}
+          onChange={(v) => { setStatusFilter(v === 'ALL' ? '' : v); setVisible(50) }}
           options={[
             { value: 'ALL', label: t('admin4.orders.allStatuses'), badge: stats.total },
             { value: 'OPEN', label: t('support.status.OPEN'), badge: stats.open },
             { value: 'IN_PROGRESS', label: t('support.status.IN_PROGRESS'), badge: stats.inProgress },
             { value: 'RESOLVED', label: t('support.status.RESOLVED'), badge: stats.resolved },
+            { value: 'CLOSED', label: t('support.status.CLOSED') },
           ]}
         />
-        <Select value={categoryFilter || 'ALL'} onValueChange={(v) => setCategoryFilter(v === 'ALL' ? '' : v)}>
+        <Select value={categoryFilter || 'ALL'} onValueChange={(v) => { setCategoryFilter(v === 'ALL' ? '' : v); setVisible(50) }}>
           <SelectTrigger id="admin-support-category" className="w-full rounded-full bg-sw-card px-5 text-base" aria-label={t('coupon.category')}><SelectValue placeholder={t('coupon.category')} /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">{t('admin4.support.allCategories')}</SelectItem>
@@ -365,16 +382,27 @@ export function AdminSupportView() {
         </Select>
       </div>
 
-      {loading ? (
+      {error && tickets.length > 0 ? <RefreshError message={error} retryLabel={t('common.retry')} onRetry={load} /> : null}
+      {loading && tickets.length === 0 ? (
         <SkeletonRows label={t('common.loading')} rows={6} />
-      ) : error ? (
+      ) : error && tickets.length === 0 ? (
         <ErrorState message={error} onRetry={load} />
       ) : tickets.length === 0 ? (
-        <EmptyArt kind="heart" title={t('support.empty')} sub={t('support.admin.subtitle')} />
+        <EmptyArt kind="heart" title={t('support.empty')} sub={t('support.admin.subtitle')}
+          action={search || statusFilter || categoryFilter ? (
+            <Button variant="outline" className="min-h-12" onClick={() => { setSearch(''); setStatusFilter(''); setCategoryFilter(''); setVisible(50) }}>
+              {t('v6.doc.common.clearSearch')}
+            </Button>
+          ) : undefined} />
       ) : (
+        <>
         <RowList label={t('support.admin.title')}>
           {[...tickets]
-            .sort((a, b) => String(a.updatedAt).localeCompare(String(b.updatedAt)))
+            .sort((a, b) => {
+              const rank = (x: AdminTicket) => x.status === 'OPEN' ? 0 : x.status === 'IN_PROGRESS' ? 1 : 2
+              return rank(a) - rank(b) || String(a.updatedAt || '').localeCompare(String(b.updatedAt || ''))
+            })
+            .slice(0, visible)
             .map((tk) => (
               <RichRow
                 key={tk.id}
@@ -393,6 +421,9 @@ export function AdminSupportView() {
               />
             ))}
         </RowList>
+        <LoadMore shown={Math.min(visible, tickets.length)} total={tickets.length}
+          label={t('common.viewAll')} onMore={() => setVisible((v) => v + 50)} />
+        </>
       )}
 
       <TicketDetailDialog

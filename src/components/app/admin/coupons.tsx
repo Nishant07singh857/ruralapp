@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
 import { useConfirm, LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
-import { AdminHero, HeroStat, BarRow, SkeletonRows, KpiGrid } from './shared'
+import { AdminHero, HeroStat, BarRow, SkeletonRows, KpiGrid, safeNum, safeArr, LoadMore, RefreshError } from './shared'
 import { StatHero } from '@/components/design/stat-hero'
 import { Segmented } from '@/components/design/segmented'
 import { EmptyArt } from '@/components/design/empty-art'
@@ -22,7 +22,7 @@ import {
   Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
 } from '@/components/ui/select'
 import {
-  Sparkles, RefreshCw, Plus, Pencil, Power, Loader2, Tag, History,
+  Sparkles, RefreshCw, Plus, Pencil, Power, Loader2, Tag, History, Search,
 } from 'lucide-react'
 import { ErrorState, Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
@@ -98,17 +98,44 @@ export function AdminCouponsView() {
   const [form, setForm] = React.useState<CouponForm>(emptyForm)
   const [saving, setSaving] = React.useState(false)
   const [activeFilter, setActiveFilter] = React.useState('all')
+  const [search, setSearch] = React.useState('')
+  const [visible, setVisible] = React.useState(30)
+  const [togglingId, setTogglingId] = React.useState<string | null>(null)
+  const loadRef = React.useRef(false)
+  const saveRef = React.useRef(false)
+  const toggleRef = React.useRef<string | null>(null)
+  // Long form draft (create + edit), session only, cleared on save.
+  React.useEffect(() => {
+    if (!dialogOpen) return
+    try { sessionStorage.setItem('admin-coupon-draft', JSON.stringify({ form, editingId: editing?.id ?? null })) } catch { /* ignore */ }
+  }, [dialogOpen, form, editing])
+  const restoreDraft = (editingId: string | null): CouponForm | null => {
+    try {
+      const raw = sessionStorage.getItem('admin-coupon-draft')
+      if (!raw) return null
+      const d = JSON.parse(raw)
+      if ((d?.editingId ?? null) !== editingId || !d?.form) return null
+      return { ...emptyForm, ...d.form }
+    } catch { return null }
+  }
 
   const load = React.useCallback(async () => {
+    if (loadRef.current) return
+    loadRef.current = true
     setLoading(true)
     setError(null)
     try {
       const d = await api.get<{ items: Coupon[]; total: number }>('/admin/coupons')
-      setCoupons(d.items || [])
-    } catch (e: any) {
+      setCoupons(safeArr<Coupon>(d?.items).filter((c) => c && c.id).map((c) => ({
+        ...c, code: c.code || '—', value: safeNum(c.value), minOrder: safeNum(c.minOrder),
+        usageLimit: safeNum(c.usageLimit), usageCount: safeNum(c.usageCount),
+        redemptions: safeNum(c.redemptions),
+      })))
+    } catch (e) {
       setError(friendlyError(e))
       toast.error(friendlyError(e))
     } finally {
+      loadRef.current = false
       setLoading(false)
     }
   }, [])
@@ -117,12 +144,17 @@ export function AdminCouponsView() {
 
   const openCreate = () => {
     setEditing(null)
-    setForm(emptyForm)
+    setForm(restoreDraft(null) ?? { ...emptyForm, validFrom: localDateInput(new Date()) })
+    setFormError(null)
     setDialogOpen(true)
   }
 
   const openEdit = (c: Coupon) => {
     setEditing(c)
+    const draft = restoreDraft(c.id)
+    if (draft) { setForm(draft); setFormError(null); setDialogOpen(true); return }
+    const from = new Date(c.validFrom)
+    const until = c.validUntil ? new Date(c.validUntil) : null
     setForm({
       id: c.id,
       code: c.code,
@@ -132,8 +164,8 @@ export function AdminCouponsView() {
       value: String(c.type === 'FLAT' ? paiseToRupees(c.value) : c.value),
       maxDiscount: c.maxDiscount != null ? String(paiseToRupees(c.maxDiscount)) : '',
       minOrder: String(paiseToRupees(c.minOrder)),
-      validFrom: localDateInput(new Date(c.validFrom)),
-      validUntil: c.validUntil ? localDateInput(new Date(c.validUntil)) : '',
+      validFrom: Number.isFinite(from.getTime()) ? localDateInput(from) : localDateInput(new Date()),
+      validUntil: until && Number.isFinite(until.getTime()) ? localDateInput(until) : '',
       usageLimit: String(c.usageLimit),
       perUserLimit: String(c.perUserLimit),
       pharmacyId: c.pharmacyId || '',
@@ -145,6 +177,7 @@ export function AdminCouponsView() {
 
   const [formError, setFormError] = React.useState<string | null>(null)
   const save = async () => {
+    if (saveRef.current) return
     const problem = validateCouponForm(form)
     if (problem) {
       setFormError(problem === 'code' ? t('admin4.coupons.couponCodeIsRequired') : t('common.error'))
@@ -153,13 +186,14 @@ export function AdminCouponsView() {
     }
     setFormError(null)
     if (editing && !await confirm(`${form.code.trim().toUpperCase()} — ${t('common.edit')}?`)) return
+    saveRef.current = true
     setSaving(true)
     try {
       const body: any = {
         code: form.code.trim().toUpperCase(),
         description: form.description || null,
         type: form.type,
-        value: form.type === 'FLAT' ? Number(toPaise(parseFloat(form.value || '0'))) : parseFloat(form.value || '0'),
+        value: form.type === 'FREE_DELIVERY' ? 0 : form.type === 'FLAT' ? Number(toPaise(parseFloat(form.value || '0'))) : parseFloat(form.value || '0'),
         maxDiscount: form.maxDiscount ? Number(toPaise(parseFloat(form.maxDiscount))) : null,
         minOrder: Number(toPaise(parseFloat(form.minOrder || '0'))),
         validFrom: form.validFrom ? new Date(`${form.validFrom}T00:00:00`).toISOString() : new Date().toISOString(),
@@ -178,34 +212,48 @@ export function AdminCouponsView() {
         await api.post('/admin/coupons', body)
         toast.success(t('admin4.coupons.couponCreated'))
       }
+      try { sessionStorage.removeItem('admin-coupon-draft') } catch { /* ignore */ }
       setDialogOpen(false)
       load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('admin4.coupons.saveFailed')))
     } finally {
+      saveRef.current = false
       setSaving(false)
     }
   }
 
   const toggleActive = async (c: Coupon) => {
-    if (!await confirm(`${c.code} — ${t(c.active ? 'admin4.coupons.deactivated' : 'admin4.coupons.activated', { code: c.code })}?`)) return
+    if (toggleRef.current) return
+    if (!await confirm(`${c.code} — ${t(c.active ? 'admin4.coupons.deactivated' : 'admin4.coupons.activated', { code: c.code })}?`, { destructive: c.active })) return
+    toggleRef.current = c.id
+    setTogglingId(c.id)
     try {
       await api.patch('/admin/coupons', { id: c.id, active: !c.active })
       toast.success(t(c.active ? 'admin4.coupons.deactivated' : 'admin4.coupons.activated', { code: c.code }))
       load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('admin4.coupons.toggleFailed')))
+    } finally {
+      toggleRef.current = null
+      setTogglingId(null)
     }
   }
 
-  if (loading) return (
+  if (loading && coupons.length === 0) return (
     <div className="space-y-4 pb-6">
       <div aria-hidden className="h-56 animate-pulse rounded-sheet bg-sw-forest motion-reduce:animate-none" />
       <SkeletonRows label={t('common.loading')} rows={5} />
     </div>
   )
-  if (error) return <ErrorState message={error} onRetry={load} />
+  if (error && coupons.length === 0) return <ErrorState message={error} onRetry={load} />
 
+  const filteredCoupons = coupons.filter((c) => {
+    if (activeFilter !== 'all' && (activeFilter === 'active') !== c.active) return false
+    const q = search.trim().toLowerCase()
+    return !q || [c.code, c.description, c.category, c.type].filter(Boolean)
+      .some((v) => String(v).toLowerCase().includes(q))
+  })
   const activeCount = coupons.filter((c) => c.active).length
   const totalRedemptions = coupons.reduce((sum, c) => sum + (c.redemptions || 0), 0)
 
@@ -236,7 +284,7 @@ export function AdminCouponsView() {
           <HeroStat label={t('admin4.coupons.totalCoupons')} value={coupons.length} />
           <HeroStat label={t('coupon.active')} value={activeCount} />
           <HeroStat label={t('admin4.coupons.totalRedemptions')} value={totalRedemptions} />
-          <HeroStat label={t('admin4.coupons.categories')} value={new Set(coupons.map((c) => c.category)).size} />
+          <HeroStat label={t('admin4.coupons.categories')} value={new Set(coupons.map((c) => c.category).filter(Boolean)).size} />
         </div>
       </AdminHero>
 
@@ -245,16 +293,25 @@ export function AdminCouponsView() {
           <StatHero label={t('admin4.coupons.totalCoupons')} value={coupons.length} icon={<Tag aria-hidden />} tone="forest" />
           <StatHero label={t('coupon.active')} value={activeCount} icon={<Power aria-hidden />} tone="mint" sub={coupons.length > 0 ? t('admin6.coupons.activeShare', { pct: Math.round((activeCount / coupons.length) * 100) }) : undefined} />
           <StatHero label={t('admin4.coupons.totalRedemptions')} value={totalRedemptions} icon={<History aria-hidden />} />
-          <StatHero label={t('admin4.coupons.categories')} value={new Set(coupons.map((c) => c.category)).size} icon={<Sparkles aria-hidden />} tone="mint" />
+          <StatHero label={t('admin4.coupons.categories')} value={new Set(coupons.map((c) => c.category).filter(Boolean)).size} icon={<Sparkles aria-hidden />} tone="mint" />
         </KpiGrid>
       )}
 
+      {error && coupons.length > 0 ? <RefreshError message={error} retryLabel={t('common.retry')} onRetry={load} /> : null}
+      {coupons.length > 0 && (
+        <div className="relative min-w-0">
+          <Search className="absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-sw-muted" aria-hidden="true" />
+          <Input value={search} onChange={(e) => { setSearch(e.target.value); setVisible(30) }}
+            placeholder={t('common.search')} aria-label={t('common.search')}
+            className="rounded-full bg-sw-card ps-11 text-base" />
+        </div>
+      )}
       {coupons.length > 0 && (
         <div className="max-w-md">
           <Segmented
             ariaLabel={t('coupon.active')}
             value={activeFilter}
-            onChange={setActiveFilter}
+            onChange={(v) => { setActiveFilter(v); setVisible(30) }}
             options={[
               { value: 'all', label: t('admin6.pharmacies.tabAll'), badge: coupons.length },
               { value: 'active', label: t('coupon.active'), badge: activeCount },
@@ -270,12 +327,19 @@ export function AdminCouponsView() {
           title={t('coupon.noCoupons')}
           action={<Button arrowChip onClick={openCreate}>{t('coupon.create')}</Button>}
         />
+      ) : filteredCoupons.length === 0 ? (
+        <EmptyArt kind="search" title={t('coupon.noCoupons')}
+          action={(
+            <Button variant="outline" className="min-h-12" onClick={() => { setSearch(''); setActiveFilter('all'); setVisible(30) }}>
+              {t('v6.doc.common.clearSearch')}
+            </Button>
+          )} />
       ) : (
         <>
           {/* Ledger rows — card rows at every width, never h-scroll */}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {coupons.filter((c) => activeFilter === 'all' || (activeFilter === 'active') === c.active).map((c) => (
-              <Card key={c.id} className={`relative overflow-hidden transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-20px_rgb(7_39_28/0.45)] motion-reduce:hover:translate-y-0 ${c.active ? '' : 'opacity-75'}`}>
+            {filteredCoupons.slice(0, visible).map((c) => (
+              <Card key={c.id} className={`relative overflow-hidden transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-20px_rgb(7_39_28/0.45)] motion-reduce:hover:translate-y-0 ${c.active ? '' : ''}`}>
                 <span aria-hidden className={`absolute inset-y-0 start-0 w-2 ${c.active ? 'bg-sw-lime' : 'bg-sw-hairline'}`} />
                 <CardContent className="space-y-2 ps-6">
                   <div className="flex items-start justify-between gap-2">
@@ -310,7 +374,7 @@ export function AdminCouponsView() {
                     <Button size="sm" variant="outline" className="min-h-12 flex-1" onClick={() => openEdit(c)}>
                       <Pencil className="size-5" aria-hidden="true" /> {t('coupon.edit')}
                     </Button>
-                    <Button size="sm" variant="outline" className="min-h-12 flex-1" onClick={() => toggleActive(c)} aria-label={t('coupon.toggleActive')} aria-pressed={c.active}>
+                    <Button size="sm" variant="outline" className="min-h-12 flex-1" disabled={togglingId !== null} aria-busy={togglingId === c.id || undefined} onClick={() => toggleActive(c)} aria-label={t('coupon.toggleActive')} aria-pressed={c.active}>
                       <Power className={`size-5 ${c.active ? 'text-sw-olive' : 'text-sw-muted'}`} aria-hidden="true" />
                       {c.active ? t('admin4.coupons.deactivate') : t('admin4.coupons.activate')}
                     </Button>
@@ -319,12 +383,14 @@ export function AdminCouponsView() {
               </Card>
             ))}
           </div>
+          <LoadMore shown={Math.min(visible, filteredCoupons.length)} total={filteredCoupons.length}
+            label={t('common.viewAll')} onMore={() => setVisible((v) => v + 30)} />
         </>
       )}
 
       {/* Create / Edit dialog */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent showCloseButton={false} className="max-w-lg max-h-[90dvh] overflow-y-auto rounded-card">
+      <Dialog open={dialogOpen} onOpenChange={(o) => { if (!saveRef.current) setDialogOpen(o) }}>
+        <DialogContent showCloseButton={false} className="ph-sec ph-dialog max-w-lg max-h-[90dvh] overflow-y-auto rounded-card">
           <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="pe-10 text-2xl font-bold tracking-tight text-sw-forest">{editing ? t('coupon.edit') : t('coupon.create')}</DialogTitle>
@@ -338,7 +404,7 @@ export function AdminCouponsView() {
               often it can be used. Headings reuse existing keys
               (cart.discount / footer.terms); ideal dedicated keys
               coupon.section.discount + coupon.section.terms. */}
-          <div className="grid gap-3 py-2">
+          <form className="grid gap-3 py-2" onSubmit={(e) => { e.preventDefault(); void save() }}>
             <h3 className="pt-1 text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('coupon.section.discount')}</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
@@ -348,7 +414,7 @@ export function AdminCouponsView() {
                   value={form.code}
                   onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
                   className="font-mono uppercase tracking-wide"
-                  placeholder="SWASTH10"
+                  placeholder="SWASTH10" maxLength={32} autoComplete="off"
                   disabled={!!editing}
                 />
               </div>
@@ -379,7 +445,7 @@ export function AdminCouponsView() {
               <div className="space-y-1.5">
                 <Label htmlFor="coupon-value">{t('coupon.value')}</Label>
                 <Input
-                  id="coupon-value"
+                  id="coupon-value" type="number" min={0} step="any"
                   value={form.value}
                   onChange={(e) => setForm({ ...form, value: e.target.value })}
                   inputMode="numeric"
@@ -389,7 +455,7 @@ export function AdminCouponsView() {
               <div className="space-y-1.5">
                 <Label htmlFor="coupon-max">{t('coupon.maxDiscount')}</Label>
                 <Input
-                  id="coupon-max"
+                  id="coupon-max" type="number" min={0} step="any"
                   value={form.maxDiscount}
                   onChange={(e) => setForm({ ...form, maxDiscount: e.target.value })}
                   inputMode="numeric"
@@ -400,7 +466,7 @@ export function AdminCouponsView() {
               <div className="space-y-1.5">
                 <Label htmlFor="coupon-min">{t('coupon.minOrder')}</Label>
                 <Input
-                  id="coupon-min"
+                  id="coupon-min" type="number" min={0} step="any"
                   value={form.minOrder}
                   onChange={(e) => setForm({ ...form, minOrder: e.target.value })}
                   inputMode="numeric"
@@ -424,7 +490,7 @@ export function AdminCouponsView() {
                 <Input
                   id="coupon-until"
                   type="date"
-                  min={form.validFrom && form.validFrom > new Date().toISOString().slice(0, 10) ? form.validFrom : new Date().toISOString().slice(0, 10)}
+                  min={form.validFrom && form.validFrom > localDateInput(new Date()) ? form.validFrom : localDateInput(new Date())}
                   value={form.validUntil}
                   onChange={(e) => setForm({ ...form, validUntil: e.target.value })}
                 />
@@ -435,7 +501,7 @@ export function AdminCouponsView() {
               <div className="space-y-1.5">
                 <Label htmlFor="coupon-limit">{t('coupon.usageLimit')}</Label>
                 <Input
-                  id="coupon-limit"
+                  id="coupon-limit" type="number" min={0} step="any"
                   value={form.usageLimit}
                   onChange={(e) => setForm({ ...form, usageLimit: e.target.value })}
                   inputMode="numeric"
@@ -444,7 +510,7 @@ export function AdminCouponsView() {
               <div className="space-y-1.5">
                 <Label htmlFor="coupon-per">{t('coupon.perUserLimit')}</Label>
                 <Input
-                  id="coupon-per"
+                  id="coupon-per" type="number" min={0} step="any"
                   value={form.perUserLimit}
                   onChange={(e) => setForm({ ...form, perUserLimit: e.target.value })}
                   inputMode="numeric"
@@ -475,18 +541,18 @@ export function AdminCouponsView() {
                 {form.active ? t('coupon.active') : t('coupon.inactive')}
               </Label>
             </div>
-          </div>
 
           {formError ? <p role="alert" className="text-base font-bold text-destructive">{formError}</p> : null}
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline" className="min-h-12 flex-1 sm:flex-none">{t('common.cancel')}</Button>
+              <Button type="button" variant="outline" disabled={saving} className="min-h-12 flex-1 sm:flex-none">{t('common.cancel')}</Button>
             </DialogClose>
-            <Button arrowChip onClick={save} disabled={saving} className="min-h-12 flex-1 sm:flex-none">
+            <Button arrowChip type="submit" disabled={saving} aria-busy={saving || undefined} className="min-h-12 flex-1 sm:flex-none">
               {saving ? <Loader2 className="size-5 animate-spin" aria-hidden="true" /> : null}
               {editing ? t('common.save') : t('coupon.create')}
             </Button>
           </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

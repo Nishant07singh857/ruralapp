@@ -25,7 +25,7 @@ import {
 import { toast } from 'sonner'
 import { ListToolbar } from '@/components/app/common/list-tools'
 import { applyListFilter, type ListSort } from '@/lib/list-tools'
-import { cardClass, dateLocale, fmtDate, fmtTime, initials, RefreshPill, relTimeLabel, riseClass, StatusPill } from './shared'
+import { cardClass, dateLocale, fmtDate, fmtTime, initials, RefreshPill, relTimeLabel, riseClass, StatusPill, useInFlightGuard } from './shared'
 import { Segmented } from '@/components/design/segmented'
 import { EmptyArt } from '@/components/design/empty-art'
 import { Timeline } from '@/components/design/timeline'
@@ -63,7 +63,7 @@ export function DocAppointmentsView() {
   const t = useT()
   const setView = useAppStore((s) => s.setView)
   const appointmentsQuery = useDoctorAppointments<{ items: Appointment[] }>()
-  const appointments = appointmentsQuery.data?.items ?? []
+  const appointments = (appointmentsQuery.data?.items ?? []).filter(Boolean)
   const loading = appointmentsQuery.isLoading
   const error = appointmentsQuery.error ? friendlyError(appointmentsQuery.error) : null
   const [filter, setFilter] = React.useState<'all' | 'todo' | 'past'>('todo')
@@ -73,11 +73,13 @@ export function DocAppointmentsView() {
   const [completeTarget, setCompleteTarget] = React.useState<Appointment | null>(null)
   const [listQuery, setListQuery] = React.useState('')
   const [listSort, setListSort] = React.useState<ListSort>('newest')
+  const guard = useInFlightGuard()
 
 
   const load = React.useCallback(() => { void appointmentsQuery.refetch() }, [appointmentsQuery])
 
   const updateStatus = async (appt: Appointment, status: string) => {
+    if (!guard.acquire(`appt:${appt.id}`)) return
     setActioning(appt.id)
     try {
       await api.patch<{ appointment: Appointment }>(`/appointments/${appt.id}`, { status })
@@ -85,24 +87,26 @@ export function DocAppointmentsView() {
         status: t(`appt.status.${status}`) || status.toLowerCase().replace(/_/g, ' '),
       }))
       load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
+      guard.release(`appt:${appt.id}`)
       setActioning('')
     }
   }
 
   const handleCancel = async () => {
-    if (!cancelTarget) return
+    if (!cancelTarget || !guard.acquire(`cancel:${cancelTarget.id}`)) return
     setCancelling(true)
     try {
       await api.post<{ appointment: Appointment }>(`/appointments/${cancelTarget.id}/cancel`, {})
       toast.success(t('appt.cancelled'))
       setCancelTarget(null)
       load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
+      guard.release(`cancel:${cancelTarget.id}`)
       setCancelling(false)
     }
   }
@@ -113,8 +117,8 @@ export function DocAppointmentsView() {
     return true
   })
   const filtered = applyListFilter(baseFiltered, { query: listQuery, status: 'all', sort: listSort,
-        text: (a) => `${a.patient?.user.name ?? ''} ${a.appointmentCode} ${a.reason ?? ''} ${a.type}`,
-        statusOf: (a) => a.status, dateOf: (a) => a.scheduledAt, nameOf: (a) => a.patient?.user.name ?? '' })
+        text: (a) => `${a.patient?.user?.name ?? ''} ${a.appointmentCode ?? ''} ${a.reason ?? ''} ${a.type ?? ''}`,
+        statusOf: (a) => a.status, dateOf: (a) => a.scheduledAt, nameOf: (a) => a.patient?.user?.name ?? '' })
   const upcomingCount = appointments.filter((a) => UPCOMING.includes(a.status)).length
   const completedCount = appointments.filter((a) => a.status === 'COMPLETED').length
   const pastCount = appointments.filter((a) => PAST.includes(a.status)).length
@@ -148,7 +152,7 @@ export function DocAppointmentsView() {
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-muted">
               {nextAppt
                 ? t('pro3.doc.appt.nextPatient', {
-                    name: nextAppt.patient?.user.name ?? t('pro3.doc.common.patientFallback'),
+                    name: nextAppt.patient?.user?.name ?? t('pro3.doc.common.patientFallback'),
                     when: new Date(nextAppt.scheduledAt).toLocaleString(dateLocale(), {
                       day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
                     }),
@@ -183,7 +187,7 @@ export function DocAppointmentsView() {
       />
 
       {filter !== 'past' && todayQueue.length > 0 && !loading && !error ? (
-        <SectionCard title={t('v6.doc.appt.todayTimeline')} eyebrow={t('v6.doc.appt.todayTimelineSub', { n: todayQueue.length })}>
+        <SectionCard title={t('v6.doc.appt.todayTimeline')} eyebrow={`${t('v6.doc.appt.todayTimelineSub', { n: todayQueue.length })}${todayQueue.length > 8 ? ` · 8 / ${todayQueue.length}` : ''}`}>
           <Timeline
             steps={todayQueue.slice(0, 8).map((a, i) => ({
               label: `${fmtTime(a.scheduledAt)} · ${a.patient?.user?.name || t('pro3.doc.common.patientFallback')}`,
@@ -197,7 +201,7 @@ export function DocAppointmentsView() {
       <div className={cardClass}>
           {/* Segmented above is the scope filter; no second Status select. */}
           <ListToolbar query={listQuery} onQuery={setListQuery} sort={listSort} onSort={setListSort}
-            count={filtered.length} total={appointments.length} placeholder={t('pro3.doc.appt.proSearchPlaceholder')} />
+            count={filtered.length} total={baseFiltered.length} placeholder={t('pro3.doc.appt.proSearchPlaceholder')} />
         </div>
       {loading ? (
         <DesignLoadingState label={t('common.loading')} rows={3} />
@@ -213,8 +217,8 @@ export function DocAppointmentsView() {
           title={t('appt.empty')}
           sub={t('pro3.doc.appt.emptyBody')}
           action={filter !== 'all' ? (
-            <button type="button" onClick={() => setFilter('all')} className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest hover:bg-sw-sage">
-              {t('appt.all')}
+            <button type="button" onClick={() => { setFilter('all'); setListQuery('') }} className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest hover:bg-sw-sage">
+              {listQuery ? t('v6.doc.common.clearSearch') : t('appt.all')}
             </button>
           ) : undefined}
         />
@@ -269,7 +273,7 @@ export function DocAppointmentsView() {
                       {fmtTime(dt).replace(/\s?[AP]M/i, '')}
                     </span>
                     <span className="mt-1 text-sm font-bold text-sw-muted">
-                      {new Intl.DateTimeFormat(dateLocale(), { hour: 'numeric', hour12: true }).formatToParts(dt).find((p) => p.type === 'dayPeriod')?.value ?? ''}
+                      {Number.isFinite(dt.getTime()) ? new Intl.DateTimeFormat(dateLocale(), { hour: 'numeric', hour12: true }).formatToParts(dt).find((p) => p.type === 'dayPeriod')?.value ?? '' : ''}
                     </span>
                     <span aria-hidden className="mt-2 flex size-9 items-center justify-center rounded-full bg-sw-mint text-sm font-bold text-sw-forest">
                       {initials(patientName) || 'P'}
@@ -289,11 +293,11 @@ export function DocAppointmentsView() {
         <div className="mt-4 flex flex-wrap items-center gap-2">
                   <Sticker className="px-3 py-1 text-sm font-bold">
                     <Icon aria-hidden />
-                    {t(`appt.type.${a.type}`) || a.type.toLowerCase()}
+                    {t(`appt.type.${a.type}`) || String(a.type ?? '').toLowerCase()}
                   </Sticker>
                   <StatusPill
                     status={a.status}
-                    label={t(`appt.status.${a.status}`) || a.status.replace(/_/g, ' ')}
+                    label={t(`appt.status.${a.status}`) || String(a.status ?? '').replace(/_/g, ' ')}
                   />
                 </div>
 
@@ -399,7 +403,7 @@ export function DocAppointmentsView() {
       )}
 
       <AlertDialog open={!!completeTarget} onOpenChange={(o) => !o && setCompleteTarget(null)}>
-        <AlertDialogContent className="rounded-card border-sw-hairline bg-sw-card sm:max-w-md">
+        <AlertDialogContent className="ph-sec ph-dialog rounded-card border-sw-hairline bg-sw-card sm:max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl font-bold text-sw-forest">{t('fix3.completeNeedsRx')}</AlertDialogTitle>
             <AlertDialogDescription className="text-base leading-relaxed text-sw-muted">{t('fix3.completeConfirmBody')}</AlertDialogDescription>
@@ -417,8 +421,8 @@ export function DocAppointmentsView() {
       </AlertDialog>
 
       {/* Cancel confirmation */}
-      <AlertDialog open={!!cancelTarget} onOpenChange={(o) => !o && setCancelTarget(null)}>
-        <AlertDialogContent className="rounded-card border-sw-hairline bg-sw-card sm:max-w-md">
+      <AlertDialog open={!!cancelTarget} onOpenChange={(o) => !o && !cancelling && setCancelTarget(null)}>
+        <AlertDialogContent className="ph-sec ph-dialog rounded-card border-sw-hairline bg-sw-card sm:max-w-md">
           <AlertDialogHeader>
             <Eyebrow className="text-sm font-bold">{t('doc.allAppointments')}</Eyebrow>
             <AlertDialogTitle className="text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">

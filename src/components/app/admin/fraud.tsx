@@ -4,7 +4,7 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
-import { AdminHero, HeroStat, RowList, SkeletonRows, KpiGrid, AgePill, BarRow } from './shared'
+import { AdminHero, HeroStat, RowList, SkeletonRows, KpiGrid, AgePill, BarRow, safeNum, safeArr, LoadMore, RefreshError } from './shared'
 import { StatHero } from '@/components/design/stat-hero'
 import { Segmented } from '@/components/design/segmented'
 import { RichRow } from '@/components/design/rich-row'
@@ -62,7 +62,7 @@ const TYPE_META: Record<SignalType, { icon: React.ComponentType<{ className?: st
 
 const SEVERITY_META: Record<Severity, { labelKey: string; cls: string }> = {
   HIGH: { labelKey: 'admin4.fraud.sevHigh', cls: 'bg-destructive/10 text-destructive border-destructive/40' },
-  MEDIUM: { labelKey: 'admin4.fraud.sevMedium', cls: 'bg-amber-400 text-amber-950 border-amber-500' },
+  MEDIUM: { labelKey: 'admin4.fraud.sevMedium', cls: 'bg-sw-lime text-sw-forest-deep border-transparent' },
   LOW: { labelKey: 'admin4.fraud.sevLow', cls: 'bg-sw-sage text-sw-forest border-sw-hairline' },
 }
 
@@ -77,30 +77,60 @@ export function AdminFraudView() {
   const [sevFilter, setSevFilter] = React.useState<'ALL' | Severity>('ALL')
   const [search, setSearch] = React.useState('')
   const [detail, setDetail] = React.useState<Signal | null>(null)
+  const [visible, setVisible] = React.useState(50)
+  const loadRef = React.useRef(false)
 
   const load = React.useCallback(async () => {
+    if (loadRef.current) return
+    loadRef.current = true
     setLoading(true)
     setError(null)
     try {
       const data = await api.get<{ signals: Signal[]; summary: Summary }>('/admin/fraud')
-      setSignals(data.signals || [])
-      setSummary(data.summary || null)
-    } catch (e: any) {
+      const rows = safeArr<Signal>(data?.signals).filter(Boolean).map((x) => ({
+        ...x,
+        type: (TYPE_META[x.type] ? x.type : 'ACCOUNT') as SignalType,
+        severity: (SEVERITY_META[x.severity] ? x.severity : 'LOW') as Severity,
+        target: x.target || '—', value: x.value || '—', targetId: x.targetId || '',
+        details: x.details && typeof x.details === 'object' ? x.details : {},
+      }))
+      setSignals(rows)
+      // Derive the summary from the rows when the API omits it — never 0s
+      // next to a non-empty list.
+      const byType = { ORDER: 0, PHARMACY: 0, PRESCRIPTION: 0, PAYMENT: 0, ACCOUNT: 0 } as Record<SignalType, number>
+      for (const r of rows) byType[r.type] += 1
+      setSummary(data?.summary ? {
+        total: safeNum(data.summary.total, rows.length),
+        high: safeNum(data.summary.high), medium: safeNum(data.summary.medium), low: safeNum(data.summary.low),
+        byType: { ...byType, ...Object.fromEntries(Object.entries(data.summary.byType ?? {}).map(([k, v]) => [k, safeNum(v)])) } as Record<SignalType, number>,
+      } : {
+        total: rows.length,
+        high: rows.filter((r) => r.severity === 'HIGH').length,
+        medium: rows.filter((r) => r.severity === 'MEDIUM').length,
+        low: rows.filter((r) => r.severity === 'LOW').length,
+        byType,
+      })
+    } catch (e) {
       setError(friendlyError(e))
       toast.error(friendlyError(e))
     } finally {
+      loadRef.current = false
       setLoading(false)
     }
   }, [])
 
   React.useEffect(() => { load() }, [load])
 
-  const filtered = signals.filter((s) => {
+  const filtered = [...signals].sort((a, b) => {
+    const rank = (x: Signal) => x.severity === 'HIGH' ? 0 : x.severity === 'MEDIUM' ? 1 : 2
+    return rank(a) - rank(b) || String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+  }).filter((s) => {
     if (typeFilter !== 'ALL' && s.type !== typeFilter) return false
     if (sevFilter !== 'ALL' && s.severity !== sevFilter) return false
     if (search.trim()) {
-      const q = search.toLowerCase()
-      if (!s.target.toLowerCase().includes(q) && !s.value.toLowerCase().includes(q)) return false
+      const q = search.trim().toLowerCase()
+      const hay = `${s.target} ${s.value} ${s.targetId} ${s.type} ${s.severity}`.toLowerCase()
+      if (!hay.includes(q)) return false
     }
     return true
   })
@@ -183,7 +213,7 @@ export function AdminFraudView() {
                   <button
                     type="button"
                     aria-pressed={active}
-                    onClick={() => setTypeFilter(active ? 'ALL' : c.type)}
+                    onClick={() => { setTypeFilter(active ? 'ALL' : c.type); setVisible(50) }}
                     className="cursor-pointer text-start text-sm text-sw-muted outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-[3px] focus-visible:after:ring-sw-olive"
                   >
                     {t(c.labelKey)}
@@ -192,7 +222,7 @@ export function AdminFraudView() {
                     <Icon className="h-3.5 w-3.5" />
                   </span>
                 </div>
-                <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{c.count}</div>
+                <div className="text-2xl font-bold tracking-tight tabular-nums text-sw-forest">{c.count}</div>
                 <BarRow label={t('admin6.fraud.share')} value={(summary?.total ?? 0) > 0 ? `${Math.round((c.count / (summary?.total || 1)) * 100)}%` : '—'} pct={(summary?.total ?? 0) > 0 ? (c.count / (summary?.total || 1)) * 100 : 0} tone={active ? 'lime' : 'olive'} />
                 <div className="text-sm font-bold text-sw-muted">
                   {active ? t('fraud.filtering') : t('fraud.tapToFilter')}
@@ -210,12 +240,12 @@ export function AdminFraudView() {
           <Input
             placeholder={t('fraud.searchPlaceholder')}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setVisible(50) }}
             className="rounded-full bg-sw-card ps-11 text-base"
             aria-label={t('admin4.fraud.searchSignals')}
           />
         </div>
-        <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as any)}>
+        <Select value={typeFilter} onValueChange={(v) => { setTypeFilter(v as any); setVisible(50) }}>
           <SelectTrigger id="admin-fraud-type-filter" className="w-full rounded-full bg-sw-card px-5 text-base" aria-label={t('fraud.type')}><SelectValue placeholder={t('fraud.type')} /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">{t('fraud.allTypes')}</SelectItem>
@@ -227,7 +257,7 @@ export function AdminFraudView() {
         <Segmented
           ariaLabel={t('fraud.severity')}
           value={sevFilter}
-          onChange={(v) => setSevFilter(v as any)}
+          onChange={(v) => { setSevFilter(v as any); setVisible(50) }}
           options={[
             { value: 'ALL', label: t('fraud.allSeverities'), badge: summary?.total ?? 0 },
             { value: 'HIGH', label: t(SEVERITY_META.HIGH.labelKey), badge: summary?.high ?? 0 },
@@ -237,8 +267,14 @@ export function AdminFraudView() {
         />
       </div>
 
+      {error && signals.length > 0 ? <RefreshError message={error} retryLabel={t('common.retry')} onRetry={load} /> : null}
       {filtered.length === 0 ? (
         <EmptyArt
+          action={search || typeFilter !== 'ALL' || sevFilter !== 'ALL' ? (
+            <Button variant="outline" className="min-h-12" onClick={() => { setSearch(''); setTypeFilter('ALL'); setSevFilter('ALL'); setVisible(50) }}>
+              {t('v6.doc.common.clearSearch')}
+            </Button>
+          ) : undefined}
           kind="shield"
           title={signals.length === 0 ? t('fraud.emptyTitle') : t('fraud.noMatchTitle')}
           sub={signals.length === 0 ? t('fraud.emptyMsg') : t('fraud.noMatchMsg')}
@@ -246,7 +282,7 @@ export function AdminFraudView() {
       ) : (
         <>
           <RowList label={t('fraud.title')}>
-            {filtered.slice(0, 50).map((sig, i) => {
+            {filtered.slice(0, visible).map((sig, i) => {
               const meta = TYPE_META[sig.type]
               const Icon = meta.icon
               return (
@@ -263,17 +299,14 @@ export function AdminFraudView() {
               )
             })}
           </RowList>
-          {filtered.length > 50 && (
-            <p className="pt-1 text-center text-sm font-medium text-sw-muted">
-              {t('fraud.showingFirst', { n: 50, total: filtered.length })}
-            </p>
-          )}
+          <LoadMore shown={Math.min(visible, filtered.length)} total={filtered.length}
+            label={t('common.viewAll')} onMore={() => setVisible((v) => v + 50)} />
         </>
       )}
 
       {/* Detail dialog */}
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-lg">
+        <DialogContent showCloseButton={false} className="ph-sec ph-dialog max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-lg">
           <LocalizedDialogClose />
           {detail && (
             <>
@@ -302,7 +335,7 @@ export function AdminFraudView() {
                 <div>
                   <div className="text-sm text-sw-muted mb-1">{t('fraud.details')}</div>
                   <div className="rounded-card border bg-sw-sage p-3 max-h-48 overflow-y-auto">
-                    <pre className="text-sm whitespace-pre-wrap break-words font-mono">{JSON.stringify(detail.details, null, 2)}</pre>
+                    <pre className="text-sm whitespace-pre-wrap break-all font-mono">{JSON.stringify(detail.details ?? {}, null, 2)}</pre>
                   </div>
                 </div>
               </div>

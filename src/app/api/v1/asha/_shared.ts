@@ -7,6 +7,7 @@ import type { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { fail, type MockSession, roleGate } from '@/lib/api'
 import { evaluateDanger, type AshaMemberKind } from '@/lib/asha'
+import { isAshaPanelEnabled } from '@/lib/panel-config'
 
 export const ASHA_ROLE = 'ASHA_WORKER'
 
@@ -31,6 +32,9 @@ export async function requireAshaWorker(
 > {
   const gate = await roleGate(req, [ASHA_ROLE])
   if (!gate.session) return { response: gate.response }
+  if (!(await isAshaPanelEnabled())) {
+    return { response: fail({ code: 'ASHA_PANEL_DISABLED', message: 'ASHA panel abhi band hai. Admin se baat karein.' }, 403) }
+  }
   const session = gate.session
   const worker = await findWorker(session.userId)
   if (!worker) {

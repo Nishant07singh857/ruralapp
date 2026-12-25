@@ -51,7 +51,7 @@ import {
 import { Freshness } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { PrivacyRightsPanel } from './privacy-rights'
-import { EmptyArt, fmtDate } from './kit'
+import { EmptyArt, Segmented, fmtDate, useInFlightGuard, ListSearch, SortSelect, ShowMore, tOr, useVisibleCount } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 const GRANTEE_TYPES = ['DOCTOR', 'FAMILY_MEMBER', 'PHARMACY', 'LAB'] as const
@@ -87,6 +87,7 @@ const GRANTEE_ICON: Record<GranteeType, React.ComponentType<{ className?: string
 
 export function ConsentsView() {
   const t = useT()
+  const guard = useInFlightGuard()
   const [consents, setConsents] = React.useState<Consent[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -107,6 +108,10 @@ export function ConsentsView() {
   const [labs, setLabs] = React.useState<LabLite[]>([])
   const [granteesError, setGranteesError] = React.useState(false)
   const [loadedAt, setLoadedAt] = React.useState<string | null>(null)
+  const [search, setSearch] = React.useState('')
+  const [filter, setFilter] = React.useState<'all' | 'active' | 'inactive'>('all')
+  const [sort, setSort] = React.useState('newest')
+  const visible = useVisibleCount(12, `${search}|${filter}|${sort}`)
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -115,7 +120,7 @@ export function ConsentsView() {
       const data = await api.get<{ items: Consent[] }>('/consents')
       setConsents(data.items || [])
       setLoadedAt(new Date().toISOString())
-    } catch (e: any) {
+    } catch (e) {
       setError(friendlyError(e))
     } finally {
       setLoading(false)
@@ -156,10 +161,15 @@ export function ConsentsView() {
   }, [granteeType, doctors, family, pharmacies, labs])
 
   const submit = async () => {
+    if (expiresAt && expiresAt <= new Date().toISOString().slice(0, 10)) {
+      toast.error(tOr(t, 'pat2.consents.expiryFuture', 'Expiry date must be in the future'))
+      return
+    }
     if (!granteeId) {
       toast.error(t('pat.pickGrantee'))
       return
     }
+    if (!guard.tryStart('setSubmitting')) return
     setSubmitting(true)
     try {
       await api.post('/consents', {
@@ -172,27 +182,32 @@ export function ConsentsView() {
       setGrantOpen(false)
       resetForm()
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
-      setSubmitting(false)
+      guard.end('setSubmitting'); setSubmitting(false)
     }
   }
 
+  const [revoking, setRevoking] = React.useState(false)
   const confirmRevoke = async () => {
     if (!revokeId) return
+    if (!guard.tryStart('revoke')) return
+    setRevoking(true)
     try {
       await api.del(`/consents/${revokeId}`)
       toast.success(t('consent.revoked'))
       setRevokeId(null)
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
+    } finally {
+      guard.end('revoke'); setRevoking(false)
     }
   }
 
-  if (loading) return <LoadingState label={t('common.loading')} />
-  if (error) {
+  if (loading && consents.length === 0) return <LoadingState label={t('common.loading')} />
+  if (error && consents.length === 0) {
     return (
       <ErrorState
         title={t('common.error')}
@@ -205,6 +220,18 @@ export function ConsentsView() {
       />
     )
   }
+
+  const filtered = consents
+    .filter((c) => {
+      const active = (c.liveStatus || c.status) === 'ACTIVE'
+      if (filter === 'active' && !active) return false
+      if (filter === 'inactive' && active) return false
+      const q = search.trim().toLowerCase()
+      return !q || `${c.granteeName || ''} ${c.granteeType || ''} ${c.scope || ''}`.toLowerCase().includes(q)
+    })
+    .sort((a, b) => sort === 'expiry'
+      ? String(a.expiresAt || '9999').localeCompare(String(b.expiresAt || '9999'))
+      : String(b.grantedAt || '').localeCompare(String(a.grantedAt || '')))
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink">
@@ -262,6 +289,35 @@ export function ConsentsView() {
         </CardContent>
       </Card>
 
+      {error ? (
+        <p role="alert" className="flex flex-wrap items-center gap-3 rounded-card border border-destructive/40 bg-destructive/5 p-4 text-base">
+          <span className="min-w-0 flex-1">{error}</span>
+          <Button variant="outline" size="sm" className="min-h-12 rounded-full px-4" onClick={load}>{t('common.retry')}</Button>
+        </p>
+      ) : null}
+      {consents.length > 0 ? (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <ListSearch value={search} onChange={setSearch}
+              placeholder={tOr(t, 'pat2.consents.search', 'Search consents')}
+              label={tOr(t, 'pat2.consents.search', 'Search consents')} />
+            <SortSelect value={sort} onChange={setSort} label={t('common.sort')}
+              options={[
+                { value: 'newest', label: tOr(t, 'pat2.common.sortNewest', 'Newest first') },
+                { value: 'expiry', label: tOr(t, 'pat2.consents.sortExpiry', 'Expiring first') },
+              ]} />
+          </div>
+          <Segmented
+            options={[
+              { value: 'all', label: t('pat2.orders.all'), badge: consents.length || undefined },
+              { value: 'active', label: t('consent.active'), badge: consents.filter((c) => (c.liveStatus || c.status) === 'ACTIVE').length || undefined },
+              { value: 'inactive', label: tOr(t, 'pat2.consents.inactive', 'Inactive'), badge: consents.filter((c) => (c.liveStatus || c.status) !== 'ACTIVE').length || undefined },
+            ]}
+            value={filter}
+            onChange={(v) => setFilter(v as typeof filter)}
+          />
+        </>
+      ) : null}
       {consents.length === 0 ? (
         <EmptyArt kind="shield"
          
@@ -275,7 +331,7 @@ export function ConsentsView() {
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {consents.map((c) => {
+          {filtered.slice(0, visible.count).map((c) => {
             const Icon = GRANTEE_ICON[c.granteeType as GranteeType] || User
             const statusKey = c.liveStatus || c.status
             return (
@@ -344,9 +400,16 @@ export function ConsentsView() {
           })}
         </div>
       )}
+      {consents.length > 0 && filtered.length === 0 ? (
+        <EmptyArt kind="search" title={tOr(t, 'pat2.common.noMatches', 'No matches found')}
+          action={<Button variant="outline" className="min-h-12 rounded-full px-5" onClick={() => { setSearch(''); setFilter('all') }}>{tOr(t, 'pat2.common.clearSearch', 'Clear search')}</Button>} />
+      ) : null}
+      <ShowMore shown={Math.min(visible.count, filtered.length)} total={filtered.length}
+        onMore={visible.showMore} label={tOr(t, 'pat2.common.showMore', 'Show more')}
+        countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(visible.count, filtered.length)} of ${filtered.length}`, { shown: Math.min(visible.count, filtered.length), total: filtered.length })} />
 
       {/* Grant dialog */}
-      <Dialog open={grantOpen} onOpenChange={(o) => { setGrantOpen(o); if (!o) resetForm() }}>
+      <Dialog open={grantOpen} onOpenChange={(o) => { if (submitting) return; setGrantOpen(o); if (!o) resetForm() }}>
         <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-md">
           <LocalizedDialogClose />
           <DialogHeader>
@@ -433,7 +496,7 @@ export function ConsentsView() {
       </Dialog>
 
       {/* Revoke confirm — destructive action unmistakable */}
-      <AlertDialog open={!!revokeId} onOpenChange={(o) => !o && setRevokeId(null)}>
+      <AlertDialog open={!!revokeId} onOpenChange={(o) => !o && !revoking && setRevokeId(null)}>
         <AlertDialogContent className="rounded-card max-h-[90dvh] overflow-y-auto">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl font-medium tracking-tight text-sw-forest">
@@ -449,6 +512,7 @@ export function ConsentsView() {
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmRevoke}
+              disabled={revoking}
               className="min-h-12 rounded-full bg-destructive px-6 text-base font-semibold text-destructive-foreground hover:opacity-90"
             >
               <ShieldAlert className="size-5" aria-hidden="true" />

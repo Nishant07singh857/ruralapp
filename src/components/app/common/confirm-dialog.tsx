@@ -47,7 +47,7 @@ export function useConfirm() {
 
   const confirmDialog = request ? (
     <AlertDialog open onOpenChange={(open) => { if (!open) settle(false) }}>
-      <AlertDialogContent className="rounded-sheet border-sw-hairline bg-sw-cream text-sw-ink">
+      <AlertDialogContent className="ph-sec ph-dialog rounded-sheet border-sw-hairline bg-sw-cream text-sw-ink">
         <AlertDialogHeader>
           <AlertDialogTitle className="text-start text-lg leading-snug">
             {request.message}

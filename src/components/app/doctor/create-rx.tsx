@@ -22,7 +22,8 @@ import {
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
-import { cardClass, focusRing, PageHead, pillButtonClass, PrescriptionPaper, dateLocale } from './shared'
+import { cardClass, fmtDate, focusRing, PageHead, pillButtonClass, PrescriptionPaper, useInFlightGuard } from './shared'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { ProgressRing } from '@/components/design/progress-ring'
 import { Timeline } from '@/components/design/timeline'
 import { EmptyArt } from '@/components/design/empty-art'
@@ -83,7 +84,6 @@ export function DocCreateRx() {
   const [clinics, setClinics] = React.useState<any[]>([])
   const [routeToClinic, setRouteToClinic] = React.useState<boolean>(false)
   const [routedPharmacyId, setRoutedPharmacyId] = React.useState<string>('none')
-  const [discountAmount, setDiscountAmount] = React.useState<number>(0)
   const [knownPatients, setKnownPatients] = React.useState<KnownPatient[]>([])
   // New-patient link (item 27): patient phone + OTP consent.
   const [linkPhone, setLinkPhone] = React.useState('')
@@ -108,6 +108,12 @@ export function DocCreateRx() {
   const [weightKg, setWeightKg] = React.useState('')
   const [cancelConfirm, setCancelConfirm] = React.useState(false)
   const [medQuery, setMedQuery] = React.useState('')
+  const [medSearchError, setMedSearchError] = React.useState(false)
+  const [draftRestored, setDraftRestored] = React.useState(false)
+  const guard = useInFlightGuard()
+  const { confirm, confirmDialog } = useConfirm()
+  const initialMedicines = React.useRef<Medicine[]>([])
+  const medSearchSeq = React.useRef(0)
   const [items, setItems] = React.useState<RxItem[]>([emptyItem()])
   // Dose chips (showcase Rx builder): tap, don't type. Chips write the
   // same frequency / duration / instructions fields the form submits.
@@ -126,6 +132,7 @@ export function DocCreateRx() {
   }
 
   const loadInit = React.useCallback(async () => {
+    if (!guard.acquire('init')) return
     setInitLoading(true)
     setInitError(null)
     try {
@@ -136,8 +143,9 @@ export function DocCreateRx() {
         // Appointment patients are selectable for a first prescription too.
         api.get<{ items: any[] }>('/appointments').catch(() => ({ items: [] as any[] })),
       ])
-      setMedicines(medsRes?.items || [])
-      const myClinics = clinicRes?.clinics || []
+      setMedicines((medsRes?.items || []).filter(Boolean))
+      initialMedicines.current = (medsRes?.items || []).filter(Boolean)
+      const myClinics = (clinicRes?.clinics || []).filter(Boolean)
       setClinics(myClinics)
       if (myClinics.length > 0) {
         setRouteToClinic(true)
@@ -158,24 +166,31 @@ export function DocCreateRx() {
       const list = Array.from(map.entries()).map(([patientId, name]) => ({ patientId, name }))
       list.sort((a, b) => a.name.localeCompare(b.name))
       setKnownPatients(list)
-    } catch (e: any) {
+    } catch (e) {
       setInitError(friendlyError(e))
       toast.error(friendlyError(e))
     } finally {
+      guard.release('init')
       setInitLoading(false)
     }
-  }, [])
+  }, [guard])
 
   React.useEffect(() => { loadInit() }, [loadInit])
 
   // Medicine search hits the full catalogue, not the first 200 (#49).
   React.useEffect(() => {
     const q = medQuery.trim()
-    if (!q) return
+    if (!q) {
+      medSearchSeq.current += 1
+      if (initialMedicines.current.length) setMedicines(initialMedicines.current)
+      setMedSearchError(false)
+      return
+    }
+    const seq = ++medSearchSeq.current
     const timer = setTimeout(() => {
       api.get<{ items: Medicine[] }>(`/medicines?limit=50&q=${encodeURIComponent(q)}`)
-        .then((d) => setMedicines(d.items || []))
-        .catch(() => {})
+        .then((d) => { if (medSearchSeq.current === seq) { setMedicines((d.items || []).filter(Boolean)); setMedSearchError(false) } })
+        .catch(() => { if (medSearchSeq.current === seq) setMedSearchError(true) })
     }, 300)
     return () => clearTimeout(timer)
   }, [medQuery])
@@ -187,13 +202,23 @@ export function DocCreateRx() {
       const raw = localStorage.getItem('swasth-rx-draft')
       if (raw) {
         const d = JSON.parse(raw)
-        if (Array.isArray(d.items) && d.items.some((it: RxItem) => it.medicineName?.trim())) {
-          setItems(d.items)
-          setNotes(d.notes || '')
-          setAllergy(d.allergy || '')
-          setDiagnosis(d.diagnosis || '')
-          setWeightKg(d.weightKg || '')
-          toast.info(t('fix3.draftRestored'))
+        // Expiry: a stale draft from another day/doctor must not resurface.
+        if (typeof d.savedAt === 'number' && Date.now() - d.savedAt > 7 * 24 * 60 * 60 * 1000) {
+          localStorage.removeItem('swasth-rx-draft')
+        } else if (Array.isArray(d.items)) {
+          const clean: RxItem[] = d.items.filter(Boolean).map((it: any) => ({
+            medicineName: String(it.medicineName ?? ''), strength: String(it.strength ?? ''),
+            dosage: String(it.dosage ?? ''), frequency: String(it.frequency ?? ''),
+            duration: String(it.duration ?? ''), instructions: String(it.instructions ?? ''),
+            quantity: Math.min(999, Math.max(1, Math.floor(Number(it.quantity)) || 1)),
+          }))
+          if (clean.some((it) => it.medicineName.trim()) || d.notes || d.diagnosis || d.allergy) {
+            if (clean.length) setItems(clean)
+            setNotes(String(d.notes ?? '')); setAllergy(String(d.allergy ?? ''))
+            setDiagnosis(String(d.diagnosis ?? '')); setWeightKg(String(d.weightKg ?? ''))
+            setDraftRestored(true)
+            toast.info(t('fix3.draftRestored'))
+          }
         }
       }
     } catch {}
@@ -202,12 +227,32 @@ export function DocCreateRx() {
   React.useEffect(() => {
     if (!draftLoaded.current) return
     try {
-      localStorage.setItem('swasth-rx-draft', JSON.stringify({ items, notes, allergy, diagnosis, weightKg }))
+      const empty = !items.some((it) => it.medicineName.trim()) && !notes && !allergy && !diagnosis && !weightKg
+      if (empty) localStorage.removeItem('swasth-rx-draft')
+      else localStorage.setItem('swasth-rx-draft', JSON.stringify({ items, notes, allergy, diagnosis, weightKg, savedAt: Date.now() }))
     } catch {}
   }, [items, notes, allergy, diagnosis, weightKg])
+  const clearDraft = () => {
+    try { localStorage.removeItem('swasth-rx-draft') } catch {}
+    setDraftRestored(false)
+    setItems([emptyItem()]); setNotes(''); setAllergy(''); setDiagnosis(''); setWeightKg(''); setDoseChips({})
+  }
 
   const handleAddItem = () => setItems((p) => [...p, emptyItem()])
-  const handleRemoveItem = (i: number) => setItems((p) => p.filter((_, idx) => idx !== i))
+  const handleRemoveItem = async (i: number) => {
+    const name = items[i]?.medicineName?.trim()
+    if (name && !(await confirm(`${name} — ${t('pro3.doc.create.removeItem', { n: i + 1 })}?`, { destructive: true }))) return
+    setItems((p) => p.filter((_, idx) => idx !== i))
+    setDoseChips((p) => {
+      const next: typeof p = {}
+      for (const [k, v] of Object.entries(p)) {
+        const idx = Number(k)
+        if (idx < i) next[idx] = v
+        else if (idx > i) next[idx - 1] = v
+      }
+      return next
+    })
+  }
   const handleItemChange = (i: number, field: keyof RxItem, value: string | number) =>
     setItems((p) => p.map((it, idx) => (idx === i ? { ...it, [field]: value } : it)))
 
@@ -228,21 +273,28 @@ export function DocCreateRx() {
   }
 
   const requestLinkOtp = async () => {
-    if (!linkPhone.trim()) return
+    const digits = linkPhone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '')
+    if (!/^[6-9]\d{9}$/.test(digits)) {
+      toast.error(t('pro3.doc.create.linkPhone'))
+      document.getElementById('link-phone')?.focus()
+      return
+    }
+    if (!guard.acquire('link')) return
     setLinkBusy(true)
     try {
       await api.post('/doctor/patient-link', { action: 'request-otp', phone: linkPhone.trim() })
       setLinkStep('otp')
       toast.success(t('pro3.doc.create.linkOtpSent'))
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
+      guard.release('link')
       setLinkBusy(false)
     }
   }
 
   const verifyLinkOtp = async () => {
-    if (!linkOtp.trim()) return
+    if (linkOtp.length !== 6 || !guard.acquire('link')) return
     setLinkBusy(true)
     try {
       const res = await api.post<{ patientId: string; patientName: string }>(
@@ -250,9 +302,9 @@ export function DocCreateRx() {
         { action: 'verify-otp', phone: linkPhone.trim(), otp: linkOtp.trim() },
       )
       setKnownPatients((prev) =>
-        prev.some((p) => p.patientId === res.patientId)
+        !res?.patientId || prev.some((p) => p.patientId === res.patientId)
           ? prev
-          : [...prev, { patientId: res.patientId, name: res.patientName }].sort((a, b) => a.name.localeCompare(b.name)),
+          : [...prev, { patientId: res.patientId, name: res.patientName || '' }].sort((a, b) => a.name.localeCompare(b.name)),
       )
       setPatientId(res.patientId)
       setPatientName(res.patientName)
@@ -260,9 +312,10 @@ export function DocCreateRx() {
       setLinkOtp('')
       setLinkStep('phone')
       toast.success(t('pro3.doc.create.linkDone'))
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
+      guard.release('link')
       setLinkBusy(false)
     }
   }
@@ -274,6 +327,10 @@ export function DocCreateRx() {
   }
 
   const handleSubmit = async () => {
+    if (!guard.acquire('submit')) return
+    try { await submitInner() } finally { guard.release('submit') }
+  }
+  const submitInner = async () => {
     setSubmitError(null)
     const validItems = items.filter((it) => it.medicineName.trim())
     if (validItems.length === 0) {
@@ -312,6 +369,10 @@ export function DocCreateRx() {
     if (weightKg.trim() && !(Number(weightKg) > 0 && Number(weightKg) < 500)) {
       failSubmit(t('fix3.weightKg'), 'rx-weight'); return
     }
+    if (!issuedAt || Number.isNaN(+new Date(issuedAt)) || issuedAt > todayISODate()) {
+      failSubmit(t('pro3.doc.create.issuedDate'), 'rx-issued')
+      return
+    }
     if (!session?.doctorId) {
       failSubmit(t('pro3.doc.create.errorNoDoctorProfile'))
       return
@@ -330,7 +391,7 @@ export function DocCreateRx() {
           notes.trim(),
         ].filter(Boolean).join('\n'),
         routedPharmacyId: routeToClinic && routedPharmacyId !== 'none' ? routedPharmacyId : undefined,
-        discountAmount: discountAmount || 0,
+        discountAmount: 0,
         items: validItems.map((it) => ({
           medicineName: it.medicineName,
           strength: it.strength || null,
@@ -342,9 +403,10 @@ export function DocCreateRx() {
         })),
       })
       try { localStorage.removeItem('swasth-rx-draft') } catch {}
+      setDraftRestored(false)
       toast.success(t('pro3.doc.create.success'))
       setView('doc-prescriptions')
-    } catch (e: any) {
+    } catch (e) {
       failSubmit(friendlyError(e))
     } finally {
       setSubmitting(false)
@@ -363,6 +425,7 @@ export function DocCreateRx() {
   }
 
   const namedItems = items.filter((it) => it.medicineName.trim())
+  const formDirty = namedItems.length > 0 || Boolean(notes || diagnosis || allergy || weightKg || patientName)
   const checks = [
     Boolean(lookupUsed && patientId),
     namedItems.length > 0 && Boolean(allergy.trim()) && Boolean(diagnosis.trim()),
@@ -375,7 +438,7 @@ export function DocCreateRx() {
       doctorName={session?.name || t('pro3.doc.dash.doctorFallback')}
       doctorSub={t('v6.doc.create.paperSub')}
       patientName={patientName}
-      dateLabel={issuedAt ? new Date(issuedAt + 'T00:00:00').toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+      dateLabel={issuedAt ? fmtDate(issuedAt + 'T00:00:00') : '—'}
       items={items}
       notes={notes || undefined}
       labels={{
@@ -391,7 +454,8 @@ export function DocCreateRx() {
 
   return (
     <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-4">
-      <BackButton onClick={() => setView('doc-prescriptions')}>{t('common.back')}</BackButton>
+      {confirmDialog}
+      <BackButton onClick={() => (formDirty ? setCancelConfirm(true) : setView('doc-prescriptions'))}>{t('common.back')}</BackButton>
 
       <PageHead
         eyebrow={t('pro3.doc.create.eyebrow')}
@@ -417,6 +481,13 @@ export function DocCreateRx() {
           />
         </div>
       </section>
+
+      {draftRestored ? (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-sw-mint px-4 py-3">
+          <p className="text-base font-semibold text-sw-forest">{t('pharmv8.draftRestored')}</p>
+          <button type="button" onClick={clearDraft} className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest hover:bg-sw-sage">{t('pharmv8.clearDraft')}</button>
+        </div>
+      ) : null}
 
       {/* Safety notice */}
       <div
@@ -532,6 +603,11 @@ export function DocCreateRx() {
                   />
                 </div>
               )}
+              {linkStep === 'otp' ? (
+                <Button type="button" variant="outline" className="min-h-12 w-full px-5 min-[600px]:w-auto" disabled={linkBusy} onClick={requestLinkOtp}>
+                  {t('pro3.doc.create.linkSendOtp')}
+                </Button>
+              ) : null}
               <Button
                 type="button"
                 variant="outline"
@@ -589,6 +665,28 @@ export function DocCreateRx() {
         </div>
       </section>
 
+      {clinics.length > 0 ? (
+        <section className={cardClass}>
+          <div className="space-y-2">
+            <Label htmlFor="rx-route-pharmacy">{t('pro3.doc.clinic.existingPharmacies')}</Label>
+            <Select
+              value={routeToClinic ? routedPharmacyId : 'none'}
+              onValueChange={(v) => { setRoutedPharmacyId(v); setRouteToClinic(v !== 'none') }}
+            >
+              <SelectTrigger id="rx-route-pharmacy" className={selectTriggerClass}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="rounded-card border-sw-hairline">
+                <SelectItem value="none" className="min-h-12 text-base">—</SelectItem>
+                {clinics.map((c: any) => (
+                  <SelectItem key={c.id} value={c.id} className="min-h-12 text-base">{c.name || c.id}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </section>
+      ) : null}
+
       {/* Items card */}
       <section className={cardClass}>
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
@@ -604,6 +702,9 @@ export function DocCreateRx() {
         </div>
 
         <div className="space-y-4">
+          {medSearchError ? (
+            <p role="alert" className="mb-3 text-base font-semibold text-destructive">{t('common.error')}</p>
+          ) : null}
           <datalist id="med-catalog">
             {medicines.map((m) => (
               <option key={m.id} value={m.name}>
@@ -688,7 +789,7 @@ export function DocCreateRx() {
                   <p className="mb-2 text-base font-bold text-sw-forest">{t('pro3.doc.rx.duration')}</p>
                   <div className="flex flex-wrap gap-2" role="group" aria-label={t('pro3.doc.rx.duration')}>
                   {[3, 5, 7, 30].map((n) => {
-                    const on = it.duration.startsWith(String(n))
+                    const on = it.duration === t('pro3.doc.create.chipDays', { n })
                     return (
                       <button
                         key={n}
@@ -742,7 +843,10 @@ export function DocCreateRx() {
                   <Label htmlFor={`med-freq-${i}`}>{t('pro3.doc.rx.frequency')} <span className="text-destructive">*</span></Label>
                   <Select
                     value={it.frequency}
-                    onValueChange={(v) => handleItemChange(i, 'frequency', v)}
+                    onValueChange={(v) => {
+                      handleItemChange(i, 'frequency', v)
+                      setDoseChips((p) => ({ ...p, [i]: { morning: false, afternoon: false, night: false, afterFood: chipsFor(i).afterFood } }))
+                    }}
                   >
                     <SelectTrigger id={`med-freq-${i}`} className={selectTriggerClass}>
                       <SelectValue placeholder={t('pro3.doc.create.frequencyPlaceholder')} />
@@ -868,7 +972,7 @@ export function DocCreateRx() {
           variant="outline"
           size="sm"
           className="min-h-14 px-6"
-          onClick={() => (namedItems.length > 0 || notes || diagnosis ? setCancelConfirm(true) : setView('doc-prescriptions'))}
+          onClick={() => (formDirty ? setCancelConfirm(true) : setView('doc-prescriptions'))}
           disabled={submitting}
         >
           {t('common.cancel')}
@@ -885,14 +989,14 @@ export function DocCreateRx() {
       </div>
 
       <AlertDialog open={cancelConfirm} onOpenChange={setCancelConfirm}>
-        <AlertDialogContent>
+        <AlertDialogContent className="ph-sec ph-dialog">
           <AlertDialogHeader>
             <AlertDialogTitle>{t('fix3.discardDraftTitle')}</AlertDialogTitle>
             <AlertDialogDescription>{t('fix3.discardDraftBody')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="min-h-12 rounded-full px-5 text-base">{t('common.cancel')}</AlertDialogCancel>
-            <AlertDialogAction className="min-h-12 rounded-full px-5 text-base" onClick={() => setView('doc-prescriptions')}>
+            <AlertDialogAction className="min-h-12 rounded-full px-5 text-base" onClick={() => { clearDraft(); setView('doc-prescriptions') }}>
               {t('fix3.discardDraft')}
             </AlertDialogAction>
           </AlertDialogFooter>

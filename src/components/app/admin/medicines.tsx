@@ -4,7 +4,8 @@ import { fmtNumber } from '@/components/app/common/format-date'
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
 import { useConfirm } from '@/components/app/common/confirm-dialog'
-import { AdminHero, HeroStat, SkeletonRows, KpiGrid, BarRow } from './shared'
+import { AdminHero, HeroStat, SkeletonRows, KpiGrid, BarRow, safeNum, safeArr, RefreshError } from './shared'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { StatHero } from '@/components/design/stat-hero'
 import { Segmented } from '@/components/design/segmented'
 import { SectionCard } from '@/components/design/section-card'
@@ -56,17 +57,24 @@ export function AdminMedicines() {
   const [page, setPage] = React.useState(1)
   const [loadingMore, setLoadingMore] = React.useState(false)
   const [schedule, setSchedule] = React.useState('all')
+  const loadRef = React.useRef(false)
+  const uploadRef = React.useRef<string | null>(null)
 
   const load = React.useCallback(async () => {
+    if (loadRef.current) return
+    loadRef.current = true
     setLoading(true)
     setError(null)
     try {
       const data = await api.get<{ items: Medicine[]; total: number }>('/medicines?limit=200&page=1')
-      setMedicines(data.items || []); setTotal(data.total ?? (data.items || []).length); setPage(1)
-    } catch (e: any) {
+      const items = safeArr<Medicine>(data?.items).filter((m) => m && m.id)
+        .map((m) => ({ ...m, name: m.name || '—', mrp: m.mrp == null ? null : safeNum(m.mrp) }))
+      setMedicines(items); setTotal(safeNum(data?.total, items.length)); setPage(1); setVisible(100)
+    } catch (e) {
       setError(friendlyError(e))
       toast.error(friendlyError(e))
     } finally {
+      loadRef.current = false
       setLoading(false)
     }
   }, [])
@@ -83,9 +91,9 @@ export function AdminMedicines() {
       const data = await api.get<{ items: Medicine[]; total: number }>(`/medicines?limit=200&page=${next}`)
       setMedicines((prev) => {
         const seen = new Set(prev.map((m) => m.id))
-        return [...prev, ...(data.items || []).filter((m) => !seen.has(m.id))]
+        return [...prev, ...safeArr<Medicine>(data?.items).filter((m) => m && m.id && !seen.has(m.id))]
       })
-      setTotal(data.total ?? total)
+      setTotal(safeNum(data?.total, total))
       setPage(next)
       setVisible((v) => v + 200)
     } catch (e) {
@@ -98,9 +106,10 @@ export function AdminMedicines() {
   // Real product photo upload only — AI-generated fake packaging was
   // removed server-side (HIGH 23); the server re-checks admin/verified.
   const uploadImage = async (m: Medicine, file: File | null) => {
-    if (!file) return
+    if (!file || uploadRef.current) return
     if (fileProblem(file, { kinds: ['image'] })) { toast.error(t('common.error')); return }
     if (!await confirm(`${m.name} — ${file.name}?`)) return
+    uploadRef.current = m.id
     setUploadingId(m.id)
     try {
       const form = new FormData()
@@ -108,9 +117,10 @@ export function AdminMedicines() {
       const res = await api.postForm<{ imageUrl: string }>(`/medicines/${m.id}/image`, form)
       setMedicines((prev) => prev.map((x) => x.id === m.id ? { ...x, imageUrl: res.imageUrl } : x))
       toast.success(t('med.image.uploaded'))
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('common.error')))
     } finally {
+      uploadRef.current = null
       setUploadingId(null)
     }
   }
@@ -120,7 +130,7 @@ export function AdminMedicines() {
     if (rxFilter === 'otc' && m.prescriptionRequired) return false
     if (schedule !== 'all' && (m as any).schedule !== schedule) return false
     if (search.trim()) {
-      const q = search.toLowerCase()
+      const q = search.trim().toLowerCase()
       return [m.name, m.genericName, m.composition, m.manufacturer, m.category]
         .filter(Boolean).some((v) => (v as string).toLowerCase().includes(q))
     }
@@ -133,6 +143,10 @@ export function AdminMedicines() {
     return set.size
   }, [medicines])
 
+  const schedules = React.useMemo(
+    () => Array.from(new Set(medicines.map((m) => m.schedule).filter(Boolean))) as string[],
+    [medicines],
+  )
   const rxCount = medicines.filter((m) => m.prescriptionRequired).length
   const otcCount = medicines.length - rxCount
 
@@ -185,7 +199,7 @@ export function AdminMedicines() {
           <Input
             placeholder={t('admin4.medicines.searchByNameSaltManufacturerCategory')}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setVisible(100) }}
             className="rounded-full bg-sw-card ps-11 text-base"
             aria-label={t('admin4.medicines.searchMedicines')}
           />
@@ -194,7 +208,7 @@ export function AdminMedicines() {
           <Segmented
             ariaLabel={t('admin4.medicines.filterByPrescription')}
             value={rxFilter}
-            onChange={(v) => setRxFilter(v as RxFilter)}
+            onChange={(v) => { setRxFilter(v as RxFilter); setVisible(100) }}
             options={[
               { value: 'all', label: t('pub.cat.all'), badge: medicines.length },
               { value: 'rx', label: t('admin4.medicines.rxOnly'), badge: rxCount },
@@ -204,15 +218,32 @@ export function AdminMedicines() {
         </div>
       </div>
 
-      {loading ? (
+      {schedules.length > 0 ? (
+        <Select value={schedule} onValueChange={(v) => { setSchedule(v); setVisible(100) }}>
+          <SelectTrigger className="w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.medicines.category')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('pub.cat.all')}</SelectItem>
+            {schedules.map((sc) => <SelectItem key={sc} value={sc}>{sc}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      ) : null}
+      {error && medicines.length > 0 ? <RefreshError message={error} retryLabel={t('common.retry')} onRetry={load} /> : null}
+      {loading && medicines.length === 0 ? (
         <SkeletonRows label={t('common.loading')} rows={6} />
-      ) : error ? (
+      ) : error && medicines.length === 0 ? (
         <ErrorState message={error} onRetry={load} />
       ) : filtered.length === 0 ? (
         <EmptyArt
           kind={search || rxFilter !== 'all' ? 'search' : 'pill'}
           title={search || rxFilter !== 'all' ? t('admin4.medicines.noMatchingMedicines') : t('admin4.medicines.noMedicinesInCatalogue')}
           sub={search || rxFilter !== 'all' ? t('admin4.audit.tryAdjustingYourFilters') : t('admin4.medicines.medicinesWillAppearHereOnceLoaded')}
+          action={search || rxFilter !== 'all' || schedule !== 'all' ? (
+            <Button variant="outline" className="min-h-12" onClick={() => { setSearch(''); setRxFilter('all'); setSchedule('all'); setVisible(100) }}>
+              {t('v6.doc.common.clearSearch')}
+            </Button>
+          ) : undefined}
         />
       ) : (
         <>
@@ -272,7 +303,7 @@ export function AdminMedicines() {
           </div>
 
           <p className="text-center text-sm font-semibold tabular-nums text-sw-muted" aria-live="polite">
-            {medicines.length} / {total}
+            {Math.min(visible, filtered.length)} / {filtered.length} · {medicines.length} / {total}
           </p>
           {medicines.length < total && (
             <button type="button" onClick={() => void loadMore()} disabled={loadingMore} aria-busy={loadingMore || undefined}

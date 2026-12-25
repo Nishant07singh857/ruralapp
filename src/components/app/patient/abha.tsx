@@ -11,7 +11,7 @@
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
 import { useConfirm } from '@/components/app/common/confirm-dialog'
-import { fmtDate } from './kit'
+import { fmtDate, tOr, useInFlightGuard } from './kit'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -73,6 +73,7 @@ function AbhaHeader({ title, subtitle, alert = false }: {
 
 export function AbhaPanel() {
   const t = useT()
+  const guard = useInFlightGuard()
   const { confirm, confirmDialog } = useConfirm()
   const [status, setStatus] = React.useState<AbhaStatus | null>(null)
   const [consents, setConsents] = React.useState<ConsentArtefact[]>([])
@@ -102,7 +103,7 @@ export function AbhaPanel() {
       } else {
         setConsents([])
       }
-    } catch (e: any) {
+    } catch (e) {
       setLoadError(friendlyError(e, t('abha.errorGeneric')))
     } finally {
       setLoading(false)
@@ -117,6 +118,7 @@ export function AbhaPanel() {
       toast.error(t('abha.linkEmptyError'))
       return
     }
+    if (!guard.tryStart(String('link'))) return
     setBusy('link')
     try {
       await api.post('/abha/link', {
@@ -126,52 +128,56 @@ export function AbhaPanel() {
       toast.success(t('abha.linkSuccess'))
       setNumber(''); setAddress('')
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('abha.errorGeneric')))
     } finally {
-      setBusy(null)
+      guard.end(); setBusy(null)
     }
   }
 
   const unlink = async () => {
     if (!await confirm(t('abha.unlinkConfirm'), { destructive: true })) return
+    if (!guard.tryStart(String('unlink'))) return
     setBusy('unlink')
     try {
       await api.del('/abha/link')
       toast.success(t('abha.unlinkSuccess'))
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('abha.errorGeneric')))
     } finally {
-      setBusy(null)
+      guard.end(); setBusy(null)
     }
   }
 
   const verify = async () => {
+    if (!guard.tryStart(String('verify'))) return
     setBusy('verify')
     try {
       await api.post('/abha/verify', {})
       toast.success(t('abha.verifyStarted'))
       await load()
-    } catch (e: any) {
+    } catch (e) {
       // 503 ABDM_NOT_CONFIGURED / NOT_IMPLEMENTED lands here with an
       // honest server message — surface it as-is.
       toast.error(friendlyError(e, t('abha.errorGeneric')))
     } finally {
-      setBusy(null)
+      guard.end(); setBusy(null)
     }
   }
 
   const revokeConsent = async (id: string) => {
+    if (!await confirm(tOr(t, 'abha.revokeConsentConfirm', 'Revoke this consent? The other party will lose access.'), { destructive: true })) return
+    if (!guard.tryStart(String(`revoke-${id}`))) return
     setBusy(`revoke-${id}`)
     try {
       await api.post(`/abha/consents/${id}/revoke`, {})
       toast.success(t('abha.consentRevoked'))
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('abha.errorGeneric')))
     } finally {
-      setBusy(null)
+      guard.end(); setBusy(null)
     }
   }
 

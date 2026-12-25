@@ -23,7 +23,7 @@ import { fetchLabOrders } from './lab-api'
 import { SAMPLE_REJECTION_REASONS, REPORT_AMENDMENT_REASONS } from '@/lib/lab-qa'
 import { toast } from 'sonner'
 import {
-  Field, RefreshPill, VerdictStamp, cardClass, focusRing, inputClass,
+  Field, RefreshPill, VerdictStamp, cardClass, focusRing, inputClass, safeNum, useInFlightGuard,
 } from './lab-ui'
 import { ProgressRing } from '@/components/design/progress-ring'
 import { Segmented } from '@/components/design/segmented'
@@ -53,9 +53,12 @@ interface QaStats {
 interface LabTestOption { id: string; name: string }
 
 function fmtMinutes(m: number | null): string {
-  if (m == null) return '—'
-  return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`
+  if (m == null || !Number.isFinite(Number(m)) || Number(m) < 0) return '—'
+  const mins = Math.round(Number(m))
+  return mins < 60 ? `${mins}m` : `${Math.floor(mins / 60)}h ${mins % 60}m`
 }
+const pct = (v: number | null | undefined) =>
+  v == null || !Number.isFinite(Number(v)) ? null : Math.min(100, Math.max(0, Math.round(Number(v))))
 
 const selectClass = `${inputClass} appearance-none pe-10`
 
@@ -65,7 +68,9 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
   const [stats, setStats] = React.useState<QaStats | null>(null)
   const [tests, setTests] = React.useState<LabTestOption[]>([])
   const [loading, setLoading] = React.useState(true)
-  const [busy, setBusy] = React.useState(false)
+  const [busy, setBusy] = React.useState<string | null>(null)
+  const guard = useInFlightGuard()
+  const amendFileRef = React.useRef<HTMLInputElement>(null)
   const [qcForm, setQcForm] = React.useState({ testId: '', analyserId: '', result: 'PASS', correctiveAction: '' })
   const [rejectForm, setRejectForm] = React.useState({ reason: 'HAEMOLYSED', note: '' })
   const [amendForm, setAmendForm] = React.useState({ reason: 'RESULT_CORRECTION', note: '' })
@@ -73,10 +78,11 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
   const [releaseCheck, setReleaseCheck] = React.useState<{ releaseAllowed: boolean; reasons: string[] } | null>(null)
 
   const load = React.useCallback(async () => {
+    if (!guard.acquire('load')) return
     setLoading(true)
     try {
       const [statsData, orders] = await Promise.all([
-        api.get<QaStats>('/lab/qa/stats?days=30').catch(() => null),
+        api.get<QaStats>('/lab/qa/stats?days=30').then((d) => (d && d.tat && d.qc && d.rejections && d.accreditation ? d : null)).catch(() => null),
         fetchLabOrders().catch(() => null),
       ])
       setStats(statsData)
@@ -84,27 +90,30 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
       if (labId) {
         const data = await api.get<{ items: LabTestOption[] }>(`/labs/${labId}/tests?includeInactive=true`)
           .catch(() => ({ items: [] as LabTestOption[] }))
-        setTests(data.items || [])
+        setTests((data.items || []).filter(Boolean))
         if (data.items?.length) {
           setQcForm((f) => ({ ...f, testId: f.testId || data.items[0].id }))
         }
       }
       if (orderId) {
-        setReleaseCheck(await api.get(`/lab/qa/orders/${orderId}/release-check`).catch(() => null))
+        setReleaseCheck(await api.get<any>(`/lab/qa/orders/${encodeURIComponent(orderId)}/release-check`).then((d) => (d ? { releaseAllowed: Boolean(d.releaseAllowed), reasons: Array.isArray(d.reasons) ? d.reasons.map(String) : [] } : null)).catch(() => null))
       }
     } finally {
+      guard.release('load')
       setLoading(false)
     }
-  }, [orderId])
+  }, [orderId, guard])
 
   React.useEffect(() => { load() }, [load])
 
   const submitQc = async () => {
     if (!qcForm.testId) return toast.error(t('labQa.testRequired'))
     if (qcForm.result === 'FAIL' && qcForm.correctiveAction.trim().length < 3) {
+      document.getElementById('qa-corrective')?.focus()
       return toast.error(t('labQa.correctiveAction'))
     }
-    setBusy(true)
+    if (!guard.acquire('qc')) return
+    setBusy('qc')
     try {
       await api.post('/lab/qa/qc-logs', {
         testId: qcForm.testId,
@@ -115,58 +124,68 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
       toast.success(qcForm.result === 'FAIL' ? t('labQa.qcFailLogged') : t('labQa.qcLogged'))
       setQcForm((f) => ({ ...f, correctiveAction: '' }))
       load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('common.error')))
     } finally {
-      setBusy(false)
+      guard.release('qc')
+      setBusy(null)
     }
   }
 
   const submitRejection = async () => {
-    if (!orderId) return
-    if (!await confirm(t('labQa.sampleRejected'))) return
-    setBusy(true)
+    if (!orderId || !guard.acquire('reject')) return
     try {
-      await api.post(`/lab/qa/orders/${orderId}/sample-rejection`, {
+    if (!await confirm(`${t('labQa.rejectAndRecollect')} — ${t(`prov2.lab.rejectReason.${rejectForm.reason}`)}?`, { destructive: true })) return
+    setBusy('reject')
+    try {
+      await api.post(`/lab/qa/orders/${encodeURIComponent(orderId)}/sample-rejection`, {
         reason: rejectForm.reason,
         note: rejectForm.note.trim() || null,
       })
       toast.success(t('labQa.sampleRejected'))
       load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('common.error')))
     } finally {
-      setBusy(false)
+      guard.release('reject')
+      setBusy(null)
     }
+    } finally { guard.release('reject') }
   }
 
   const submitAmendment = async () => {
     if (!orderId) return
-    if (!amendFile) return toast.error(t('labQa.amendFileRequired'))
+    if (!amendFile) { document.getElementById('qa-amend-file')?.focus(); return toast.error(t('labQa.amendFileRequired')) }
     if (fileProblem(amendFile, { kinds: ['pdf','image'] })) {
       return toast.error(t('common.error'))
     }
-    if (amendForm.note.trim().length < 3) return toast.error(t('labQa.amendmentReason'))
+    if (amendForm.note.trim().length < 3) { document.getElementById('qa-amend-note')?.focus(); return toast.error(t('labQa.amendmentReason')) }
+    if (!guard.acquire('amend')) return
+    try {
     if (!await confirm(`${t('labQa.reportAmended', { version: '' })} — ${amendFile.name}?`)) return
-    setBusy(true)
+    setBusy('amend')
     try {
       const form = new FormData()
       form.append('file', amendFile)
       form.append('reason', amendForm.reason)
       if (amendForm.note.trim()) form.append('note', amendForm.note.trim())
-      const res = await fetch(`/api/v1/lab/qa/orders/${orderId}/amendments`, {
+      const res = await fetch(`/api/v1/lab/qa/orders/${encodeURIComponent(orderId)}/amendments`, {
         method: 'POST', body: form, credentials: 'same-origin',
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok || !json.success) throw new Error(json?.error?.message || t('pro3.lab.amendmentError'))
       toast.success(t('labQa.reportAmended', { version: json.data?.version ?? '' }))
       setAmendFile(null)
+      setAmendForm((f) => ({ ...f, note: '' }))
+      if (amendFileRef.current) amendFileRef.current.value = ''
       load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('common.error')))
     } finally {
-      setBusy(false)
+      guard.release('amend')
+      setBusy(null)
     }
+    } finally { guard.release('amend') }
   }
 
   if (loading && !stats) return <LoadingState label={t('common.loading')} showLabel rows={2} />
@@ -177,11 +196,11 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
         { label: t('labQa.tatP90'), value: fmtMinutes(stats.tat.p90Minutes) },
         {
           label: t('labQa.tatWithinTarget', { hours: stats.tatTargetHours }),
-          value: stats.tat.withinTargetPct == null ? '—' : `${stats.tat.withinTargetPct}%`,
+          value: pct(stats.tat.withinTargetPct) == null ? '—' : `${pct(stats.tat.withinTargetPct)}%`,
         },
         {
           label: t('labQa.tatBreaches'),
-          value: String(stats.tat.breachedCount + stats.tat.inProgressBreachedCount),
+          value: String(safeNum(stats.tat.breachedCount) + safeNum(stats.tat.inProgressBreachedCount)),
         },
       ]
     : []
@@ -209,7 +228,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
 
         {!stats ? (
           <div className="mt-4">
-            <EmptyArt kind="shield" title={t('labQa.statsUnavailable')} sub={t('v6.lab.qaUnavailableSub')} />
+            <EmptyArt kind="shield" title={t('labQa.statsUnavailable')} sub={t('v6.lab.qaUnavailableSub')} action={<button type="button" onClick={load} disabled={loading} className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest hover:bg-sw-sage disabled:opacity-50">{t('common.retry')}</button>} />
           </div>
         ) : (
           <>
@@ -254,15 +273,15 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
             </dl>
 
             <div className="mt-6 grid items-center gap-5 border-t border-sw-hairline pt-5 lg:grid-cols-[auto_minmax(0,1fr)]">
-              {stats.tat.withinTargetPct != null ? (
+              {pct(stats.tat.withinTargetPct) != null ? (
                 <div className="flex items-center gap-4">
                   <ProgressRing
-                    value={stats.tat.withinTargetPct}
-                    label={`${stats.tat.withinTargetPct}%`}
+                    value={pct(stats.tat.withinTargetPct) ?? 0}
+                    label={`${pct(stats.tat.withinTargetPct)}%`}
                     sub={t('v6.lab.tatRingSub', { hours: stats.tatTargetHours })}
                   />
                   <p className="max-w-[240px] text-base leading-relaxed text-sw-muted">
-                    {t('prov2.lab.tatBarCaption', { pct: stats.tat.withinTargetPct, hours: stats.tatTargetHours })}
+                    {t('prov2.lab.tatBarCaption', { pct: pct(stats.tat.withinTargetPct) ?? 0, hours: safeNum(stats.tatTargetHours) })}
                   </p>
                 </div>
               ) : (
@@ -270,8 +289,8 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
               )}
               {stats.qc.available ? (
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <VerdictStamp verdict="PASS" count={stats.qc.todayPass} label={t('prov2.lab.qcPass')} sub={t('v6.lab.qcPassSub', { tests: stats.qc.testsWithQcToday })} />
-                  <VerdictStamp verdict="FAIL" count={stats.qc.todayFail} label={t('prov2.lab.qcFail')} sub={stats.qc.todayFail > 0 ? t('v6.lab.qcFailSub') : t('v6.lab.qcNoFailSub')} />
+                  <VerdictStamp verdict="PASS" count={safeNum(stats.qc.todayPass)} label={t('prov2.lab.qcPass')} sub={t('v6.lab.qcPassSub', { tests: stats.qc.testsWithQcToday })} />
+                  <VerdictStamp verdict="FAIL" count={safeNum(stats.qc.todayFail)} label={t('prov2.lab.qcFail')} sub={stats.qc.todayFail > 0 ? t('v6.lab.qcFailSub') : t('v6.lab.qcNoFailSub')} />
                 </div>
               ) : (
                 <p className="text-base leading-relaxed text-sw-muted">{t('labQa.qcUnavailable')}</p>
@@ -281,14 +300,14 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
             <div className="mt-5 grid gap-3 border-t border-sw-hairline pt-5 sm:grid-cols-2">
               <StatHero
                 label={t('v6.lab.rejectionsLabel')}
-                value={stats.rejections.available ? stats.rejections.count : '—'}
+                value={stats.rejections.available ? safeNum(stats.rejections.count) : '—'}
                 sub={stats.rejections.available ? t('labQa.rejectionsWindow', { count: stats.rejections.count, days: stats.windowDays }) : t('labQa.rejectionsUnavailable')}
                 tone={stats.rejections.available && stats.rejections.count > 0 ? 'cream' : 'mint'}
                 icon={<TriangleAlert className="size-5" aria-hidden="true" />}
               />
               <StatHero
                 label={t('v6.lab.ordersWindowLabel')}
-                value={stats.ordersInWindow}
+                value={safeNum(stats.ordersInWindow)}
                 sub={t('v6.lab.ordersWindowSub', { days: stats.windowDays })}
                 tone="forest"
                 icon={<FlaskConical className="size-5" aria-hidden="true" />}
@@ -322,8 +341,8 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
                   </p>
                   {releaseCheck.reasons.length > 0 && (
                     <ul className="mt-3 space-y-1.5 text-base leading-relaxed text-sw-cream/85">
-                      {releaseCheck.reasons.map((r) => (
-                        <li key={r} className="flex items-start gap-2">
+                      {releaseCheck.reasons.map((r, i) => (
+                        <li key={`${i}-${r}`} className="flex items-start gap-2">
                           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                           <span>{r}</span>
                         </li>
@@ -353,8 +372,8 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
                   </p>
                   {releaseCheck.reasons.length > 0 && (
                     <ul className="mt-3 space-y-2 text-base leading-relaxed text-sw-muted">
-                      {releaseCheck.reasons.map((r) => (
-                        <li key={r} className="flex items-start gap-2">
+                      {releaseCheck.reasons.map((r, i) => (
+                        <li key={`${i}-${r}`} className="flex items-start gap-2">
                           <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
                           <span>{r}</span>
                         </li>
@@ -401,6 +420,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
           {t('labQa.qcGateHint')}
         </p>
 
+        <form onSubmit={(e) => { e.preventDefault(); void submitQc() }} noValidate>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <Field id="qa-test" label={t('labQa.test')}>
             <span className="relative block">
@@ -410,8 +430,9 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
               value={qcForm.testId}
               onChange={(e) => setQcForm((f) => ({ ...f, testId: e.target.value }))}
             >
+              {tests.length === 0 ? <option value="">{t('lab.noTests')}</option> : null}
               {tests.map((test) => (
-                <option key={test.id} value={test.id}>{test.name}</option>
+                <option key={test.id} value={test.id}>{test.name || test.id}</option>
               ))}
             </select>
               <ChevronDown className="pointer-events-none absolute end-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-forest" aria-hidden="true" />
@@ -460,18 +481,19 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
         </div>
 
         <button
-          type="button"
-          onClick={submitQc}
-          disabled={busy}
+          type="submit"
+          disabled={busy !== null}
+          aria-busy={busy === 'qc' || undefined}
           className={`mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-sw-forest px-8 text-lg font-bold text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep disabled:pointer-events-none disabled:opacity-50 sm:w-auto ${focusRing}`}
         >
-          {busy ? (
+          {busy === 'qc' ? (
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
           ) : (
             <FlaskConical className="h-5 w-5" aria-hidden="true" />
           )}
           {t('labQa.logQc')}
         </button>
+        </form>
       </section>
       )}
 
@@ -489,6 +511,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
             <p className="mt-1 text-base leading-relaxed text-sw-muted">
               {t('pro3.lab.rejectCaption')}
             </p>
+            <form onSubmit={(e) => { e.preventDefault(); void submitRejection() }} noValidate>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <Field id="qa-reject-reason" label={t('labQa.rejectionReason')}>
             <span className="relative block">
@@ -515,14 +538,15 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
               </Field>
             </div>
             <button
-              type="button"
-              onClick={submitRejection}
-              disabled={busy}
+              type="submit"
+              disabled={busy !== null}
+              aria-busy={busy === 'reject' || undefined}
               className={`mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-destructive px-8 text-lg font-bold text-destructive-foreground transition-[opacity,transform] motion-safe:active:scale-[0.98] hover:opacity-90 disabled:pointer-events-none disabled:opacity-50 sm:w-auto ${focusRing}`}
             >
-              {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+              {busy === 'reject' && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
               {t('labQa.rejectAndRecollect')}
             </button>
+            </form>
           </section>
 
           {/* Report amendment */}
@@ -535,6 +559,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
               {t('labQa.amendReport')}
             </h2>
             <p className="mt-1 text-base leading-relaxed text-sw-muted">{t('labQa.amendHint')}</p>
+            <form onSubmit={(e) => { e.preventDefault(); void submitAmendment() }} noValidate>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <Field id="qa-amend-reason" label={t('labQa.amendmentReason')}>
             <span className="relative block">
@@ -553,6 +578,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
               </Field>
               <Field id="qa-amend-file" label={t('labQa.amendedFile')}>
                 <input
+                  ref={amendFileRef}
                   id="qa-amend-file"
                   type="file"
                   accept="application/pdf,image/png,image/jpeg,image/webp"
@@ -562,7 +588,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
               </Field>
               <Field
                 id="qa-amend-note"
-                label={`${t('labQa.note')} (${t('common.optional')})`}
+                label={`${t('labQa.note')} *`}
                 className="sm:col-span-2"
               >
                 <input
@@ -574,14 +600,15 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
               </Field>
             </div>
             <button
-              type="button"
-              onClick={submitAmendment}
-              disabled={busy}
+              type="submit"
+              disabled={busy !== null}
+              aria-busy={busy === 'amend' || undefined}
               className={`mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-8 text-lg font-bold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage disabled:pointer-events-none disabled:opacity-50 sm:w-auto ${focusRing}`}
             >
-              {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+              {busy === 'amend' && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
               {t('labQa.amendAndNotify')}
             </button>
+            </form>
           </section>
         </>
       )}

@@ -107,7 +107,7 @@ export function evaluateDanger(input: {
   vitals?: Vitals
   highRisk?: boolean | null
 }): DangerEvaluation {
-  const reasons: string[] = [...input.signs]
+  const reasons: string[] = [...(Array.isArray(input.signs) ? input.signs.filter(Boolean) : [])]
   const v = input.vitals ?? {}
   if ((v.systolic != null && v.systolic >= 140) || (v.diastolic != null && v.diastolic >= 90)) {
     reasons.push('bp_high')
@@ -152,7 +152,7 @@ export function hbncSchedule(
   if (!dobIso) return HBNC_DAYS.map((day) => ({ day, state: 'upcoming' as const, dueDate: '' }))
   const dob = startOfDay(new Date(dobIso))
   if (!Number.isFinite(dob)) return HBNC_DAYS.map((day) => ({ day, state: 'upcoming' as const, dueDate: '' }))
-  const visits = visitDatesIso
+  const visits = (Array.isArray(visitDatesIso) ? visitDatesIso : [])
     .map((v) => (v ? startOfDay(new Date(v)) : NaN))
     .filter((v) => Number.isFinite(v))
   const today = startOfDay(now)

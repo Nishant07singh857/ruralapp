@@ -66,3 +66,10 @@ public/fonts/*.woff2
 tool-results/
 .zscripts/dev.pid
 *.pid
+
+# agent scratch / tool output
+agent-ctx/
+tool-results/
+download/
+agent3_errors.md
+worklog.md

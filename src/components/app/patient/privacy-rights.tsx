@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
 import { useConfirm } from '@/components/app/common/confirm-dialog'
-import { fmtDate } from './kit'
+import { ShowMore, fmtDate, statusLabel, tOr, useInFlightGuard, useVisibleCount } from './kit'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -26,28 +26,32 @@ interface Officer { name: string | null; email: string | null; phone: string | n
 
 export function PrivacyRightsPanel({ consents, reload }: { consents: ConsentRow[]; reload: () => void }) {
   const t = useT()
+  const guard = useInFlightGuard()
   const { confirm, confirmDialog } = useConfirm()
   const [grievances, setGrievances] = React.useState<Grievance[]>([])
   const [officer, setOfficer] = React.useState<Officer | null>(null)
   const [subject, setSubject] = React.useState('')
   const [description, setDescription] = React.useState('')
   const [busy, setBusy] = React.useState<string | null>(null)
+  const visible = useVisibleCount(6, '')
+  const consentRows = Array.isArray(consents) ? consents : []
 
   const hasActive = (scope: string) =>
-    consents.some((c) => c.scope === scope && c.liveStatus === 'ACTIVE')
+    consentRows.some((c) => c.scope === scope && c.liveStatus === 'ACTIVE')
   const aiOn = hasActive('AI_PROCESSING')
   const marketingOn = hasActive('MARKETING')
 
   const loadGrievances = React.useCallback(async () => {
     try {
       const data = await api.get<{ items: Grievance[]; officer: Officer }>('/privacy/grievances')
-      setGrievances(data.items || [])
+      setGrievances(Array.isArray(data.items) ? data.items : [])
       setOfficer(data.officer || null)
     } catch { /* officer contact is best-effort here */ }
   }, [])
   React.useEffect(() => { loadGrievances() }, [loadGrievances])
 
   const toggle = async (kind: 'ai' | 'marketing', on: boolean) => {
+    if (!guard.tryStart(String(kind))) return
     setBusy(kind)
     try {
       if (on) {
@@ -57,24 +61,32 @@ export function PrivacyRightsPanel({ consents, reload }: { consents: ConsentRow[
         toast.success(kind === 'ai' ? t('pat2.privacy.aiAllowed') : t('pat2.privacy.offersAllowed'))
       } else {
         const scope = kind === 'ai' ? 'AI_PROCESSING' : 'MARKETING'
-        for (const c of consents.filter((x) => x.scope === scope && x.liveStatus === 'ACTIVE')) {
+        for (const c of consentRows.filter((x) => x.scope === scope && x.liveStatus === 'ACTIVE')) {
           await api.del(`/consents/${c.id}`)
         }
         toast.success(t('pat2.privacy.withdrawn'))
       }
       reload()
-    } catch (e: any) { toast.error(friendlyError(e)) } finally { setBusy(null) }
+    } catch (e) { toast.error(friendlyError(e)) } finally { guard.end(kind); setBusy(null) }
   }
 
-  const exportData = () => { window.location.href = '/api/v1/privacy/export' }
+  const exportData = () => {
+    if (!guard.tryStart('export')) return
+    setBusy('export')
+    window.location.href = '/api/v1/privacy/export'
+    // Download navigation does not unmount; release after a beat so a
+    // failed export can be retried.
+    window.setTimeout(() => { guard.end('export'); setBusy(null) }, 3000)
+  }
 
   const requestErasure = async () => {
     if (!await confirm(t('pat2.privacy.erasureConfirm'), { destructive: true })) return
+    if (!guard.tryStart(String('erasure'))) return
     setBusy('erasure')
     try {
       await api.post('/privacy/erasure', { confirm: true })
       toast.success(t('pat2.privacy.erasureSubmitted'))
-    } catch (e: any) { toast.error(friendlyError(e)) } finally { setBusy(null) }
+    } catch (e) { toast.error(friendlyError(e)) } finally { guard.end('erasure'); setBusy(null) }
   }
 
   const submitGrievance = async () => {
@@ -82,13 +94,14 @@ export function PrivacyRightsPanel({ consents, reload }: { consents: ConsentRow[
       toast.error(t('pat2.privacy.grievanceMissing'))
       return
     }
+    if (!guard.tryStart(String('grievance'))) return
     setBusy('grievance')
     try {
       await api.post('/privacy/grievances', { category: 'PRIVACY', subject, description })
       toast.success(t('pat2.privacy.grievanceSubmitted'))
       setSubject(''); setDescription('')
       await loadGrievances()
-    } catch (e: any) { toast.error(friendlyError(e)) } finally { setBusy(null) }
+    } catch (e) { toast.error(friendlyError(e)) } finally { guard.end('grievance'); setBusy(null) }
   }
 
   const toggleRow = (
@@ -140,7 +153,7 @@ export function PrivacyRightsPanel({ consents, reload }: { consents: ConsentRow[
         </div>
 
         <div className="flex flex-wrap gap-2 pt-4">
-          <Button size="sm" variant="outline" onClick={exportData}>
+          <Button size="sm" variant="outline" onClick={exportData} disabled={busy === 'export'}>
             <Download className="size-5" aria-hidden="true" /> {t('pat2.privacy.downloadData')}
           </Button>
           <Button
@@ -191,10 +204,10 @@ export function PrivacyRightsPanel({ consents, reload }: { consents: ConsentRow[
           </div>
           {grievances.length > 0 && (
             <ul className="divide-y divide-sw-hairline border-t border-sw-hairline">
-              {grievances.map((g) => (
+              {grievances.slice(0, visible.count).map((g) => (
                 <li key={g.id} className="flex flex-wrap items-center gap-3 py-3 text-base">
                   <span className="min-w-0 flex-1 basis-48 font-medium text-sw-forest">{g.subject}</span>
-                  <Badge variant="secondary">{g.status}</Badge>
+                  <Badge variant="secondary">{statusLabel(t, 'pat2.privacy.grievanceStatus', g.status)}</Badge>
                   <span className="text-sm text-sw-muted">
                     {t('pat2.privacy.resolveBy', { date: fmtDate(g.resolveBy) })}
                   </span>
@@ -202,6 +215,9 @@ export function PrivacyRightsPanel({ consents, reload }: { consents: ConsentRow[
               ))}
             </ul>
           )}
+          <ShowMore shown={Math.min(visible.count, grievances.length)} total={grievances.length}
+            onMore={visible.showMore} label={tOr(t, 'pat2.common.showMore', 'Show more')}
+            countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(visible.count, grievances.length)} of ${grievances.length}`, { shown: Math.min(visible.count, grievances.length), total: grievances.length })} />
         </div>
       </CardContent>
     </Card>

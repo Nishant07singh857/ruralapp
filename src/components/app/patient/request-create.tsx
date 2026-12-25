@@ -4,7 +4,7 @@ import { enqueueMedicineRequest } from '@/lib/offline/outbox'
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
-import { fmtDate } from './kit'
+import { fmtDate, useInFlightGuard } from './kit'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -36,6 +36,7 @@ interface Prescription {
 
 export function RequestCreate() {
   const t = useT()
+  const guard = useInFlightGuard()
   const viewParams = useAppStore((s) => s.viewParams)
   const setView = useAppStore((s) => s.setView)
 
@@ -43,8 +44,8 @@ export function RequestCreate() {
     try { return JSON.parse(sessionStorage.getItem('swasth-request-draft') || 'null') } catch { return null }
   }, [])
   const [medicineName, setMedicineName] = React.useState(viewParams.medicineName || draft?.medicineName || '')
-  const [quantity, setQuantity] = React.useState(draft?.quantity || 1)
-  const [radiusKm, setRadiusKm] = React.useState(draft?.radiusKm || 10)
+  const [quantity, setQuantity] = React.useState(Math.min(1000, Math.max(1, Number(draft?.quantity) || 1)))
+  const [radiusKm, setRadiusKm] = React.useState(Math.min(50, Math.max(5, Number(draft?.radiusKm) || 10)))
   const [notes, setNotes] = React.useState(draft?.notes || '')
   const [pincode, setPincode] = React.useState(draft?.pincode || '')
   const [rxLoadError, setRxLoadError] = React.useState(false)
@@ -63,7 +64,7 @@ export function RequestCreate() {
   // Load prescriptions
   React.useEffect(() => {
     api.get<{ items: Prescription[] }>('/prescriptions')
-      .then((d) => setPrescriptions(d.items || []))
+      .then((d) => setPrescriptions(Array.isArray(d.items) ? d.items : []))
       .catch(() => setRxLoadError(true))
   }, [])
 
@@ -94,8 +95,11 @@ export function RequestCreate() {
   const handleSubmit = async () => {
     if (!medicineName.trim()) { setFormError(t('pat.medicineNameRequired')); return }
     const pinOk = /^[1-9]\d{5}$/.test(pincode.trim())
+    if (pincode.trim() && !pinOk) { setFormError(t('pat.validPincode')); return }
     if (!coords && !pinOk) { setFormError(t('geo.locationNeededBody')); return }
+    if (!Number.isFinite(quantity) || quantity < 1 || quantity > 1000) { setFormError(t('pat.rxQtyRange')); return }
     setFormError('')
+    if (!guard.tryStart('setSubmitting')) return
     setSubmitting(true)
     try {
       await api.post('/medicine-requests', {
@@ -113,14 +117,19 @@ export function RequestCreate() {
       setView('request-list')
     } catch (e: any) {
       if (e?.code === 'NETWORK_ERROR' || (typeof navigator !== 'undefined' && !navigator.onLine)) {
-        await enqueueMedicineRequest({ medicineName: medicineName.trim(), quantity, radiusKm, lat: coords?.lat, lng: coords?.lng, pincode: pinOk ? pincode.trim() : null, notes: notes || undefined, prescriptionId: prescriptionId || undefined })
-        toast.info(t('offline.savedOffline'))
-        setView('request-list')
-        return
+        try {
+          await enqueueMedicineRequest({ medicineName: medicineName.trim(), quantity, radiusKm, lat: coords?.lat, lng: coords?.lng, pincode: pinOk ? pincode.trim() : null, notes: notes || undefined, prescriptionId: prescriptionId || undefined })
+          toast.info(t('offline.savedOffline'))
+          setView('request-list')
+          return
+        } catch {
+          toast.error(friendlyError(e))
+          return
+        }
       }
       toast.error(friendlyError(e))
     } finally {
-      setSubmitting(false)
+      guard.end('setSubmitting'); setSubmitting(false)
     }
   }
 

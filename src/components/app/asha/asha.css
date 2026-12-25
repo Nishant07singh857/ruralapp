@@ -1,0 +1,39 @@
+/* ASHA panel — pharmacy-standard density supplement (2026-12-25).
+   Coordinator wraps every ASHA view in .ph-sec (pharmacy.css: base
+   13 / title 14 semibold / desc 12 / tags 11, pill controls). These
+   rules cover the sizes pharmacy.css misses inside ASHA views, plus
+   hit-area touch targets, 390px overflow guards and dark muted
+   contrast, so ASHA matches the pharmacy panel exactly. */
+.ph-sec {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+.ph-sec .text-3xl { font-size: 18px !important; line-height: 1.25 !important; }
+.ph-sec .text-4xl,
+.ph-sec .text-5xl { font-size: 20px !important; line-height: 1.2 !important; }
+.ph-sec [class*="text-[1.625rem]"] { font-size: 15px !important; line-height: 1.35 !important; }
+.ph-sec img,
+.ph-sec video { max-width: 100%; height: auto; }
+.ph-sec [class*="grid-cols-"] > *,
+.ph-sec [class*="flex"] > * { min-width: 0; }
+
+.hit-area { position: relative; }
+@media (max-width: 767px), (pointer: coarse) {
+  .ph-sec button,
+  .ph-sec a[href],
+  .ph-sec [role="button"] {
+    min-height: 48px;
+  }
+  .ph-sec .hit-area::after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+}
+
+.dark .ph-sec .text-sw-muted { color: #b9cdb4; }
+.dark .ph-sec input::placeholder,
+.dark .ph-sec textarea::placeholder { color: #9db8a4; opacity: 1; }
+.ph-sec input::placeholder,
+.ph-sec textarea::placeholder { color: var(--sw-muted); opacity: 1; }

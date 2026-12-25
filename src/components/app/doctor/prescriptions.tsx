@@ -21,7 +21,7 @@ import {
 } from '@/components/design/states'
 import { toast } from 'sonner'
 import {
-  fmtDate, focusRing, PageHead, PrescriptionPaper, RefreshPill, relTimeLabel, riseClass, SearchField, StatusPill, dateLocale } from './shared'
+  fmtDate, focusRing, PageHead, PrescriptionPaper, RefreshPill, relTimeLabel, riseClass, SearchField, StatusPill, dateLocale, useInFlightGuard } from './shared'
 import { Segmented } from '@/components/design/segmented'
 import { EmptyArt } from '@/components/design/empty-art'
 import { friendlyError } from '@/lib/friendly-error'
@@ -66,21 +66,24 @@ export function DocPrescriptions() {
   const [search, setSearch] = React.useState('')
   const [detailOpen, setDetailOpen] = React.useState(false)
   const [selected, setSelected] = React.useState<Prescription | null>(null)
+  const [sort, setSort] = React.useState<'newest' | 'oldest' | 'name'>('newest')
+  const guard = useInFlightGuard()
 
   const load = React.useCallback(async () => {
-    if (prescriptions.length === 0) setLoading(true)
+    if (!guard.acquire('load')) return
     setError(null)
     setRefreshing(true)
     try {
       const data = await api.get<{ items: Prescription[] }>('/prescriptions')
-      setPrescriptions(data.items || [])
-    } catch (e: any) {
+      setPrescriptions((data.items || []).filter(Boolean))
+    } catch (e) {
       setError(friendlyError(e))
     } finally {
+      guard.release('load')
       setLoading(false)
       setRefreshing(false)
     }
-  }, [])
+  }, [guard])
 
   React.useEffect(() => { load() }, [load])
 
@@ -103,7 +106,7 @@ export function DocPrescriptions() {
     if (search.trim()) {
       const q = search.toLowerCase()
       const name = p.patient?.user?.name || ''
-      const meds = (p.items || []).map((i) => i.medicineName).join(' ').toLowerCase()
+      const meds = (p.items || []).map((i) => i?.medicineName || '').join(' ').toLowerCase()
       if (!name.toLowerCase().includes(q) && !meds.includes(q)) return false
     }
     return true
@@ -114,6 +117,12 @@ export function DocPrescriptions() {
     setDetailOpen(true)
   }
 
+  const sorted = [...filtered].sort((a, b) =>
+    sort === 'name'
+      ? (a.patient?.user?.name || '').localeCompare(b.patient?.user?.name || '')
+      : sort === 'oldest'
+        ? +new Date(a.issuedAt || a.createdAt) - +new Date(b.issuedAt || b.createdAt)
+        : +new Date(b.issuedAt || b.createdAt) - +new Date(a.issuedAt || a.createdAt))
   const isFiltering = Boolean(search) || filter !== 'all'
 
   return (
@@ -149,6 +158,14 @@ export function DocPrescriptions() {
           ariaLabel={t('pro3.doc.rx.searchLabel')}
           className="flex-1"
         />
+        <label className="flex items-center gap-2 text-base font-bold text-sw-forest">
+          {t('pat.sortBy')}
+          <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="min-h-12 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-bold text-sw-forest outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+            <option value="newest">{t('pharmv6.customers.sortRecent')}</option>
+            <option value="oldest">{t('pro.sort.oldest')}</option>
+            <option value="name">{t('profile.name')}</option>
+          </select>
+        </label>
       </div>
 
       {loading ? (
@@ -178,7 +195,7 @@ export function DocPrescriptions() {
         />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          {filtered.map((p) => {
+          {sorted.map((p) => {
             const itemsCount = (p.items || []).length
             const firstMed = (p.items || [])[0]?.medicineName || t('pro3.doc.common.documentOnly')
             const itemsSummary = itemsCount > 1
@@ -214,7 +231,7 @@ export function DocPrescriptions() {
                 </span>
 
                 <span className="mt-2 line-clamp-1 block text-base text-sw-ink">
-                  {(p.items || []).map((i) => i.medicineName).join(', ') || t('pro3.doc.rx.noItems')}
+                  {(p.items || []).map((i) => i?.medicineName).filter(Boolean).join(', ') || t('pro3.doc.rx.noItems')}
                 </span>
 
                 <span className="mt-4 flex flex-wrap items-center gap-2 border-t border-sw-hairline pt-4">
@@ -250,7 +267,7 @@ export function DocPrescriptions() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent showCloseButton={false} className="max-h-[85dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-card pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-2xl">
+        <DialogContent showCloseButton={false} className="ph-sec ph-dialog max-h-[85dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-card pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-2xl">
           <LocalizedDialogClose />
           <DialogHeader>
             <Eyebrow className="text-sm font-bold">{t('pro3.doc.rx.eyebrow')}</Eyebrow>
@@ -297,10 +314,10 @@ export function DocPrescriptions() {
                 ].filter(Boolean).join(' · ') || undefined}
                 patientName={selected.patient?.user?.name || t('pro3.doc.common.unknown')}
                 patientSub={selected.patient?.dob ? t('fix3.ageGender', {
-                  age: Math.max(0, Math.floor((Date.now() - +new Date(selected.patient.dob)) / 31557600000)),
+                  age: (() => { const a = Math.floor((Date.now() - +new Date(selected.patient.dob)) / 31557600000); return Number.isFinite(a) && a >= 0 && a <= 130 ? a : 0 })(),
                   gender: selected.patient.gender || '—',
                 }) : undefined}
-                dateLabel={(selected.issuedAt ? new Date(selected.issuedAt) : new Date(selected.createdAt)).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })}
+                dateLabel={fmtDate(selected.issuedAt || selected.createdAt)}
                 items={selected.items || []}
                 notes={selected.notes || undefined}
                 labels={{

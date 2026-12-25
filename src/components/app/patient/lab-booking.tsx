@@ -28,7 +28,7 @@ import {
 } from '@/components/design/states'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
-import { fmtDate } from './kit'
+import { fmtDate, safeNumber, useInFlightGuard } from './kit'
 import { BackButton } from '@/components/design/back-button'
 
 interface Lab {
@@ -55,6 +55,7 @@ interface LabTest {
 
 export function LabBookingView() {
   const t = useT()
+  const guard = useInFlightGuard()
   const viewParams = useAppStore((s) => s.viewParams)
   const setView = useAppStore((s) => s.setView)
   const testId = viewParams.testId
@@ -116,16 +117,19 @@ export function LabBookingView() {
         return
       }
       const data = await api.get<{ lab: Lab; tests: LabTest[] }>(`/labs/${labId}`)
+      if (!data.lab) {
+        setError(t('pat.testNotInLab'))
+        return
+      }
       setLab(data.lab)
-      const found = (data.tests || []).find((x) => x.id === testId) || null
+      const found = (Array.isArray(data.tests) ? data.tests : []).find((x) => x.id === testId) || null
       if (!found) {
         setError(t('pat.testNotInLab'))
       } else {
         setTest({ ...found, lab: data.lab })
-        if (data.lab.homeCollection) setHomeCollection(true)
-        else setHomeCollection(false)
+        setHomeCollection(Boolean(data.lab.homeCollection))
       }
-    } catch (e: any) {
+    } catch (e) {
       setError(friendlyError(e))
     } finally {
       setLoading(false)
@@ -146,11 +150,12 @@ export function LabBookingView() {
     if (homeCollection && !address.trim()) {
       setFormError(t('pat.addressHomeCollection')); return
     }
-    if (homeCollection && !/^[1-9]\d{5}$/.test(pincode.trim())) {
+    if ((homeCollection || pincode.trim()) && !/^[1-9]\d{5}$/.test(pincode.trim())) {
       setFormError(t('pat.validPincode')); return
     }
     setFormError('')
     const fullIso = when.toISOString()
+    if (!guard.tryStart('setSubmitting')) return
     setSubmitting(true)
     try {
       const res = await api.post<{ order: any }>('/lab-orders', {
@@ -164,23 +169,26 @@ export function LabBookingView() {
         description: `${test.name} • ${res.order?.orderCode || t('pat.orderPlacedShort')}`,
       })
       setView('lab-orders', { id: res.order?.id })
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
-      setSubmitting(false)
+      guard.end('setSubmitting'); setSubmitting(false)
     }
   }
 
-  if (loading) return <DesignLoadingState label={t('common.loading')} rows={3} />
+  if (loading && !test) return <DesignLoadingState label={t('common.loading')} rows={3} />
   if (error) {
     return (
       <DesignErrorState
         title={testId ? t('common.error') : error}
         description={testId ? error : undefined}
         action={
-          <ArrowButton onClick={() => setView('labs')}>
-            {t('pat2.labBook.backToLabs')}
-          </ArrowButton>
+          <span className="flex flex-wrap gap-2">
+            {testId ? <ArrowButton onClick={load}>{t('common.retry')}</ArrowButton> : null}
+            <ArrowButton onClick={() => setView('labs')}>
+              {t('pat2.labBook.backToLabs')}
+            </ArrowButton>
+          </span>
         }
       />
     )
@@ -219,7 +227,7 @@ export function LabBookingView() {
             <div className="text-end">
               <p className="text-sm text-sw-muted">{t('lab.price')}</p>
               <p className="text-2xl font-semibold tabular-nums text-sw-forest">
-                <Currency amount={test.price} />
+                <Currency amount={safeNumber(test.price)} />
               </p>
             </div>
           </div>

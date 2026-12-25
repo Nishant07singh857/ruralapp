@@ -13,7 +13,7 @@ import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
 import { useT } from '@/components/app/common/use-t'
 import { useConfirm } from '@/components/app/common/confirm-dialog'
-import { RowList, AgePill } from './shared'
+import { RowList, AgePill, safeArr, LoadMore } from './shared'
 import { SectionCard } from '@/components/design/section-card'
 import { RichRow } from '@/components/design/rich-row'
 import { Timeline } from '@/components/design/timeline'
@@ -49,6 +49,14 @@ export function AdminSecurity() {
   const [loadError, setLoadError] = React.useState(false)
   const [devicesError, setDevicesError] = React.useState(false)
   const [savedCodes, setSavedCodes] = React.useState(false)
+  const [busy, setBusy] = React.useState<string | null>(null)
+  const [visible, setVisible] = React.useState(20)
+  const busyRef = React.useRef<string | null>(null)
+  const run = async (key: string, fn: () => Promise<void>) => {
+    if (busyRef.current) return
+    busyRef.current = key; setBusy(key)
+    try { await fn() } finally { busyRef.current = null; setBusy(null) }
+  }
 
   const load = React.useCallback(async () => {
     try {
@@ -58,7 +66,7 @@ export function AdminSecurity() {
     }
     try {
       const data = await api.get<{ devices: Device[] }>('/auth/sessions')
-      setDevices(data.devices ?? [])
+      setDevices(safeArr<Device>(data?.devices).filter((d) => d && d.id))
       setDevicesError(false)
     } catch {
       // Fetch fail != "koi device nahi" — purani list + saaf error.
@@ -71,6 +79,7 @@ export function AdminSecurity() {
   }, [load])
 
   async function enroll() {
+    if (busyRef.current) return
     // Enrollment step-up: server requires current-password re-auth
     // (or a fresh MFA claim) — a bare session cannot enroll.
     if (!currentPassword) {
@@ -89,6 +98,7 @@ export function AdminSecurity() {
   }
 
   async function verify() {
+    if (busyRef.current) return
     try {
       const data = await api.post<{ recoveryCodes?: string[] }>('/auth/mfa/verify', { code })
       if (data.recoveryCodes) setRecoveryCodes(data.recoveryCodes)
@@ -102,6 +112,7 @@ export function AdminSecurity() {
   }
 
   async function disable() {
+    if (busyRef.current) return
     if (!await confirm(t('admin4.security.mfaDisabled'), { destructive: true })) return
     try {
       await api.post('/auth/mfa/disable', { code })
@@ -114,6 +125,7 @@ export function AdminSecurity() {
   }
 
   async function revokeAll() {
+    if (busyRef.current) return
     if (!await confirm(t('admin.security.revokeAll'), { destructive: true })) return
     try {
       await api.post('/auth/sessions/revoke-all')
@@ -127,14 +139,16 @@ export function AdminSecurity() {
   }
 
   async function revokeDevice(id: string) {
+    if (busyRef.current) return
     if (!await confirm(t('admin.security.revokeDevice'), { destructive: true })) return
+    busyRef.current = id; setBusy(id)
     try {
       const res = await fetch(`/api/v1/auth/sessions/${id}`, { method: 'DELETE', credentials: 'include' })
       if (!res.ok) throw new Error(String(res.status))
       await load()
     } catch {
       toast.error(t('admin4.security.deviceRevokeFailed'))
-    }
+    } finally { busyRef.current = null; setBusy(null) }
   }
 
   return (
@@ -156,7 +170,7 @@ export function AdminSecurity() {
         <div className="space-y-4">
           {loadError ? (
             <p role="alert" className="rounded-card bg-destructive/10 p-4 text-base font-bold text-destructive">
-              {t('common.error')} <button type="button" className="underline" onClick={() => { setLoadError(false); void load() }}>{t('common.retry')}</button>
+              {t('common.error')} <button type="button" className="inline-flex min-h-12 items-center px-2 underline" onClick={() => { setLoadError(false); void load() }}>{t('common.retry')}</button>
             </p>
           ) : null}
           <Timeline
@@ -178,7 +192,7 @@ export function AdminSecurity() {
           {secret ? (
             <p className="break-all rounded-card bg-sw-forest p-4 font-mono text-base text-sw-lime">
               {t('admin4.security.secretOnce')} {secret}
-              <button type="button" className="ms-3 rounded-full bg-sw-lime px-4 py-1 font-sans font-bold text-sw-forest"
+              <button type="button" className="ms-3 inline-flex min-h-12 items-center rounded-full bg-sw-lime px-4 py-1 font-sans font-bold text-sw-forest"
                 onClick={() => { void navigator.clipboard?.writeText(secret); toast.success(t('adm.createId.copied')) }}>
                 {t('adm.createId.copy')}
               </button>
@@ -190,11 +204,11 @@ export function AdminSecurity() {
               {recoveryCodes.map((c) => (
                 <div key={c}>{c}</div>
               ))}
-              <label className="mt-3 flex items-center gap-2 font-sans text-base">
+              <label className="mt-3 flex min-h-12 cursor-pointer items-center gap-2 font-sans text-base">
                 <input type="checkbox" checked={savedCodes} onChange={(e) => setSavedCodes(e.target.checked)} className="size-5" />
                 {t('admin.security.recoveryOnce')}
               </label>
-              <button type="button" disabled={!savedCodes} className="mt-2 rounded-full bg-sw-lime px-4 py-1 font-sans font-bold text-sw-forest disabled:opacity-50"
+              <button type="button" disabled={!savedCodes} className="mt-2 inline-flex min-h-12 items-center rounded-full bg-sw-lime px-4 py-1 font-sans font-bold text-sw-forest disabled:opacity-50"
                 onClick={() => setRecoveryCodes([])}>
                 {t('common.close')}
               </button>
@@ -217,19 +231,20 @@ export function AdminSecurity() {
             </div>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            {!mfa?.enrolled ? <Button arrowChip onClick={enroll} className="min-h-12">{t('admin.security.startEnrollment')}</Button> : null}
+            {!mfa?.enrolled ? <Button arrowChip onClick={() => void run('enroll', enroll)} disabled={busy !== null || !currentPassword} aria-busy={busy === 'enroll' || undefined} className="min-h-12">{t('admin.security.startEnrollment')}</Button> : null}
             <Input
               placeholder={t('admin.security.codePlaceholder')}
               aria-label={t('admin.security.codePlaceholder')}
               inputMode="numeric"
               autoComplete="one-time-code"
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              maxLength={6}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
               className="w-44 shrink-0 text-center font-mono text-lg tracking-[0.3em]"
             />
-            <Button variant="outline" onClick={verify} disabled={code.length < 6} className="min-h-12">{t('admin.security.verify')}</Button>
+            <Button variant="outline" onClick={() => void run('verify', verify)} disabled={busy !== null || code.length < 6} aria-busy={busy === 'verify' || undefined} className="min-h-12">{t('admin.security.verify')}</Button>
             {mfa?.enrolled ? (
-              <Button variant="destructive" onClick={disable} disabled={code.length < 6} className="min-h-12">{t('admin.security.disableMfa')}</Button>
+              <Button variant="destructive" onClick={() => void run('disable', disable)} disabled={busy !== null || code.length < 6} aria-busy={busy === 'disable' || undefined} className="min-h-12">{t('admin.security.disableMfa')}</Button>
             ) : null}
           </div>
         </div>
@@ -239,7 +254,7 @@ export function AdminSecurity() {
         <div className="space-y-3">
           <p className="text-base text-sw-muted">{t('admin6.security.devicesNote', { n: devices.filter((d) => !d.revokedAt).length })}</p>
           <RowList label={t('admin4.security.devicesTitle')}>
-            {devices.map((d) => (
+            {devices.slice(0, visible).map((d) => (
               <RichRow
                 key={d.id}
                 icon={<MonitorSmartphone aria-hidden />}
@@ -251,13 +266,15 @@ export function AdminSecurity() {
                     {d.revokedAt ? (
                       <Badge variant="destructive">{t('admin.security.revoked')}</Badge>
                     ) : (
-                      <Button size="sm" variant="outline" className="min-h-12" onClick={() => revokeDevice(d.id)}>{t('admin.security.revokeDevice')}</Button>
+                      <Button size="sm" variant="outline" className="min-h-12" disabled={busy !== null} aria-busy={busy === d.id || undefined} onClick={() => revokeDevice(d.id)}>{t('admin.security.revokeDevice')}</Button>
                     )}
                   </span>
                 )}
               />
             ))}
           </RowList>
+          <LoadMore shown={Math.min(visible, devices.length)} total={devices.length}
+            label={t('common.viewAll')} onMore={() => setVisible((v) => v + 20)} />
           {devicesError ? (
             <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3">
               <p className="text-base font-semibold text-destructive">{t('common.error')}</p>
@@ -268,7 +285,7 @@ export function AdminSecurity() {
           ) : devices.length === 0 ? (
             <p className="flex min-h-12 items-center rounded-full bg-sw-sage px-4 text-base font-medium text-sw-forest">{t('admin.security.noDevices')}</p>
           ) : null}
-          <Button variant="destructive" onClick={revokeAll} className="min-h-12">{t('admin.security.revokeAll')}</Button>
+          <Button variant="destructive" onClick={() => void run('revoke-all', revokeAll)} disabled={busy !== null} aria-busy={busy === 'revoke-all' || undefined} className="min-h-12">{t('admin.security.revokeAll')}</Button>
         </div>
       </SectionCard>
     </div>

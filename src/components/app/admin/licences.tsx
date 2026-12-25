@@ -10,7 +10,7 @@ import * as React from 'react'
 import { api } from '@/lib/api-client'
 import { useT } from '@/components/app/common/use-t'
 import { useConfirm } from '@/components/app/common/confirm-dialog'
-import { SkeletonRows } from './shared'
+import { SkeletonRows, LoadMore } from './shared'
 import { SectionCard } from '@/components/design/section-card'
 import { EmptyArt } from '@/components/design/empty-art'
 import { Button } from '@/components/ui/button'
@@ -65,6 +65,19 @@ export function AdminLicenceQueue() {
   const [error, setError] = React.useState<string | null>(null)
   const [reasons, setReasons] = React.useState<Record<string, string>>({})
   const [actingKey, setActingKey] = React.useState<string | null>(null)
+  const [search, setSearch] = React.useState('')
+  const [visible, setVisible] = React.useState(20)
+  const actingRef = React.useRef<string | null>(null)
+  // Rejection reasons are long-form work: draft-restore per row (session).
+  React.useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('admin-licence-reasons')
+      if (raw) setReasons(JSON.parse(raw) || {})
+    } catch { /* ignore */ }
+  }, [])
+  React.useEffect(() => {
+    try { sessionStorage.setItem('admin-licence-reasons', JSON.stringify(reasons)) } catch { /* ignore */ }
+  }, [reasons])
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -72,7 +85,7 @@ export function AdminLicenceQueue() {
     try {
       const data = await api.get<any>('/admin/licences?status=PENDING')
       setItems(parseItems(data))
-    } catch (e: any) {
+    } catch (e) {
       setError(friendlyError(e, t('admin4.licences.couldNotLoadTheLicenceQueue')))
     } finally {
       setLoading(false)
@@ -82,6 +95,7 @@ export function AdminLicenceQueue() {
   React.useEffect(() => { load() }, [load])
 
   const decide = async (item: LicenceQueueItem, action: 'approve' | 'reject') => {
+    if (actingRef.current) return
     const key = `${item.entityType}:${item.entityId}`
     const reason = (reasons[key] || '').trim()
     if (action === 'reject' && !reason) {
@@ -102,6 +116,8 @@ export function AdminLicenceQueue() {
       }
       if (!await confirm(`${item.name || item.entityId} — ${t('lic.approve')}?`)) return
     }
+    if (action === 'reject' && !await confirm(`${item.name || item.entityId} — ${t('lic.reject')}?`, { destructive: true })) return
+    actingRef.current = key
     setActingKey(key)
     try {
       await api.patch('/admin/licences', {
@@ -111,10 +127,12 @@ export function AdminLicenceQueue() {
         ...(action === 'reject' ? { reason } : {}),
       })
       toast.success(t('lic.decisionSaved'))
+      setReasons((r) => { const next = { ...r }; delete next[key]; return next })
       setItems((prev) => prev.filter((i) => !(i.entityType === item.entityType && i.entityId === item.entityId)))
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('admin4.licences.licenceDecisionFailed')))
     } finally {
+      actingRef.current = null
       setActingKey(null)
     }
   }
@@ -143,7 +161,21 @@ export function AdminLicenceQueue() {
           <EmptyArt kind="shield" title={t('lic.empty')} sub={t('admin6.licences.emptySub')} />
         ) : (
           <div className="space-y-3">
-          {items.map((item) => {
+          <Input value={search} onChange={(e) => { setSearch(e.target.value); setVisible(20) }}
+            placeholder={t('common.search')} aria-label={t('common.search')} className="rounded-full bg-sw-card text-base" />
+          {items.filter((i) => {
+            const q = search.trim().toLowerCase()
+            return !q || [i.name, i.licenceNumber, i.entityType, i.entityId].filter(Boolean)
+              .some((v) => String(v).toLowerCase().includes(q))
+          }).length === 0 ? (
+            <EmptyArt kind="search" title={t('common.search')}
+              action={<Button variant="outline" className="min-h-12" onClick={() => setSearch('')}>{t('v6.doc.common.clearSearch')}</Button>} />
+          ) : null}
+          {items.filter((i) => {
+            const q = search.trim().toLowerCase()
+            return !q || [i.name, i.licenceNumber, i.entityType, i.entityId].filter(Boolean)
+              .some((v) => String(v).toLowerCase().includes(q))
+          }).slice(0, visible).map((item) => {
             const key = `${item.entityType}:${item.entityId}`
             const acting = actingKey === key
             return (
@@ -161,7 +193,7 @@ export function AdminLicenceQueue() {
                     {!item.licenceNumber ? <div className="text-base font-bold text-destructive">{t('lic.number')}: —</div> : null}
                     {!item.licenceExpiryDate ? <div className="text-base font-bold text-destructive">{t('lic.expiry')}: —</div> : null}
                     {!item.licenceDocumentUrl ? <div className="text-base font-bold text-destructive">{t('lic.documentUrl')}: —</div> : null}
-                    {item.licenceDocumentUrl && (
+                    {item.licenceDocumentUrl && /^https?:\/\//i.test(item.licenceDocumentUrl) && (
                       <a
                         href={item.licenceDocumentUrl}
                         target="_blank"
@@ -188,11 +220,11 @@ export function AdminLicenceQueue() {
                     />
                   </div>
                   <div className="flex flex-1 gap-6 sm:flex-none">
-                    <Button className="min-h-12 flex-1 sm:flex-none" disabled={acting || licenceApproveBlockers({ licenceNumber: item.licenceNumber, documentUrl: item.licenceDocumentUrl, expiresAt: item.licenceExpiryDate }).length > 0} onClick={() => decide(item, 'approve')}>
+                    <Button className="min-h-12 flex-1 sm:flex-none" disabled={actingKey !== null || licenceApproveBlockers({ licenceNumber: item.licenceNumber, documentUrl: item.licenceDocumentUrl, expiresAt: item.licenceExpiryDate }).length > 0} onClick={() => decide(item, 'approve')}>
                       {acting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                       {t('lic.approve')}
                     </Button>
-                    <Button variant="outline" className="min-h-12 flex-1 border-destructive/50 bg-transparent text-destructive hover:bg-destructive/10 sm:flex-none" disabled={acting} onClick={() => decide(item, 'reject')}>
+                    <Button variant="outline" className="min-h-12 flex-1 border-destructive/50 bg-transparent text-destructive hover:bg-destructive/10 sm:flex-none" disabled={actingKey !== null} onClick={() => decide(item, 'reject')}>
                       {acting ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
                       {t('lic.reject')}
                     </Button>
@@ -201,6 +233,8 @@ export function AdminLicenceQueue() {
               </div>
             )
           })}
+          <LoadMore shown={Math.min(visible, items.length)} total={items.length}
+            label={t('common.viewAll')} onMore={() => setVisible((v) => v + 20)} />
           </div>
         )}
     </SectionCard>

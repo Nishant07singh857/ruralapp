@@ -5,7 +5,7 @@ import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { Button } from '@/components/ui/button'
-import { PieLedgerLegend, AdminHero, HeroStat, BarRow, SkeletonRows, seriesDeltaPct, capSlices } from './shared'
+import { PieLedgerLegend, AdminHero, HeroStat, BarRow, SkeletonRows, seriesDeltaPct, capSlices, safeNum, safeArr, LoadMore, RefreshError } from './shared'
 import { Sparkline } from '@/components/design/sparkline'
 import { StatHero } from '@/components/design/stat-hero'
 import { ProgressRing } from '@/components/design/progress-ring'
@@ -78,12 +78,32 @@ export function AdminDashboard() {
   const [error, setError] = React.useState<string | null>(null)
   const [loadedAt, setLoadedAt] = React.useState<string | null>(null)
   const [attention, setAttention] = React.useState<{ verify: number; support: number; licences: number } | null>(null)
+  const [attentionFailed, setAttentionFailed] = React.useState(false)
+  const [topVisible, setTopVisible] = React.useState(10)
+  const loadRef = React.useRef(false)
 
   const load = React.useCallback(async () => {
+    if (loadRef.current) return
+    loadRef.current = true
     setLoading(true)
     setError(null)
     try {
-      const data = await api.get<AdminStats>('/admin/stats')
+      const raw = await api.get<any>('/admin/stats')
+      const c = raw?.counts ?? {}
+      const data: AdminStats = {
+        counts: {
+          users: safeNum(c.users), patients: safeNum(c.patients), doctors: safeNum(c.doctors),
+          pharmacies: safeNum(c.pharmacies), medicines: safeNum(c.medicines), orders: safeNum(c.orders),
+          approvedPharmacies: safeNum(c.approvedPharmacies), pendingPharmacies: safeNum(c.pendingPharmacies),
+          openRequests: safeNum(c.openRequests), recentOrders: safeNum(c.recentOrders),
+        },
+        revenue: safeNum(raw?.revenue),
+        ordersByStatus: Object.fromEntries(Object.entries(raw?.ordersByStatus ?? {}).map(([k, v]) => [k, safeNum(v)])),
+        dailyRevenue: Object.fromEntries(Object.entries(raw?.dailyRevenue ?? {}).map(([k, v]) => [k, safeNum(v)])),
+        topMedicines: safeArr<any>(raw?.topMedicines).filter(Boolean).map((m) => ({
+          name: String(m.name ?? '—'), qty: safeNum(m.qty), revenue: safeNum(m.revenue),
+        })),
+      }
       setStats(data)
       setLoadedAt(new Date().toISOString())
       // Needs-attention asal ginati: verify queue + support + licence.
@@ -95,15 +115,17 @@ export function AdminDashboard() {
         api.get<any>('/admin/support/tickets'),
         api.get<any>('/admin/licences?status=PENDING'),
       ])
+      setAttentionFailed([v, sup, lic].some((r) => r.status === 'rejected'))
       setAttention({
-        verify: v.status === 'fulfilled' ? countRegistrationQueue(v.value) : 0,
-        support: sup.status === 'fulfilled' ? countOpenQueue(sup.value) : 0,
-        licences: lic.status === 'fulfilled' ? countOpenQueue(lic.value) : 0,
+        verify: v.status === 'fulfilled' ? safeNum(countRegistrationQueue(v.value)) : 0,
+        support: sup.status === 'fulfilled' ? safeNum(countOpenQueue(sup.value)) : 0,
+        licences: lic.status === 'fulfilled' ? safeNum(countOpenQueue(lic.value)) : 0,
       })
-    } catch (e: any) {
+    } catch (e) {
       setError(friendlyError(e))
       toast.error(friendlyError(e))
     } finally {
+      loadRef.current = false
       setLoading(false)
     }
   }, [])
@@ -236,6 +258,8 @@ export function AdminDashboard() {
         </div>
       </AdminHero>
 
+      {error ? <RefreshError message={error} retryLabel={t('common.retry')} onRetry={load} /> : null}
+      {attentionFailed && !error ? <RefreshError message={t('common.error')} retryLabel={t('common.retry')} onRetry={load} /> : null}
       <ListBarChart title={t('admin4.dashboard.ordersByStatusPro')} data={pieData.map((d) => ({ label: d.name, value: d.value }))} />
 
       {/* Needs-attention band: verification queue with approved-share ring */}
@@ -261,7 +285,7 @@ export function AdminDashboard() {
               : <ShieldCheck className="size-4 shrink-0 text-sw-olive" aria-hidden="true" />}
             {t('admin4.dashboard.pendingVerifications')}
           </span>
-          <span className="mt-1 block text-2xl font-bold tracking-tight sm:text-3xl">
+          <span className="mt-1 block text-2xl font-bold tracking-tight sm:text-2xl">
             {waitingRegistrations != null
               ? waitingRegistrations > 0
                 ? t('admin6.dashboard.registrationsWaiting', { n: waitingRegistrations })
@@ -364,8 +388,8 @@ export function AdminDashboard() {
           {topMedicines.length === 0 ? (
             <EmptyArt kind="box" title={t('admin4.analytics.noMedicinesSoldYet')} sub={t('admin4.dashboard.topSellersWillAppearHereOnce')} />
           ) : (
-            <div className="max-h-96 divide-y divide-sw-hairline overflow-y-auto pe-1">
-              {topMedicines.map((m, i) => (
+            <div className="divide-y divide-sw-hairline">
+              {topMedicines.slice(0, topVisible).map((m, i) => (
                 <BarRow
                   key={`${m.name}-${i}`}
                   label={(
@@ -380,6 +404,8 @@ export function AdminDashboard() {
                   sub={t('admin4.dashboard.unitsSold', { n: m.qty })}
                 />
               ))}
+              <LoadMore shown={Math.min(topVisible, topMedicines.length)} total={topMedicines.length}
+                label={t('common.viewAll')} onMore={() => setTopVisible((v) => v + 10)} />
             </div>
           )}
         </SectionCard>
@@ -409,7 +435,7 @@ export function AdminDashboard() {
             ].map((s) => (
               <div key={s.label} className="rounded-card bg-sw-sage p-4">
                 <div className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-[0.06em] text-sw-muted">{s.icon}{s.label}</div>
-                <div className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-sw-forest">{s.value}</div>
+                <div className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-sw-forest">{s.value}</div>
                 <div className="text-sm font-medium text-sw-muted">{s.sub}</div>
               </div>
             ))}

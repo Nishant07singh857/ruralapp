@@ -15,7 +15,8 @@ import {
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
-import { EmptyArt, FocalBand, FocalStat, fmtDate } from './kit'
+import { EmptyArt, FocalBand, FocalStat, Segmented, fmtDate, useInFlightGuard, ListSearch, SortSelect, tOr, ShowMore, useVisibleCount } from './kit'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { friendlyError } from '@/lib/friendly-error'
 
 // Patient refills view (product-60d). INTEGRATION (coordinator): add view
@@ -37,6 +38,7 @@ interface Refill {
 
 export function RefillsView() {
   const t = useT()
+  const guard = useInFlightGuard()
   const setView = useAppStore((s) => s.setView)
   const [items, setItems] = React.useState<Refill[]>([])
   const [loading, setLoading] = React.useState(true)
@@ -45,7 +47,10 @@ export function RefillsView() {
   const [editingId, setEditingId] = React.useState<string | null>(null)
   const [editQty, setEditQty] = React.useState(1)
   const [editDays, setEditDays] = React.useState(30)
-  const [confirmStopId, setConfirmStopId] = React.useState<string | null>(null)
+  const { confirm, confirmDialog } = useConfirm()
+  const [search, setSearch] = React.useState('')
+  const [filter, setFilter] = React.useState<'all' | 'active' | 'paused'>('all')
+  const [sort, setSort] = React.useState('due')
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -53,7 +58,7 @@ export function RefillsView() {
     try {
       const data = await api.get<{ items: Refill[] }>('/refills')
       setItems(data.items || [])
-    } catch (e: any) {
+    } catch (e) {
       setError(friendlyError(e))
     } finally {
       setLoading(false)
@@ -63,38 +68,52 @@ export function RefillsView() {
   React.useEffect(() => { load() }, [load])
 
   const reorder = async (refill: Refill) => {
+    if (!guard.tryStart(String(refill.id))) return
     setBusyId(refill.id)
     try {
       const data = await api.post<any>(`/refills/${refill.id}/reorder`, {})
       if (data.broadcast?.targetCount > 0) {
         toast.success(t('pat2.refill.broadcastSent', { targets: data.broadcast.targetCount }))
-        setView('request-detail', { id: data.request.id })
+        if (data.request?.id) setView('request-detail', { id: data.request.id })
       } else {
         toast.error(t('pat2.request.broadcastNone'))
       }
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
-      setBusyId(null)
+      guard.end(); setBusyId(null)
     }
   }
 
   const patch = async (refill: Refill, body: Record<string, unknown>, message: string) => {
+    if (!guard.tryStart(String(refill.id))) return
     setBusyId(refill.id)
     try {
       await api.patch(`/refills/${refill.id}`, body)
       toast.success(message)
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
-      setBusyId(null)
+      guard.end(); setBusyId(null)
     }
   }
 
-  if (loading) return <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8"><DesignLoadingState label={t('common.loading')} rows={3} /></div>
-  if (error) return (
+  const filtered = items
+    .filter((r) => {
+      if (filter === 'active' && r.status !== 'ACTIVE') return false
+      if (filter === 'paused' && r.status !== 'PAUSED') return false
+      const q = search.trim().toLowerCase()
+      return !q || `${r.medicineName || ''} ${r.pharmacy?.name || ''}`.toLowerCase().includes(q)
+    })
+    .sort((a, b) => sort === 'name'
+      ? String(a.medicineName || '').localeCompare(String(b.medicineName || ''))
+      : String(a.nextDueAt || '').localeCompare(String(b.nextDueAt || '')))
+  const visible = useVisibleCount(12, `${search}|${filter}|${sort}`)
+
+  if (loading && items.length === 0) return <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8"><DesignLoadingState label={t('common.loading')} rows={3} /></div>
+  if (error && items.length === 0) return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
       <DesignErrorState title={t('common.error')} description={error} action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>} />
     </div>
@@ -114,6 +133,36 @@ export function RefillsView() {
         </Button>
       </div>
 
+      {confirmDialog}
+      {error ? (
+        <p role="alert" className="flex flex-wrap items-center gap-3 rounded-card border border-destructive/40 bg-destructive/5 p-4 text-base">
+          <span className="min-w-0 flex-1">{error}</span>
+          <Button variant="outline" size="sm" className="min-h-12 rounded-full px-4" onClick={load}>{t('common.retry')}</Button>
+        </p>
+      ) : null}
+      {items.length > 0 ? (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <ListSearch value={search} onChange={setSearch}
+              placeholder={tOr(t, 'pat2.refill.search', 'Search refills')}
+              label={tOr(t, 'pat2.refill.search', 'Search refills')} />
+            <SortSelect value={sort} onChange={setSort} label={t('common.sort')}
+              options={[
+                { value: 'due', label: tOr(t, 'pat2.refill.sortDue', 'Due first') },
+                { value: 'name', label: t('pat.sortName') },
+              ]} />
+          </div>
+          <Segmented
+            options={[
+              { value: 'all', label: t('pat2.orders.all'), badge: items.length || undefined },
+              { value: 'active', label: t('pat.active'), badge: items.filter((r) => r.status === 'ACTIVE').length || undefined },
+              { value: 'paused', label: t('pat2.refill.paused'), badge: items.filter((r) => r.status === 'PAUSED').length || undefined },
+            ]}
+            value={filter}
+            onChange={(v) => setFilter(v as typeof filter)}
+          />
+        </>
+      ) : null}
       {items.length === 0 ? (
         <EmptyArt kind="pill"
          
@@ -130,8 +179,12 @@ export function RefillsView() {
             </div>
           </FocalBand>
         ) : null}
+        {filtered.length === 0 ? (
+          <EmptyArt kind="search" title={tOr(t, 'pat2.common.noMatches', 'No matches found')}
+            action={<Button variant="outline" className="min-h-12 rounded-full px-5" onClick={() => { setSearch(''); setFilter('all') }}>{tOr(t, 'pat2.common.clearSearch', 'Clear search')}</Button>} />
+        ) : null}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {items.map((r) => {
+          {filtered.slice(0, visible.count).map((r) => {
             const due = new Date(r.nextDueAt)
             const overdue = due.getTime() < Date.now()
             return (
@@ -222,14 +275,12 @@ export function RefillsView() {
                         size="sm" variant="ghost"
                         className="text-destructive hover:bg-destructive/10"
                         disabled={busyId === r.id}
-                        onClick={() => {
-                          if (confirmStopId === r.id) {
-                            setConfirmStopId(null)
-                            patch(r, { status: 'CANCELLED' }, t('pat.refillStop'))
-                          } else setConfirmStopId(r.id)
+                        onClick={async () => {
+                          if (!await confirm(t('pat.refillStopConfirm'), { destructive: true })) return
+                          patch(r, { status: 'CANCELLED' }, t('pat.refillStop'))
                         }}
                       >
-                        {confirmStopId === r.id ? t('pat.refillStopConfirm') : t('pat.refillStop')}
+                        {t('pat.refillStop')}
                       </Button>
                     </div>
                     {editingId === r.id && (
@@ -254,7 +305,7 @@ export function RefillsView() {
                           size="sm" disabled={busyId === r.id}
                           onClick={() => {
                             setEditingId(null)
-                            patch(r, { quantity: editQty, daysSupply: editDays }, t('pat.familyUpdated'))
+                            patch(r, { quantity: editQty, daysSupply: editDays }, tOr(t, 'pat2.refill.updated', 'Refill updated'))
                           }}
                         >
                           {t('common.save')}
@@ -267,6 +318,9 @@ export function RefillsView() {
             )
           })}
         </div>
+        <ShowMore shown={Math.min(visible.count, filtered.length)} total={filtered.length}
+          onMore={visible.showMore} label={tOr(t, 'pat2.common.showMore', 'Show more')}
+          countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(visible.count, filtered.length)} of ${filtered.length}`, { shown: Math.min(visible.count, filtered.length), total: filtered.length })} />
         </>
       )}
     </div>

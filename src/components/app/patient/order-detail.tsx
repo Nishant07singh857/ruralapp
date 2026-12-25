@@ -43,7 +43,7 @@ import {
 import { StatusBadge, Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
-import { EmptyArt, Timeline, fmtDateTime, statusLabel } from './kit'
+import { EmptyArt, Timeline, fmtDateTime, statusLabel, useInFlightGuard } from './kit'
 import {
   ErrorState as DesignErrorState,
   LoadingState as DesignLoadingState,
@@ -118,6 +118,7 @@ const CANCELLABLE = ['REQUESTED', 'CONFIRMED', 'PHARMACY_RESPONDED']
 
 export function OrderDetail() {
   const t = useT()
+  const guard = useInFlightGuard()
   const id = useAppStore((s) => s.viewParams.id)
   const setView = useAppStore((s) => s.setView)
   const addToCart = useAppStore((s) => s.addToCart)
@@ -145,6 +146,7 @@ export function OrderDetail() {
 
   const handlePayNow = async () => {
     if (!id) return
+    if (!guard.tryStart('setPaying')) return
     setPaying(true)
     try {
       const outcome = await payOrderWithRazorpay(id, {
@@ -159,12 +161,12 @@ export function OrderDetail() {
       load()
     } finally {
       setVerifying(false)
-      setPaying(false)
+      guard.end('setPaying'); setPaying(false)
     }
   }
 
   const handleCancel = async () => {
-    setConfirmCancel(false)
+    if (!guard.tryStart('setCancelling')) return
     setCancelling(true)
     try {
       await cancelOrder.mutateAsync({ id, notes: 'Cancelled by patient' })
@@ -173,23 +175,25 @@ export function OrderDetail() {
           ? t('pat.orderCancelledRefund')
           : t('pat.orderCancelled'),
       )
+      setConfirmCancel(false)
       load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
-      setCancelling(false)
+      guard.end('setCancelling'); setCancelling(false)
     }
   }
 
   const handleReorder = async () => {
     if (!order) return
+    if (!guard.tryStart('setReordering')) return
     setReordering(true)
     try {
       // Re-verify price/stock/Rx at the pharmacy today — never blindly
       // re-add at the old order's price.
       const unavailable: string[] = []
       let added = 0
-      for (const it of order.items) {
+      for (const it of order.items || []) {
         const medicineId = it.medicine?.id
         if (!medicineId) { unavailable.push(it.medicineName); continue }
         try {
@@ -198,12 +202,12 @@ export function OrderDetail() {
             availability: Array<{ pharmacyId: string; sellingPrice: number; mrp: number; availabilityStatus: string }>
           }>(`/medicines/${medicineId}`)
           const offer = (data.availability || []).find(
-            (a) => a.pharmacyId === order.pharmacy.id && a.availabilityStatus !== 'OUT_OF_STOCK',
+            (a) => a.pharmacyId === order.pharmacy?.id && a.availabilityStatus !== 'OUT_OF_STOCK',
           )
           if (!offer) { unavailable.push(it.medicineName); continue }
           addToCart({
-            pharmacyId: order.pharmacy.id,
-            pharmacyName: order.pharmacy.name,
+            pharmacyId: order.pharmacy?.id || '',
+            pharmacyName: order.pharmacy?.name || '',
             medicineId,
             medicineName: it.medicineName,
             quantity: it.quantity,
@@ -224,7 +228,7 @@ export function OrderDetail() {
         setView('cart')
       }
     } finally {
-      setReordering(false)
+      guard.end('setReordering'); setReordering(false)
     }
   }
 
@@ -301,8 +305,8 @@ export function OrderDetail() {
         <DeliveryTracking
           orderId={order.id}
           orderStatus={order.status}
-          pharmacyId={order.pharmacy.id}
-          pharmacyName={order.pharmacy.name}
+          pharmacyId={order.pharmacy?.id || ''}
+          pharmacyName={order.pharmacy?.name || ''}
           delivery={order.delivery}
         />
       )}
@@ -337,7 +341,7 @@ export function OrderDetail() {
           </CardHeader>
           <CardContent className="space-y-3">
             <ul className="divide-y divide-sw-hairline">
-              {order.items.map((it) => (
+              {(order.items || []).map((it) => (
                 <li key={it.id} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
                   {/* Gradient tile stands in for the medicine photo (no image field in order data). */}
                   <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-card bg-sw-mint text-sw-forest">
@@ -507,7 +511,7 @@ export function OrderDetail() {
           </span>
         </ArrowButton>
         {cancellable && (
-          <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
+          <AlertDialog open={confirmCancel} onOpenChange={(o) => { if (!cancelling) setConfirmCancel(o) }}>
             <Button variant="outline" className="border-destructive/50 text-destructive hover:bg-destructive/5" onClick={() => setConfirmCancel(true)} disabled={cancelling}>
               {cancelling ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <XCircle className="h-5 w-5" aria-hidden />}
               {t('order.cancel')}

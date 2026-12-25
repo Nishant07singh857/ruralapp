@@ -12,7 +12,7 @@ import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { LoadingState as DesignLoadingState } from '@/components/design/states'
 import { LicencePanel } from '@/components/app/common/licence-panel'
-import { cardClass, PageHead, SectionHead } from './shared'
+import { cardClass, clearPanelDraft, loadPanelDraft, PageHead, savePanelDraft, SectionHead, useInFlightGuard } from './shared'
 import { RichRow } from '@/components/design/rich-row'
 import { Timeline } from '@/components/design/timeline'
 import { EmptyArt } from '@/components/design/empty-art'
@@ -50,6 +50,9 @@ export function DocClinicSetup() {
   const [savedSettings, setSavedSettings] = React.useState('')
   const [partialError, setPartialError] = React.useState(false)
   const [reloadNonce, setReloadNonce] = React.useState(0)
+  const [draftRestored, setDraftRestored] = React.useState(false)
+  const guard = useInFlightGuard()
+  const draftApplied = React.useRef(false)
 
   React.useEffect(() => {
     setPartialError(false)
@@ -59,7 +62,7 @@ export function DocClinicSetup() {
     ])
       .then(([clinicRes, labRes]) => {
         if (clinicRes.status === 'fulfilled') {
-          setClinics(clinicRes.value.clinics || [])
+          setClinics((clinicRes.value.clinics || []).filter(Boolean))
           const d = clinicRes.value.doctor
           if (d) {
             setSpecialty(d.specialty || '')
@@ -74,7 +77,7 @@ export function DocClinicSetup() {
             ]))
           }
         }
-        if (labRes.status === 'fulfilled') setLabs(labRes.value.items || [])
+        if (labRes.status === 'fulfilled') setLabs((labRes.value.items || []).filter(Boolean))
         // Partial failure chup nahi: ek hissa fail = "koi nahi hai" jhooth hoga.
         if (clinicRes.status === 'rejected' || labRes.status === 'rejected') {
           setPartialError(true)
@@ -86,12 +89,56 @@ export function DocClinicSetup() {
       .finally(() => setLoading(false))
   }, [reloadNonce])
 
+  // Draft restore (pharmacy standard): unsaved clinic/pharmacy/lab
+  // entries survive a reload; cleared on each successful save.
+  React.useEffect(() => {
+    if (loading || draftApplied.current) return
+    draftApplied.current = true
+    const d = loadPanelDraft<any>('swasth-doc-draft:', 'clinic-setup', 7 * 24 * 60 * 60 * 1000)
+    if (!d) return
+    let restored = false
+    if (d.settings) {
+      setSpecialty(d.settings.specialty || ''); setQualification(d.settings.qualification || '')
+      setFeeRupees(d.settings.feeRupees || ''); setLanguages(d.settings.languages || '')
+      setExperienceYears(d.settings.experienceYears || ''); restored = true
+    }
+    if (d.pharmacy && (d.pharmacy.name || d.pharmacy.email)) {
+      setName(d.pharmacy.name || ''); setEmail(d.pharmacy.email || '')
+      setLicenceNumber(d.pharmacy.licenceNumber || ''); setLicenceExpiryDate(d.pharmacy.licenceExpiryDate || '')
+      setLicenceDocumentUrl(d.pharmacy.licenceDocumentUrl || ''); restored = true
+    }
+    if (d.labName) { setLabName(d.labName); restored = true }
+    if (restored) setDraftRestored(true)
+  }, [loading])
+  React.useEffect(() => {
+    if (!draftApplied.current) return
+    const settings = { specialty, qualification, feeRupees, languages, experienceYears }
+    const pharmacy = { name, email, licenceNumber, licenceExpiryDate, licenceDocumentUrl }
+    const settingsSaved = savedSettings !== '' &&
+      savedSettings === JSON.stringify([specialty, qualification, feeRupees, languages, experienceYears])
+    if (settingsSaved && !name && !email && !labName) { clearPanelDraft('swasth-doc-draft:', 'clinic-setup'); return }
+    savePanelDraft('swasth-doc-draft:', 'clinic-setup', {
+      settings: settingsSaved ? undefined : settings,
+      pharmacy: name || email ? pharmacy : undefined,
+      labName: labName || undefined,
+    })
+  }, [specialty, qualification, feeRupees, languages, experienceYears, savedSettings, name, email, licenceNumber, licenceExpiryDate, licenceDocumentUrl, labName])
+  const clearDraft = () => {
+    clearPanelDraft('swasth-doc-draft:', 'clinic-setup')
+    setDraftRestored(false)
+    setName(''); setEmail(''); setLicenceNumber(''); setLicenceExpiryDate(''); setLicenceDocumentUrl(''); setLabName('')
+  }
+
   const settingsDirty =
     savedSettings === ''
       ? Boolean(specialty || qualification || feeRupees || languages || experienceYears)
       : savedSettings !== JSON.stringify([specialty, qualification, feeRupees, languages, experienceYears])
 
   const saveSettings = async () => {
+    if (!guard.acquire('settings')) return
+    try { await saveSettingsInner() } finally { guard.release('settings') }
+  }
+  const saveSettingsInner = async () => {
     // Khaali/galat fee chup-chaap ₹0 ban jati thi — ab saaf error + focus.
     const fee = feeRupees.trim() === '' ? NaN : Number(feeRupees)
     if (!Number.isFinite(fee) || fee < 0 || fee > 100_000) {
@@ -117,7 +164,7 @@ export function DocClinicSetup() {
       })
       setSavedSettings(JSON.stringify([specialty, qualification, feeRupees, languages, experienceYears]))
       toast.success(t('fix3.settingsSaved'))
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
       setSavingSettings(false)
@@ -125,14 +172,36 @@ export function DocClinicSetup() {
   }
 
   const handleCreatePharmacy = async () => {
-    if (!name || !email) {
+    if (!guard.acquire('pharmacy')) return
+    try { await createPharmacyInner() } finally { guard.release('pharmacy') }
+  }
+  const createPharmacyInner = async () => {
+    if (!name.trim() || !email.trim()) {
       toast.error(t('pro3.doc.clinic.allFieldsRequired'))
+      document.getElementById(!name.trim() ? 'clinicName' : 'pharmaEmail')?.focus()
       return
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      toast.error(t('pro3.doc.clinic.allFieldsRequired'))
+      document.getElementById('pharmaEmail')?.focus()
+      return
+    }
+    if (licenceExpiryDate && licenceExpiryDate < new Date().toISOString().slice(0, 10)) {
+      toast.error(t('common.error'))
+      document.getElementById('clinicLicenceExpiry')?.focus()
+      return
+    }
+    if (licenceDocumentUrl.trim()) {
+      try { new URL(licenceDocumentUrl.trim()) } catch {
+        toast.error(t('common.error'))
+        document.getElementById('clinicLicenceDocument')?.focus()
+        return
+      }
     }
     try {
       setSaving(true)
       const res = await api.post<{ clinics: any[]; verificationStatus?: string }>('/doctor/clinic', {
-        name, email,
+        name: name.trim(), email: email.trim(),
         ...(licenceNumber.trim() ? { licenceNumber: licenceNumber.trim() } : {}),
         ...(licenceExpiryDate ? { licenceExpiryDate } : {}),
         ...(licenceDocumentUrl.trim() ? { licenceDocumentUrl: licenceDocumentUrl.trim() } : {}),
@@ -140,13 +209,13 @@ export function DocClinicSetup() {
       // Server creates it PENDING — never claim it is live/approved.
       toast.success(t('pro3.doc.clinic.pendingVerification'))
       setJustCreated(true)
-      setClinics(res.clinics || [])
+      setClinics((res.clinics || []).filter(Boolean))
       setName('')
       setEmail('')
       setLicenceNumber('')
       setLicenceExpiryDate('')
       setLicenceDocumentUrl('')
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
       setSaving(false)
@@ -154,17 +223,22 @@ export function DocClinicSetup() {
   }
 
   const handleCreateLab = async () => {
-    if (!labName) {
+    if (!guard.acquire('lab')) return
+    try { await createLabInner() } finally { guard.release('lab') }
+  }
+  const createLabInner = async () => {
+    if (!labName.trim()) {
       toast.error(t('pro3.doc.clinic.labNameRequired'))
+      document.getElementById('labName')?.focus()
       return
     }
     try {
       setSavingLab(true)
-      const res = await api.post<{ lab: any }>('/doctor/labs', { name: labName })
+      const res = await api.post<{ lab: any }>('/doctor/labs', { name: labName.trim() })
       toast.success(t('pro3.doc.clinic.labCreated'))
-      setLabs([...labs, res.lab])
+      if (res.lab) setLabs((prev) => [...prev, res.lab])
       setLabName('')
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
       setSavingLab(false)
@@ -189,6 +263,13 @@ export function DocClinicSetup() {
             <button type="button" onClick={() => { setLoading(true); setReloadNonce((n) => n + 1) }} className="min-h-12 rounded-full border border-input bg-sw-card px-5 text-base font-bold text-sw-forest outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
               {t('common.retry')}
             </button>
+          </div>
+        ) : null}
+
+        {draftRestored ? (
+          <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-sw-mint px-4 py-3">
+            <p className="text-base font-semibold text-sw-forest">{t('pharmv8.draftRestored')}</p>
+            <button type="button" onClick={clearDraft} className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest hover:bg-sw-sage">{t('pharmv8.clearDraft')}</button>
           </div>
         ) : null}
 
@@ -241,10 +322,10 @@ export function DocClinicSetup() {
                 <div key={clinic.id} className="space-y-3">
                   <RichRow
                     icon={<Store className="size-5" aria-hidden />}
-                    title={clinic.name}
+                    title={clinic.name || '—'}
                     sub={clinic.user?.email || t('pro3.doc.clinic.notAvailable')}
                     meta={t('pro3.doc.clinic.emailLabel')}
-                    status={clinic.verificationStatus === 'PENDING' ? t('pro3.doc.clinic.pendingVerification') : clinic.verificationStatus === 'APPROVED' ? t('pro3.doc.dash.verified') : clinic.verificationStatus ? clinic.verificationStatus.replaceAll('_', ' ') : t('v6.doc.clinic.live')}
+                    status={clinic.verificationStatus === 'PENDING' ? t('pro3.doc.clinic.pendingVerification') : clinic.verificationStatus === 'APPROVED' ? t('pro3.doc.dash.verified') : clinic.verificationStatus ? String(clinic.verificationStatus).replaceAll('_', ' ') : t('v6.doc.clinic.live')}
                     statusTone={clinic.verificationStatus === 'PENDING' ? 'warn' : 'ok'}
                   />
                   <Timeline
@@ -340,7 +421,7 @@ export function DocClinicSetup() {
               <RichRow
                 key={lab.id}
                 icon={<FlaskConical className="size-5" aria-hidden />}
-                title={lab.name}
+                title={lab.name || '—'}
                 sub={t('v6.doc.clinic.labSub')}
                 status={t('v6.doc.clinic.live')}
                 statusTone="ok"

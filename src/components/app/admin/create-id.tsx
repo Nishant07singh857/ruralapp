@@ -28,7 +28,7 @@ import {
 } from '@/components/ui/select'
 import { friendlyError } from '@/lib/friendly-error'
 
-export interface CreateIdResult {
+interface CreateIdResult {
   user: { id: string; name: string; email: string; phone?: string | null; role: string }
   temporaryPassword: string
   mustChangePassword: boolean
@@ -73,6 +73,30 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
   const [revealed, setRevealed] = React.useState(false)
   const [confirmText, setConfirmText] = React.useState('')
   const [reason, setReason] = React.useState('')
+  const busyRef = React.useRef(false)
+  const idemRef = React.useRef<string | null>(null)
+  // Long form: draft survives accidental close (session only; the typed
+  // confirm phrase is never stored). Cleared on success.
+  React.useEffect(() => {
+    if (!open || result) return
+    try { sessionStorage.setItem('admin-create-id-draft', JSON.stringify({ form, reason })) } catch { /* ignore */ }
+  }, [open, result, form, reason])
+  const openWithDraft = () => {
+    reset()
+    try {
+      const raw = sessionStorage.getItem('admin-create-id-draft')
+      if (raw) {
+        const d = JSON.parse(raw)
+        if (d?.form && typeof d.form === 'object') {
+          const merged = { ...EMPTY, ...d.form }
+          if (!roles.includes(merged.role)) merged.role = roles[0] || 'PATIENT'
+          setForm(merged)
+          setReason(typeof d.reason === 'string' ? d.reason : '')
+        }
+      }
+    } catch { /* ignore */ }
+    setOpen(true)
+  }
   const privileged = form.role === 'ADMIN' || form.role === 'SUPER_ADMIN'
   React.useEffect(() => {
     if (!revealed) return
@@ -86,6 +110,7 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
   const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }))
 
+  const clearDraft = () => { try { sessionStorage.removeItem('admin-create-id-draft') } catch { /* ignore */ } }
   const reset = () => {
     setForm({ ...EMPTY })
     setError(null)
@@ -97,10 +122,16 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (busyRef.current) return
     setError(null)
+    if (form.name.trim().length < 2) { setError(t('adm.createId.name')); return }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) { setError(t('adm.createId.email')); return }
+    if (fields.orgName && form.orgName.trim().length < 2) { setError(t('adm.createId.orgName')); return }
+    if (fields.specialty && form.specialty.trim().length < 2) { setError(t('adm.createId.specialty')); return }
     if (form.phone.trim() && !isValidIndianMobile(form.phone)) { setError(t('adm.createId.phone')); return }
     if (fields.cityPincode && form.pincode.trim() && !isValidPincode(form.pincode)) { setError(t('adm.createId.pincode')); return }
     if (fields.licence && form.licenceNumber.trim().length < 4) { setError(t('adm.createId.licence')); return }
+    busyRef.current = true
     setBusy(true)
     try {
       const body: Record<string, string> = {
@@ -116,12 +147,17 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
       for (const [k, show] of optional) {
         if (show && form[k].trim()) body[k] = form[k].trim()
       }
+      // Stable key across retries of the same attempt: a double tap or
+      // network retry can never mint two IDs.
+      body.idempotencyKey = (idemRef.current ??= `create-id:${crypto.randomUUID()}`)
       if (privileged) {
         body.confirmText = confirmText.trim()
         body.reason = reason.trim()
-        body.idempotencyKey = `create-id:${crypto.randomUUID()}`
       }
       const res = await api.post<CreateIdResult>('/admin/users', body)
+      if (!res?.user || !res.temporaryPassword) throw new Error(t('adm.createId.failed'))
+      idemRef.current = null
+      clearDraft()
       setResult(res)
       toast.success(t('adm.createId.success'))
       onCreated?.()
@@ -130,6 +166,7 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
       // server message — show it verbatim inside the dialog.
       setError(friendlyError(err, t('adm.createId.failed')))
     } finally {
+      busyRef.current = false
       setBusy(false)
     }
   }
@@ -148,6 +185,8 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
         required={opts.required}
         autoComplete={opts.autoComplete}
         inputMode={opts.inputMode}
+        maxLength={key === 'pincode' ? 6 : key === 'phone' ? 15 : 120}
+        disabled={busy}
         className="text-base"
       />
     </div>
@@ -155,12 +194,12 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
 
   return (
     <>
-      <Button arrowChip onClick={() => { reset(); setOpen(true) }}>
+      <Button arrowChip onClick={openWithDraft}>
         <UserPlus className="h-4 w-4" aria-hidden />
         {t('adm.createId.button')}
       </Button>
-      <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset() }}>
-        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-lg">
+      <Dialog open={open} onOpenChange={(o) => { if (busyRef.current) return; setOpen(o); if (!o) reset() }}>
+        <DialogContent showCloseButton={false} className="ph-sec ph-dialog max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-lg">
           <LocalizedDialogClose />
           <DialogHeader>
             <Eyebrow>{t('admin4.createId.eyebrow')}</Eyebrow>
@@ -211,7 +250,7 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
                 </p>
               </div>
               <DialogFooter className="gap-2">
-                <Button variant="outline" onClick={reset} className="min-h-12 rounded-full">
+                <Button variant="outline" onClick={() => { clearDraft(); reset() }} className="min-h-12 rounded-full">
                   {t('adm.createId.another')}
                 </Button>
                 <Button onClick={() => { setOpen(false); reset() }} className="min-h-12 rounded-full">
@@ -269,7 +308,7 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
                 </div>
               )}
               <DialogFooter className="gap-2 pt-1">
-                <Button type="button" variant="outline" onClick={() => setOpen(false)} className="min-h-12 rounded-full">
+                <Button type="button" variant="outline" disabled={busy} onClick={() => setOpen(false)} className="min-h-12 rounded-full">
                   {t('common.cancel')}
                 </Button>
                 <Button type="submit" disabled={busy || (privileged && (confirmText.trim() !== 'CREATE PRIVILEGED ID' || reason.trim().length < 8))} className="min-h-12 rounded-full font-bold">

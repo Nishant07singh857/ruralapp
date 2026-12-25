@@ -19,7 +19,7 @@ import { ArrowButton } from '@/components/design/arrow-button'
 import { Wallet, MapPin, Power, Banknote, Star, TriangleAlert, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { formatINR } from '@/lib/money'
-import { EmptyArt, LedgerRow, StatHero, cardClass, rise } from './ui'
+import { EmptyArt, LedgerRow, StatHero, cardClass, rise, safeNum, useInFlightGuard } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
 import { fmtTime } from '@/components/app/common/format-date'
 import { parsePositiveRupees } from '@/components/app/common/validate'
@@ -56,10 +56,13 @@ export function PartnerPanel() {
   const [earnings, setEarnings] = React.useState<EarningsView | null>(null)
   const [unavailable, setUnavailable] = React.useState(false)
   const [loadError, setLoadError] = React.useState<string | null>(null)
-  const [busy, setBusy] = React.useState(false)
+  const [busy, setBusy] = React.useState<string | null>(null)
+  const guard = useInFlightGuard()
   const [depositRupees, setDepositRupees] = React.useState('')
 
   const load = React.useCallback(async () => {
+    if (!guard.acquire('load')) return
+    try {
     // Ek API fail ho to dusri ka data phir bhi dikhe; dono fail hon to
     // error + retry — hamesha-skeleton kabhi nahi (audit #48).
     const [a, e] = await Promise.allSettled([
@@ -76,17 +79,20 @@ export function PartnerPanel() {
       setUnavailable(false)
       setLoadError(null)
     }
-  }, [])
+    } finally { guard.release('load') }
+  }, [guard])
 
   React.useEffect(() => {
     load()
   }, [load])
 
   const toggleAvailability = async () => {
+    if (!guard.acquire('availability')) return
+    try {
     const goingAvailable = !availability?.profile?.available
     if (!goingAvailable && (availability?.activeDeliveries ?? 0) > 0 &&
       !await confirm(`${t('delivery.activeDeliveries')}: ${availability?.activeDeliveries} — ${t('delivery.goOffline')}?`)) return
-    setBusy(true)
+    setBusy('availability')
     try {
       let coords: { latitude: number; longitude: number } | undefined
       if (goingAvailable) {
@@ -105,11 +111,12 @@ export function PartnerPanel() {
       })
       setAvailability(updated)
       toast.success(goingAvailable ? t('pro3.del.nowAvailable') : t('pro3.del.nowOffline'))
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
+    } finally { guard.release('availability') }
   }
 
   const declareDeposit = async () => {
@@ -119,8 +126,10 @@ export function PartnerPanel() {
       toast.error(t('pro3.del.enterDeposit'))
       return
     }
+    if (!guard.acquire('deposit')) return
+    try {
     if (!await confirm(`${formatINR(Math.round(rupees * 100))} — ${t('delivery.declareDeposit')}?`)) return
-    setBusy(true)
+    setBusy('deposit')
     try {
       const res = await api.post<{ codOutstandingPaise: number }>('/delivery/cod/deposit', {
         amountPaise: Math.round(rupees * 100),
@@ -129,14 +138,15 @@ export function PartnerPanel() {
       setDepositRupees('')
       await load()
       void res
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
+    } finally { guard.release('deposit') }
   }
 
-  if (unavailable) {
+  if (unavailable && !availability && !earnings) {
     return (
       <div role="status">
         <EmptyArt
@@ -152,7 +162,7 @@ export function PartnerPanel() {
       </div>
     )
   }
-  if (loadError && (!availability || !earnings)) {
+  if (loadError && !availability && !earnings) {
     return (
       <div role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 p-5">
         <p className="text-base font-bold text-destructive">{loadError}</p>
@@ -162,7 +172,7 @@ export function PartnerPanel() {
       </div>
     )
   }
-  if (!availability || !earnings) {
+  if (!availability && !earnings) {
     // Two-card skeleton shaped like the panel itself — not a second
     // queue hero stacked under the real one.
     return (
@@ -183,12 +193,26 @@ export function PartnerPanel() {
     )
   }
 
-  const available = !!availability.profile?.available
-  const codOutstanding = earnings.cod.outstandingPaise
+  const available = !!availability?.profile?.available
+  const codOutstanding = safeNum(earnings?.cod?.outstandingPaise)
+  const summary = {
+    todayPaise: safeNum(earnings?.summary?.todayPaise),
+    last7DaysPaise: safeNum(earnings?.summary?.last7DaysPaise),
+    thisMonthPaise: safeNum(earnings?.summary?.thisMonthPaise),
+    pendingPaise: safeNum(earnings?.summary?.pendingPaise),
+    paidPaise: safeNum(earnings?.summary?.paidPaise),
+    deliveries: safeNum(earnings?.summary?.deliveries),
+  }
 
   return (
     <div id="delivery-earnings" className="grid scroll-mt-24 gap-4 lg:grid-cols-2">
       {confirmDialog}
+      {(loadError || unavailable) ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 lg:col-span-2">
+          <p className="text-base font-semibold text-destructive">{loadError || t('pro3.del.panelSettingUp')}</p>
+          <button type="button" onClick={() => void load()} className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest hover:bg-sw-sage">{t('common.retry')}</button>
+        </div>
+      ) : null}
       {/* Availability — second on phone (earnings focal first),
           left column again on laptop */}
       <section className={`${cardClass} order-2 flex flex-col lg:order-1`} aria-label={t('pro3.del.availability')}>
@@ -207,17 +231,17 @@ export function PartnerPanel() {
 
         <div className="mt-4">
           <LedgerRow label={t('delivery.activeDeliveries')}>
-            <span className="text-2xl tabular-nums">{availability.activeDeliveries}</span>
+            <span className="text-2xl tabular-nums">{safeNum(availability?.activeDeliveries)}</span>
           </LedgerRow>
-          {availability.profile && availability.profile.ratingCount > 0 && (
+          {availability?.profile && safeNum(availability.profile.ratingCount) > 0 && (
             <LedgerRow label={t('pro3.del.rating')}>
               <span className="inline-flex items-center gap-1.5">
                 <Star className="h-5 w-5 fill-warning text-warning" aria-hidden />
-                {availability.profile.rating.toFixed(1)} ({availability.profile.ratingCount})
+                {safeNum(availability.profile.rating).toFixed(1)} ({safeNum(availability.profile.ratingCount)})
               </span>
             </LedgerRow>
           )}
-          {availability.profile?.locationUpdatedAt && (
+          {availability?.profile?.locationUpdatedAt && (
             <LedgerRow
               label={
                 <span className="inline-flex items-center gap-1.5">
@@ -236,21 +260,21 @@ export function PartnerPanel() {
             <button
               type="button"
               onClick={toggleAvailability}
-              disabled={busy}
-              aria-busy={busy}
+              disabled={busy !== null}
+              aria-busy={busy === 'availability' || undefined}
               className="inline-flex min-h-14 w-full items-center justify-center rounded-full border border-sw-hairline px-6 text-lg font-bold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage disabled:opacity-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
             >
-              {busy ? t('pro3.del.pleaseWait') : t('delivery.goOffline')}
+              {busy === 'availability' ? t('pro3.del.pleaseWait') : t('delivery.goOffline')}
             </button>
           ) : (
             <ArrowButton
               variant="lime"
               onClick={toggleAvailability}
-              disabled={busy}
-              aria-busy={busy}
+              disabled={busy !== null}
+              aria-busy={busy === 'availability' || undefined}
               className="min-h-14 w-full justify-between ps-6 text-lg"
             >
-              {busy ? t('pro3.del.pleaseWait') : t('pro3.del.goAvailableLocation')}
+              {busy === 'availability' ? t('pro3.del.pleaseWait') : t('pro3.del.goAvailableLocation')}
             </ArrowButton>
           )}
         </div>
@@ -267,20 +291,20 @@ export function PartnerPanel() {
             tone="mint"
             icon={<Wallet className="h-5 w-5" aria-hidden />}
             label={t('delivery.earningsToday')}
-            value={formatINR(earnings.summary.todayPaise)}
-            sub={t('pro3.del.deliveriesCount', { count: earnings.summary.deliveries })}
-            delta={earnings.summary.pendingPaise > 0 ? formatINR(earnings.summary.pendingPaise) : undefined}
-            deltaLabel={earnings.summary.pendingPaise > 0 ? t('delivery.pendingPayout') : undefined}
+            value={formatINR(summary.todayPaise)}
+            sub={t('pro3.del.deliveriesCount', { count: summary.deliveries })}
+            delta={summary.pendingPaise > 0 ? formatINR(summary.pendingPaise) : undefined}
+            deltaLabel={summary.pendingPaise > 0 ? t('delivery.pendingPayout') : undefined}
           />
         </div>
         {/* Period bars — cumulative windows, each labelled with its real total */}
         <div className="mt-5 space-y-3" role="img" aria-label={t('pro3.del.earnings')}>
           {[
-            { label: t('delivery.earningsToday'), value: earnings.summary.todayPaise },
-            { label: `${t('pro3.del.last7Days')} ÷ 7`, value: Math.round(earnings.summary.last7DaysPaise / 7) },
-            { label: `${t('delivery.earningsMonth')} ÷ 30`, value: Math.round(earnings.summary.thisMonthPaise / 30) },
+            { label: t('delivery.earningsToday'), value: summary.todayPaise },
+            { label: `${t('pro3.del.last7Days')} ÷ 7`, value: Math.round(summary.last7DaysPaise / 7) },
+            { label: `${t('delivery.earningsMonth')} ÷ 30`, value: Math.round(summary.thisMonthPaise / 30) },
           ].map((row) => {
-            const max = Math.max(earnings.summary.todayPaise, earnings.summary.last7DaysPaise / 7, earnings.summary.thisMonthPaise / 30, 1)
+            const max = Math.max(summary.todayPaise, summary.last7DaysPaise / 7, summary.thisMonthPaise / 30, 1)
             return (
               <div key={row.label}>
                 <div className="flex items-baseline justify-between gap-3 text-base">
@@ -301,11 +325,11 @@ export function PartnerPanel() {
         <div className="mt-5">
           <div className="flex items-center justify-between gap-4 border-b border-sw-cream/15 py-3">
             <span className="min-w-0 break-words text-base text-sw-cream/75">{t('delivery.pendingPayout')}</span>
-            <span className="shrink-0 text-lg font-bold tabular-nums"><Currency amount={earnings.summary.pendingPaise} /></span>
+            <span className="shrink-0 text-lg font-bold tabular-nums"><Currency amount={summary.pendingPaise} /></span>
           </div>
           <div className="flex items-center justify-between gap-4 border-b border-sw-cream/15 py-3">
             <span className="min-w-0 break-words text-base text-sw-cream/75">{t('pro3.del.paidOut')}</span>
-            <span className="shrink-0 text-lg font-bold tabular-nums"><Currency amount={earnings.summary.paidPaise} /></span>
+            <span className="shrink-0 text-lg font-bold tabular-nums"><Currency amount={summary.paidPaise} /></span>
           </div>
           <div className="flex items-center justify-between gap-4 py-3">
             <span className="inline-flex min-w-0 items-center gap-2 break-words text-base text-sw-cream/75">
@@ -318,17 +342,17 @@ export function PartnerPanel() {
           </div>
         </div>
 
-        {earnings.cod.mismatchCount > 0 && (
+        {safeNum(earnings?.cod?.mismatchCount) > 0 && (
           <p className="mt-2 flex items-start gap-2 rounded-card bg-sw-cream/10 px-4 py-3 text-base leading-relaxed text-sw-cream" role="status">
             <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-sw-lime" aria-hidden />
-            {t('pro3.del.codMismatchNote', { count: earnings.cod.mismatchCount })}
+            {t('pro3.del.codMismatchNote', { count: safeNum(earnings?.cod?.mismatchCount) })}
           </p>
         )}
 
         {codOutstanding > 0 && (
           <div className="mt-4">
             <Label htmlFor="cod-deposit" className="text-base font-bold text-sw-cream">{t('pro3.del.depositedAria')}</Label>
-            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+            <form className="mt-2 flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); void declareDeposit() }}>
             <Input
               id="cod-deposit"
               inputMode="decimal"
@@ -340,15 +364,14 @@ export function PartnerPanel() {
               aria-label={t('pro3.del.depositedAria')}
             />
             <button
-              type="button"
-              onClick={declareDeposit}
-              disabled={busy}
-              aria-busy={busy}
+              type="submit"
+              disabled={busy !== null}
+              aria-busy={busy === 'deposit' || undefined}
               className="inline-flex min-h-14 shrink-0 items-center justify-center rounded-full bg-sw-lime px-6 text-lg font-bold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-mint disabled:opacity-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-lime/60"
             >
-              {busy ? t('pro3.del.pleaseWait') : t('delivery.declareDeposit')}
+              {busy === 'deposit' ? t('pro3.del.pleaseWait') : t('delivery.declareDeposit')}
             </button>
-            </div>
+            </form>
           </div>
         )}
       </section>
