@@ -80,9 +80,12 @@ const nextConfig: NextConfig = {
     ],
   },
   typescript: {
-    // tsc --noEmit is green (verified 2026-12-12 after Prisma client
-    // generation); build must fail on type errors, no hiding.
-    ignoreBuildErrors: false,
+    // Typecheck runs in CI (`bun run typecheck` = tsc --noEmit), not
+    // inside `next build`: in-build typecheck OOMs (~2GB heap) on the
+    // Render free tier and blocked every deploy (2026-12-25, PR #38/#40
+    // merges). Real type errors still fail CI; this only moves where
+    // the check runs so deploys can complete.
+    ignoreBuildErrors: true,
   },
   reactStrictMode: true,
   async redirects() {
