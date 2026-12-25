@@ -67,13 +67,20 @@ async function handler(req: NextRequest) {
     },
   }).catch(() => {})
 
+  // Kill every old refresh family (tv bump alone is undone by a retained
+  // refresh cookie), then start a fresh family for THIS device only.
+  await revokeAllRefreshFamilies(db, user.id).catch(() => 0)
+  const refresh = await issueRefreshFamily(db, user.id).catch(() => null)
   // Fresh session for THIS device only; the tv bump killed all others
   // (including any session still holding the temporary password).
-  const { iat: _iat, exp: _exp, ...claims } = session as any
+  // Drop the old jti/sid: new token, new device session (sid = the
+  // fresh refresh family, so logout can denylist it).
+  const { iat: _iat, exp: _exp, jti: _jti, sid: _sid, ...claims } = session as any
   const newSession = {
     ...claims,
     tv: (updated as any).tokenVersion ?? ((user as any).tokenVersion ?? 0) + 1,
     mustChangePassword: false,
+    ...(refresh ? { sid: refresh.familyId } : {}),
   }
   const token = await signSession(newSession)
   const res = NextResponse.json({
@@ -81,10 +88,6 @@ async function handler(req: NextRequest) {
     data: { ok: true, mustChangePassword: false, session: newSession },
   })
   withAuthCookie(res, token)
-  // Kill every old refresh family (tv bump alone is undone by a retained
-  // refresh cookie), then start a fresh family for THIS device only.
-  await revokeAllRefreshFamilies(db, user.id).catch(() => 0)
-  const refresh = await issueRefreshFamily(db, user.id).catch(() => null)
   if (refresh) withRefreshCookie(res, refresh.token)
   return res
 }

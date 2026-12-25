@@ -6,9 +6,13 @@ import type { NextConfig } from "next";
 // middleware, then drop it). Razorpay Checkout needs its script, API
 // connect, and iframe origins. Images: self + https (pharmacy/medicine
 // photos, Firebase/Supabase storage) + data:/blob: (previews).
+const isDev = process.env.NODE_ENV !== "production";
 const csp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://accounts.google.com https://www.gstatic.com",
+  // Dev only: webpack's dev runtime/HMR evaluates modules with eval();
+  // without 'unsafe-eval' the dev server serves HTML that never
+  // hydrates (batch A QA blocker). Production CSP is unchanged.
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://checkout.razorpay.com https://accounts.google.com https://www.gstatic.com`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' https: data: blob:",
   "font-src 'self' data:",
@@ -81,6 +85,19 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: false,
   },
   reactStrictMode: true,
+  async redirects() {
+    return [
+      {
+        // One pharmacy registration path (re-audit 2026-12-24): the
+        // page-level redirect() streamed a 200 skeleton shell that
+        // never navigated (blank white page). A config redirect is a
+        // real 307 before any rendering.
+        source: "/pharmacy-register",
+        destination: "/partner-apply?role=PHARMACY",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       { source: "/_next/static/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },

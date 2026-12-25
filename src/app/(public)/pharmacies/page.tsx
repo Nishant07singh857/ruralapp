@@ -2,25 +2,26 @@ import { JsonLd, PublicShell, faqJsonLd, publicMetadata, type FaqItem } from '..
 import { dict as en } from '@/lib/i18n/en'
 import { PharmaciesSectionView } from '../page-sections-view'
 import { LocalizedSection } from '../localized-section'
-import { serverT } from '../server-t'
+import { serverLangT } from '../server-t'
 
 export const metadata = publicMetadata({
   title: 'Verified pharmacy network — for patients and pharmacies',
-  description: "Swasth's pharmacy network is licence-verified pharmacies. Patients get medicine from a nearby pharmacy; pharmacies manage medicine requests, inventory and orders in one place. Register your pharmacy.",
+  description: "Swasth's pharmacy network is licence-verified pharmacies. Patients search the medicine catalogue and send one request; pharmacies reply with availability and price, and manage requests, inventory and orders in one place. Register your pharmacy.",
   path: '/pharmacies',
 })
 
 // English JSON-LD mirrors default-language visible copy (en dictionary).
-const FAQS: FaqItem[] = Array.from({ length: 5 }, (_, i) => ({
-  q: en['pub.pharm.faq' + (i + 1) + '.q'],
-  a: en['pub.pharm.faq' + (i + 1) + '.a'],
+const FAQS: FaqItem[] = [1, 2, 3].map((i) => ({
+  q: en['pub.pharm.faq' + i + '.q'],
+  a: en['pub.pharm.faq' + i + '.a'],
 }))
 
-export default function PublicPharmaciesPage() {
+export default async function PublicPharmaciesPage() {
+  const { t: serverT, lang: serverLang } = await serverLangT()
   return (
     <PublicShell>
       <JsonLd data={faqJsonLd(FAQS)} />
-      <LocalizedSection name="pharmacies" server={<PharmaciesSectionView t={serverT} />} />
+      <LocalizedSection name="pharmacies" serverLang={serverLang} server={<PharmaciesSectionView t={serverT} />} />
     </PublicShell>
   )
 }

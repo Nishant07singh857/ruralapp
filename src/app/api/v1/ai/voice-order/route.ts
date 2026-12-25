@@ -8,6 +8,7 @@ import { validateInput } from '@/lib/validation'
 import { NextResponse } from 'next/server'
 import { guardAiRequest, aiFailureBody, parseProviderJson, voiceIntentSchema, needsHumanReview, enqueueAiReview } from '@/lib/ai-guard'
 import { validateAndSanitiseUpload, AUDIO_UPLOAD_KINDS } from '@/lib/upload-validation'
+import { log } from '@/lib/logger'
 
 export const runtime = 'nodejs'
 
@@ -181,7 +182,7 @@ async function voiceOrderHandler(req: NextRequest) {
     })
     transcription = String(asrResp?.text || asrResp?.transcript || '').trim()
   } catch (e: any) {
-    console.error('[ai/voice-order] ASR error:', e)
+    log.error({ msg: '[ai/voice-order] ASR error:', err: e })
     return ok({
       transcription: '',
       intent: 'other' as Intent,
@@ -243,7 +244,7 @@ async function voiceOrderHandler(req: NextRequest) {
       meta: { promptVersion: guard.promptVersion, quotaRemaining: guard.quotaRemaining },
     })
   } catch (e: any) {
-    console.error('[ai/voice-order] LLM error:', e)
+    log.error({ msg: '[ai/voice-order] LLM error:', err: e })
     return ok({
       transcription,
       intent: 'other' as Intent,

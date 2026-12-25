@@ -30,8 +30,10 @@ export const FONT_FAMILIES = {
   gurmukhi: 'Noto Sans Gurmukhi',
   oriya: 'Noto Sans Oriya',
 }
-// One variable-font file per script; globals.css declares
-// font-weight: 400 800 on each. Latin is Inter (variable weight axis
+// One variable-font file per script; globals-base.css declares
+// font-weight: 400 700 on each (real weights only — 800+ banned, no
+// faux bold; fetched Noto/Inter files are variable wght 100-900).
+// Latin is Inter (variable weight axis
 // only — the Linear/Stripe-class UI face: tight display tracking,
 // tabular figures). The optical-size axis is deliberately NOT fetched:
 // it inflated the preloaded latin file 48 KB -> 73 KB on the LCP path
@@ -39,6 +41,7 @@ export const FONT_FAMILIES = {
 // Noto Sans per-script subsets, downloaded by the browser only when
 // that script renders.
 export const FONT_WEIGHTS = [400]
+
 
 /** Parse one family's css2 response into { subset: { weight: woff2Url } }. */
 export function parseFontCss(css) {
@@ -73,7 +76,7 @@ async function main() {
     try {
       const cssUrl =
         script === 'latin'
-          ? 'https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap'
+          ? 'https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap'
           : `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@400;700&display=swap`
       const css = await (await fetch(cssUrl, { headers: { 'User-Agent': UA } })).text()
       const subsets = parseFontCss(css)

@@ -2,10 +2,13 @@
 
 // Public directory island, code-split + viewport-deferred: it sits
 // below the hero, and its JS + API fetch competed with LCP on
-// Slow 4G. The placeholder mirrors the directory's heading/search
-// shell so there is no layout shift when it mounts.
+// Slow 4G. Fix round 5: the placeholder is the SAME shell the
+// directory renders while loading (directory-shell.tsx) — one
+// matched skeleton stage instead of placeholder → skeleton →
+// content, with zero layout shift when the island mounts.
 import dynamic from 'next/dynamic'
 import { LazyVisible } from './lazy-visible'
+import { DirectorySearchShell, DirectoryShell, DirectorySkeletonRows } from './directory-shell'
 import type { DirectoryKind } from './public-directory'
 
 const PublicDirectory = dynamic(
@@ -13,15 +16,48 @@ const PublicDirectory = dynamic(
   { ssr: false },
 )
 
-export function PublicDirectoryLazy({ kind, heading }: { kind: DirectoryKind; heading: string }) {
+const APP_HREF: Record<DirectoryKind, string> = {
+  medicines: '/app/medicines',
+  doctors: '/app/doctors',
+  pharmacies: '/app/pharmacies',
+  labs: '/app/labs',
+}
+
+export function PublicDirectoryLazy({
+  kind,
+  heading,
+  note,
+  searchLabel,
+  loadingLabel,
+  ctaLabel,
+  loginNote,
+}: {
+  kind: DirectoryKind
+  heading: string
+  note?: string
+  searchLabel: string
+  loadingLabel: string
+  ctaLabel: string
+  loginNote: string
+}) {
   return (
     <LazyVisible
+      // Mount (and start the fetch) well before the listing scrolls
+      // into view so it is settled by the time it is read; the
+      // placeholder shell is identical, so this shifts nothing.
+      rootMargin="1200px"
+      fallbackMs={300}
       placeholder={
-        <div className="mt-14 sm:mt-20" aria-hidden>
-          <h2 className="text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-4xl">{heading}</h2>
-          <div className="mt-6 min-h-14 max-w-xl rounded-full border border-sw-hairline bg-sw-card" />
-          <p className="mt-6 text-base text-sw-muted">…</p>
-        </div>
+        <DirectoryShell
+          heading={heading}
+          note={note}
+          search={<DirectorySearchShell placeholder={searchLabel} />}
+          ctaHref={APP_HREF[kind]}
+          ctaLabel={ctaLabel}
+          loginNote={loginNote}
+        >
+          <DirectorySkeletonRows label={loadingLabel} />
+        </DirectoryShell>
       }
     >
       <PublicDirectory kind={kind} heading={heading} />

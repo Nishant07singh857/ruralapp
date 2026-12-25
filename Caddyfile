@@ -26,9 +26,17 @@
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
 		Referrer-Policy strict-origin-when-cross-origin
-		Permissions-Policy "camera=(self), microphone=(self), geolocation=(self)"
+		# Aligned with next.config.ts (audit C-M02) — keep in sync.
+		Permissions-Policy "camera=(self \"https://*.daily.co\" \"https://meet.jit.si\"), microphone=(self \"https://*.daily.co\" \"https://meet.jit.si\"), geolocation=(self), payment=(self \"https://checkout.razorpay.com\")"
+		# Same CSP as next.config.ts production, minus
+		# upgrade-insecure-requests (only correct once this site block
+		# serves a real TLS domain — add it then).
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://accounts.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io https://accounts.google.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com; frame-src https://accounts.google.com https://checkout.razorpay.com https://api.razorpay.com https://*.daily.co https://meet.jit.si; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'"
+		Cross-Origin-Opener-Policy same-origin-allow-popups
+		X-Permitted-Cross-Domain-Policies none
+		Origin-Agent-Cluster ?1
 		# HSTS is only honoured over HTTPS; harmless here, active once TLS is on.
-		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
 		-Server
 	}
 	handle {

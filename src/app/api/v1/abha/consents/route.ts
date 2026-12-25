@@ -10,6 +10,7 @@ import {
 import { isSchemaPendingError } from '@/lib/delivery-ops'
 import { safeProviderError } from '@/lib/api-error-envelope'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -135,7 +136,7 @@ async function POSTHandler(req: NextRequest) {
       requesterIdentifierValue: body.requesterIdentifierValue,
     }))
   } catch (err: any) {
-    console.error('[abha.consents] gateway failed:', err)
+    log.error({ msg: '[abha.consents] gateway failed:', err: err })
     const safe = safeProviderError(err, {
       code: 'ABDM_GATEWAY_ERROR',
       message: 'Consent request could not be sent right now. Please try again later.',

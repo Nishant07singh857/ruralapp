@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { parseBody, emailSchema } from '@/lib/validation'
 import { isEmailConfigured, sendEmail, resetLinkEmail } from '@/lib/email'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log, maskEmailForLog } from '@/lib/logger'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const forgotPasswordHandlerBodySchema = z.object({
@@ -70,17 +71,17 @@ async function forgotPasswordHandler(req: NextRequest) {
       try {
         await sendEmail({ to: email, ...resetLinkEmail(resetUrl) })
       } catch (err) {
-        console.error('[forgot-password] Reset email delivery failed:', err instanceof Error ? err.message : 'unknown')
+        log.error({ msg: '[forgot-password] Reset email delivery failed:', err: err instanceof Error ? err.message : 'unknown' })
       }
     } else if (process.env.NODE_ENV !== 'production' && process.env.ALLOW_DEV_OTP_LOG === 'true') {
-      console.log(`[dev-reset] to=${email} url=/reset-password?token=${token}`)
+      console.log(`[dev-reset] to=${maskEmailForLog(email)} url=/reset-password?token=${token}`)
     } else if (process.env.NODE_ENV === 'production') {
-      console.error('[forgot-password] Email delivery not configured (RESEND_API_KEY/BREVO_API_KEY); link not delivered')
+      log.error({ msg: '[forgot-password] Email delivery not configured (RESEND_API_KEY/BREVO_API_KEY); link not delivered' })
     }
 
     return ok(GENERIC)
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'auth/forgot-password error', err: error })
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }

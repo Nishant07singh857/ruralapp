@@ -11,10 +11,13 @@ export function LazyVisible({
   children,
   placeholder,
   rootMargin = '600px',
+  fallbackMs = 2000,
 }: {
   children: React.ReactNode
   placeholder: React.ReactNode
   rootMargin?: string
+  /** Mount anyway after this long (no-scroll / IO-less safety). */
+  fallbackMs?: number
 }) {
   const ref = React.useRef<HTMLDivElement>(null)
   const [visible, setVisible] = React.useState(false)
@@ -32,11 +35,11 @@ export function LazyVisible({
       { rootMargin },
     )
     io.observe(el)
-    const fallback = window.setTimeout(() => setVisible(true), 6000)
+    const fallback = window.setTimeout(() => setVisible(true), fallbackMs)
     return () => {
       io.disconnect()
       window.clearTimeout(fallback)
     }
-  }, [visible, rootMargin])
+  }, [visible, rootMargin, fallbackMs])
   return <div ref={ref}>{visible ? children : placeholder}</div>
 }

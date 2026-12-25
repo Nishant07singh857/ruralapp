@@ -74,6 +74,22 @@ model User {
   mfa UserMfa?
   experimentsCreated Experiment[] @relation("ExperimentCreatedBy")
   ashaWorker         AshaWorker?
+  revokedAccessTokens RevokedAccessToken[]
+}
+
+// Per-session logout denylist (audit C-H02). id is "jti:<uuid>" for one
+// access token or "sid:<refreshFamilyId>" for every access token of a
+// device session. getSession rejects tokens whose jti/sid is listed;
+// rows expire with the token and are pruned opportunistically on logout.
+model RevokedAccessToken {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+  @@index([userId])
 }
 
 model Patient {
@@ -153,10 +169,25 @@ model Doctor {
   licenceExpiryDate  DateTime?
   rating             Float      @default(0) // bayesian avg of APPROVED verified reviews (reviews.ts)
   ratingCount        Int        @default(0)
+  // Payout onboarding (P1 partner settlement): bank details live at
+  // RazorpayX; only ids + masked account are stored, never full numbers.
+  gstin                   String?
+  razorpayxContactId      String?
+  razorpayxFundAccountId  String?
+  payoutAccountType       String? // BANK, VPA
+  payoutAccountMasked     String? // ****1234 or ab***@okhdfc
+  payoutIfsc              String?
+  payoutOnboardingStatus  String    @default("NOT_STARTED") // NOT_STARTED, CONTACT_CREATED, ONBOARDED, FAILED
+  payoutOnboardedAt       DateTime?
+  payoutOnboardedBy       String? // admin userId who onboarded/replaced the payout destination (maker-checker)
   createdAt          DateTime   @default(now())
 
   prescriptions        Prescription[]
   appointments         Appointment[]
+  commissionRules      CommissionRule[]
+  partnerSettlements   PartnerSettlement[]
+  partnerPayouts       PartnerPayout[]
+  partnerLedgerEntries PartnerPayoutLedgerEntry[]
   doctorRegistrations  DoctorRegistration[]
   doctorQualifications DoctorQualification[]
   doctorClinics        DoctorClinic[]
@@ -198,6 +229,12 @@ model Pharmacy {
   pan                String?
   razorpayxContactId String?
   razorpayxFundAccountId String?
+  payoutAccountType       String? // BANK, VPA
+  payoutAccountMasked     String? // ****1234 or ab***@okhdfc
+  payoutIfsc              String?
+  payoutOnboardingStatus  String    @default("NOT_STARTED") // NOT_STARTED, CONTACT_CREATED, ONBOARDED, FAILED
+  payoutOnboardedAt       DateTime?
+  payoutOnboardedBy       String? // admin userId who onboarded/replaced the payout destination (maker-checker)
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
 
@@ -658,6 +695,7 @@ model Appointment {
   updatedAt       DateTime  @updatedAt
   insurancePreAuths InsurancePreAuth[]
   insuranceClaims InsuranceClaim[]
+  partnerSettlementLine PartnerSettlementLine?
   @@index([doctorId])  // FK index (drill D5)
   @@index([patientId])  // FK index (drill D5)
 }
@@ -700,11 +738,25 @@ model Lab {
   nablVerifiedBy  String? // admin user id
   licenceDocumentUrl String?
   licenceExpiryDate  DateTime?
+  // Payout onboarding (P1 partner settlement): ids + masked account only.
+  gstin                   String?
+  razorpayxContactId      String?
+  razorpayxFundAccountId  String?
+  payoutAccountType       String? // BANK, VPA
+  payoutAccountMasked     String?
+  payoutIfsc              String?
+  payoutOnboardingStatus  String    @default("NOT_STARTED") // NOT_STARTED, CONTACT_CREATED, ONBOARDED, FAILED
+  payoutOnboardedAt       DateTime?
+  payoutOnboardedBy       String? // admin userId who onboarded/replaced the payout destination (maker-checker)
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
   tests  LabTest[]
   orders LabOrder[]
+  commissionRules      CommissionRule[]
+  partnerSettlements   PartnerSettlement[]
+  partnerPayouts       PartnerPayout[]
+  partnerLedgerEntries PartnerPayoutLedgerEntry[]
   qcLogs LabQcLog[]
   sampleRejections LabSampleRejection[]
 }
@@ -776,6 +828,7 @@ model LabOrder {
   insuranceClaims InsuranceClaim[]
   sampleRejections LabSampleRejection[]
   reportVersions LabReportVersion[]
+  partnerSettlementLine PartnerSettlementLine?
   @@index([testId])  // FK index (drill D5)
 }
 
@@ -1519,11 +1572,17 @@ model RefillSchedule {
 model CommissionRule {
   @@index([scope, active])
   @@index([pharmacyId, active])
+  @@index([doctorId, active])
+  @@index([labId, active])
   @@index([category, active])
   id            String    @id @default(cuid())
-  scope         String    // DEFAULT, CATEGORY, PHARMACY (precedence PHARMACY > CATEGORY > DEFAULT)
+  scope         String    // DEFAULT, CATEGORY, PHARMACY, DOCTOR, LAB, DOCTOR_DEFAULT, LAB_DEFAULT
   pharmacyId    String?   // set when scope=PHARMACY
   pharmacy      Pharmacy? @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  doctorId      String?   // set when scope=DOCTOR
+  doctor        Doctor?   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  labId         String?   // set when scope=LAB
+  lab           Lab?      @relation(fields: [labId], references: [id], onDelete: Cascade)
   category      String?   // Medicine.category, set when scope=CATEGORY (matched case-insensitively)
   rateBps       Int       // 100 bps = 1%
   active        Boolean   @default(true)
@@ -1647,6 +1706,111 @@ model Invoice {
   platformGstin  String?
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
+}
+
+// ---------- P1: DOCTOR / LAB PARTNER SETTLEMENT ----------
+// Mirrors the pharmacy Settlement/Payout/ledger pattern for doctors and
+// labs. Only platform-collected money settles: appointments/lab orders
+// with paymentStatus=PAID (pay-at-clinic / PENDING rows never enter, so
+// the platform can never pay out money it did not collect).
+
+model PartnerSettlement {
+  @@index([partnerType, periodStart])
+  @@index([status])
+  @@unique([partnerType, doctorId, cycleKey])
+  @@unique([partnerType, labId, cycleKey])
+  id                    String    @id @default(cuid())
+  partnerType           String    // DOCTOR, LAB
+  doctorId              String?
+  doctor                Doctor?   @relation(fields: [doctorId], references: [id])
+  labId                 String?
+  lab                   Lab?      @relation(fields: [labId], references: [id])
+  cycleKey              String    // weekly cycle, e.g. W-2026-12-07 (Monday, IST)
+  periodStart           DateTime
+  periodEnd             DateTime
+  status                String    @default("DRAFT") // DRAFT, APPROVED, PAID, FAILED, CANCELLED
+  itemCount             Int       @default(0)
+  grossPaise            BigInt    @default(0) // sum of PAID consult fees / lab prices
+  refundPaise           BigInt    @default(0)
+  commissionPaise       BigInt    @default(0)
+  gstOnCommissionPaise  BigInt    @default(0)
+  tdsPaise              BigInt    @default(0)
+  netPayablePaise       BigInt    @default(0) // may be negative; never floored
+  currency              String    @default("INR")
+  generatedBy           String?
+  approvedBy            String?
+  approvedAt            DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  lines         PartnerSettlementLine[]
+  payout        PartnerPayout?
+  ledgerEntries PartnerPayoutLedgerEntry[]
+}
+
+model PartnerSettlementLine {
+  @@index([settlementId])
+  id               String            @id @default(cuid())
+  settlementId     String
+  settlement       PartnerSettlement @relation(fields: [settlementId], references: [id], onDelete: Cascade)
+  appointmentId    String?           @unique // a consult is settled exactly once
+  appointment      Appointment?      @relation(fields: [appointmentId], references: [id])
+  labOrderId       String?           @unique // a lab order is settled exactly once
+  labOrder         LabOrder?         @relation(fields: [labOrderId], references: [id])
+  grossPaise       BigInt
+  refundPaise      BigInt            @default(0)
+  commissionPaise  BigInt
+  effectiveRateBps Int               @default(0)
+  createdAt        DateTime          @default(now())
+}
+
+model PartnerPayout {
+  @@index([partnerType, createdAt])
+  @@index([status])
+  id             String            @id @default(cuid())
+  settlementId   String            @unique
+  settlement     PartnerSettlement @relation(fields: [settlementId], references: [id])
+  partnerType    String            // DOCTOR, LAB
+  doctorId       String?
+  doctor         Doctor?           @relation(fields: [doctorId], references: [id])
+  labId          String?
+  lab            Lab?              @relation(fields: [labId], references: [id])
+  amountPaise    BigInt
+  status         String            @default("PENDING") // PENDING, PROCESSING, PAID, FAILED, REVERSED
+  method         String            @default("RAZORPAYX")
+  providerRef    String?
+  idempotencyKey String            @unique // "partner-payout:<settlementId>"
+  failureReason  String?
+  initiatedBy    String?
+  paidAt         DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  ledgerEntries PartnerPayoutLedgerEntry[]
+}
+
+model PartnerPayoutLedgerEntry {
+  @@index([settlementId])
+  @@index([payoutId])
+  @@index([partnerType, createdAt])
+  @@index([account])
+  id            String             @id @default(cuid())
+  settlementId  String?
+  settlement    PartnerSettlement? @relation(fields: [settlementId], references: [id])
+  payoutId      String?
+  payout        PartnerPayout?     @relation(fields: [payoutId], references: [id])
+  partnerType   String             // DOCTOR, LAB
+  doctorId      String?
+  doctor        Doctor?            @relation(fields: [doctorId], references: [id])
+  labId         String?
+  lab           Lab?               @relation(fields: [labId], references: [id])
+  account       String             // PARTNER_REVENUE_CLEARING, PARTNER_PAYABLE, PLATFORM_COMMISSION, GST_PAYABLE, TDS_PAYABLE, REFUND_CLEARING, PAYOUT_CLEARING
+  direction     String             // DEBIT, CREDIT
+  amountPaise   BigInt             // always > 0
+  referenceType String?
+  referenceId   String?
+  memo          String?
+  createdAt     DateTime           @default(now())
 }
 
 // ---------- 90-DAY: PATIENT CARE PLAN (partition B) ----------

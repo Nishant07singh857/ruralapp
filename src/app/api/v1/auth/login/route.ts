@@ -11,6 +11,7 @@ import { withObservability } from '@/lib/with-observability'
 import { toSafeUser } from '@/lib/safe-user'
 import { z } from 'zod'
 import { parseBody, emailSchema, passwordSchema } from '@/lib/validation'
+import { log } from '@/lib/logger'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const loginHandlerBodySchema = z.object({
@@ -161,7 +162,7 @@ async function loginHandler(req: NextRequest) {
 
     return res
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'auth/login error', err: error })
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }

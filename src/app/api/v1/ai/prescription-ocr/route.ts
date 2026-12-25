@@ -8,6 +8,7 @@ import { parseBody, validateInput } from '@/lib/validation'
 import { NextResponse } from 'next/server'
 import { guardAiRequest, aiFailureBody, parseProviderJson, ocrOutputSchema, ocrConfidence, needsHumanReview, enqueueAiReview } from '@/lib/ai-guard'
 import { validateAndSanitiseUpload, IMAGE_UPLOAD_KINDS } from '@/lib/upload-validation'
+import { log } from '@/lib/logger'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const prescriptionOcrHandlerBodySchema = z.object({
@@ -222,7 +223,7 @@ async function prescriptionOcrHandler(req: NextRequest) {
       meta: { promptVersion: guard.promptVersion, quotaRemaining: guard.quotaRemaining },
     })
   } catch (e: any) {
-    console.error('[ai/prescription-ocr] VLM error:', e)
+    log.error({ msg: '[ai/prescription-ocr] VLM error:', err: e })
     return ok({
       extracted: {
         doctorName: null, doctorRegNumber: null, doctorQualifications: null,

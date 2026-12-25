@@ -9,6 +9,7 @@ import { parseBody, scalarSchema } from '@/lib/validation'
 import { NextResponse } from 'next/server'
 import { guardAiRequest, aiFailureBody, parseProviderJson, medicineMatchSchema, needsHumanReview, enqueueAiReview } from '@/lib/ai-guard'
 import { filterMedicineMatches } from '@/lib/ai-safety'
+import { log } from '@/lib/logger'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const medicineMatchHandlerBodySchema = z.object({
@@ -183,7 +184,7 @@ async function medicineMatchHandler(req: NextRequest) {
       meta: { promptVersion: guard.promptVersion, quotaRemaining: guard.quotaRemaining },
     })
   } catch (e: any) {
-    console.error('[ai/medicine-match] LLM error:', e)
+    log.error({ msg: '[ai/medicine-match] LLM error:', err: e })
     return ok({ matches: [], errorCode: 'AI_PROVIDER_ERROR', fallback: 'Search medicines by name.' })
   }
 }
