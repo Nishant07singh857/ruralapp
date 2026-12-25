@@ -90,7 +90,7 @@ export default async function NotFound() {
       <style>{NF_CSS}</style>
       <header className="nf-header" style={{ borderBottom: '1px solid rgba(11,59,54,0.12)', fontFamily: 'system-ui, sans-serif' }}>
         <div className="nf-header-inner" style={{ display: 'flex', alignItems: 'center', gap: 16, width: '100%', maxWidth: 1280, margin: '0 auto', boxSizing: 'border-box', padding: '10px 20px' }}>
-        <Link href="/" className="nf-wordmark" aria-label={hindi ? 'Swasth — होम' : 'Swasth — home'} style={{ display: 'inline-flex', minHeight: 48, alignItems: 'center', fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 26, fontWeight: 700, color: '#0b3b36', textDecoration: 'none' }}>
+        <Link href="/" className="nf-wordmark" aria-label={hindi ? 'Swasth — होम' : 'Swasth — home'} style={{ display: 'inline-flex', minHeight: 48, alignItems: 'center', fontSize: 22, fontWeight: 700, color: '#0b3b36', textDecoration: 'none' }}>
           Swasth<span className="nf-dot" style={{ color: '#7a560f' }}>.</span>
         </Link>
         <nav className="nf-nav" aria-label={hindi ? 'मुख्य' : 'Main'} style={{ display: 'flex', gap: 4, marginLeft: 'auto' }}>
@@ -140,7 +140,7 @@ export default async function NotFound() {
       >
         <HeartPulse size={24} aria-hidden />
       </span>
-      <h1 style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 36, fontWeight: 600, lineHeight: 1.15, margin: 0 }}>
+      <h1 style={{ fontSize: 32, fontWeight: 600, lineHeight: 1.15, margin: 0 }}>
         {hindi ? 'यह पेज नहीं मिला' : 'This page was not found'}
       </h1>
       <p className="nf-sub" style={{ maxWidth: 448, fontSize: 16, lineHeight: 1.6, color: '#55665a', margin: 0 }}>

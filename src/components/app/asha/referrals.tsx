@@ -113,7 +113,7 @@ function ReferralCard({ referral }: { referral: AshaReferral }) {
                 <span
                   className={cn(
                     'block text-lg leading-tight',
-                    done || isCurrent ? 'font-extrabold text-sw-ink' : 'font-semibold text-sw-muted',
+                    done || isCurrent ? 'font-bold text-sw-ink' : 'font-semibold text-sw-muted',
                   )}
                 >
                   {t(`asha.referrals.chain.${step.toLowerCase()}`)}

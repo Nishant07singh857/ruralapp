@@ -231,7 +231,7 @@ export function AdminHero({
       <div aria-hidden className="pointer-events-none absolute -bottom-40 -start-16 size-72 rounded-full bg-sw-olive/30 blur-3xl" />
       <div className="relative flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-x-8">
         <div className="min-w-0 max-w-2xl">
-          <p className="flex flex-wrap items-center gap-1.5 text-sm font-extrabold uppercase tracking-[0.12em] text-sw-lime">
+          <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold uppercase tracking-[0.12em] text-sw-lime">
             <span aria-hidden className="text-sm leading-none">✦</span>{eyebrow}
           </p>
           <h1 className="mt-1.5 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-cream sm:text-[2rem]">{title}</h1>

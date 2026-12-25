@@ -31,7 +31,10 @@ import {
 } from 'lucide-react'
 import { useAppStore, type ViewKey } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedSheetClose } from '@/components/app/common/confirm-dialog'
 import { PendingDraftsList } from '@/components/app/common/offline-banner'
+import { LanguageMenu } from '@/components/app/common/language-menu'
+import { Globe } from 'lucide-react'
 import { useLargeText } from '@/lib/offline/display-prefs'
 import {
   Sheet,
@@ -146,7 +149,7 @@ export function PatientMobileNav() {
     'relative flex min-h-16 items-center justify-center px-1 py-1 outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50'
   const tabPillClass = (active: boolean) =>
     cn(
-      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[0.8rem] tracking-tight leading-snug transition-[color,background-color,transform] motion-safe:active:scale-95',
+      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[0.85rem] tracking-tight leading-snug transition-[color,background-color,transform] motion-safe:active:scale-95',
       active ? 'bg-sw-lime font-semibold text-sw-forest' : 'text-sw-muted'
     )
 
@@ -205,12 +208,22 @@ export function PatientMobileNav() {
       </nav>
 
       <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-        <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-sheet border-sw-hairline bg-sw-cream pb-[env(safe-area-inset-bottom)]">
+        <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-sheet border-sw-hairline bg-sw-cream pb-[env(safe-area-inset-bottom)] [&>button.pressable]:hidden">
+          <LocalizedSheetClose />
           <span aria-hidden className="mx-auto mt-2.5 h-1.5 w-12 shrink-0 rounded-full bg-sw-olive/40" />
           <SheetHeader>
             <SheetTitle className="sw-display text-xl font-semibold text-sw-forest">{t('nav.allFeatures')}</SheetTitle>
             <SheetDescription className="text-base text-sw-muted">{t('app.tagline')}</SheetDescription>
           </SheetHeader>
+
+          {/* Language reachable on patient phones without digging into
+              Profile (panel audit 2026-12-25). Top of sheet so the
+              menu opens downward over the tiles, never clipped. */}
+          <div className="mx-4 flex min-h-14 items-center gap-3 rounded-full border border-sw-hairline bg-sw-card px-5 py-2 text-base text-sw-ink">
+            <Globe className="h-5 w-5 shrink-0" aria-hidden />
+            <span className="flex-1">{t('profile.language')}</span>
+            <LanguageMenu />
+          </div>
 
           {MORE_GROUPS.map((group) => (
             <section key={group.headingKey} aria-label={t(group.headingKey)} className="px-4 pb-2">

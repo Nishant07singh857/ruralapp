@@ -156,7 +156,7 @@ export function LabDashboard() {
             </p>
             {heroSample ? (
               <p className="mt-4 flex flex-wrap items-center gap-2 text-base">
-                <span className={`rounded-full px-3 py-1 text-sm font-extrabold ${overdueSample ? 'bg-destructive text-white' : 'bg-sw-lime text-sw-forest'}`}>
+                <span className={`rounded-full px-3 py-1 text-sm font-bold ${overdueSample ? 'bg-destructive text-white' : 'bg-sw-lime text-sw-forest'}`}>
                   ✦ {overdueSample ? t('fix3.overdueAppt') : t('v6.lab.nextSample')} · {relTimeLabel(heroSample.scheduledAt, t)}
                 </span>
                 <span className="font-bold">{heroSample.patient?.name || t('pro3.lab.patient')}</span>
@@ -179,12 +179,12 @@ export function LabDashboard() {
                 <ShieldCheck className="h-5 w-5" aria-hidden="true" />
                 {t('labQa.title')}
               </button>
-              <RefreshPill label={t('common.refresh')} onClick={load} />
+              <RefreshPill label={t('common.refresh')} onClick={load} busy={loading} />
             </div>
           </div>
           <div className="shrink-0 text-start sm:text-end">
-            <p className="text-[44px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{waiting}</p>
-            <p className="mt-2 text-sm font-extrabold text-sw-lime">
+            <p className="text-[44px] font-bold leading-none tracking-[-0.03em] tabular-nums">{waiting}</p>
+            <p className="mt-2 text-sm font-bold text-sw-lime">
               {t('pro3.lab.waitingOnYou')}
             </p>
             <p className="mt-3 text-base tabular-nums text-sw-cream/85">
@@ -227,7 +227,7 @@ export function LabDashboard() {
                   {['BOOKED','SAMPLE_COLLECTED','PROCESSING','REPORT_READY','DELIVERED'].map((st) => (
                     <li key={st} className="flex items-center justify-between gap-3 text-base">
                       <span className="text-sw-muted">{t(`lab.status.${st}`) || st}</span>
-                      <span className="font-extrabold tabular-nums text-sw-forest">{summary.byStatus[st] || 0}</span>
+                      <span className="font-bold tabular-nums text-sw-forest">{summary.byStatus[st] || 0}</span>
                     </li>
                   ))}
                 </ul>

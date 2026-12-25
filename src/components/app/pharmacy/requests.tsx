@@ -114,8 +114,8 @@ export function PhRequests() {
           </>
         }
         actions={
-          <Button variant="outline" size="sm" className="font-bold" onClick={load} aria-label={t('common.refresh')}>
-            <RefreshCw className="h-4 w-4" aria-hidden /><span className="hidden sm:inline">{t('common.refresh')}</span>
+          <Button variant="outline" size="sm" className="font-bold" onClick={load} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined}>
+            <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden /><span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
         }
       />
@@ -148,21 +148,16 @@ export function PhRequests() {
             return (
               <Card
                 key={r.id}
-                role="button"
-                tabIndex={0}
-                aria-label={r.medicineName}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setView('ph-request-detail', { id: r.id }) } }}
-                onClick={() => setView('ph-request-detail', { id: r.id })}
                 style={rise(idx).style}
-                className={`pressable motion-safe:animate-slide-up-fade cursor-pointer rounded-card bg-sw-card shadow-none transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-sage ${!alreadyResponded && urgencyTone(r.createdAt, true) === 'danger' ? 'border-destructive/60 shadow-[inset_0_0_0_1px_var(--destructive)]' : 'border-sw-hairline hover:border-sw-olive/50'}`}
+                className={`pressable relative motion-safe:animate-slide-up-fade rounded-card bg-sw-card shadow-none transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-sage ${!alreadyResponded && urgencyTone(r.createdAt, true) === 'danger' ? 'border-destructive/60 shadow-[inset_0_0_0_1px_var(--destructive)]' : 'border-sw-hairline hover:border-sw-olive/50'}`}
               >
                 <CardContent className="space-y-3 p-4 sm:p-5">
           <div className="flex items-start justify-between gap-2">
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2 text-lg font-bold text-sw-forest">
-                        <span className="min-w-0 break-words">{r.medicineName}</span>
+                        <button type="button" onClick={() => setView('ph-request-detail', { id: r.id })} aria-label={`${t('common.viewDetails')} ${r.medicineName} — ${t(`req.status.${r.status}`)}`} className="min-w-0 break-words cursor-pointer text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-[3px] focus-visible:after:ring-sw-olive/50">{r.medicineName}</button>
                         {r.prescriptionId && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-sw-mint px-2.5 py-0.5 text-sm font-extrabold text-sw-forest">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-sw-mint px-2.5 py-0.5 text-sm font-bold text-sw-forest">
                             <FileText className="h-4 w-4" aria-hidden /> {t('pro3.pharm.rxAttached')}
                           </span>
                         )}
@@ -202,13 +197,13 @@ export function PhRequests() {
                     </div>
                   )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sw-hairline pt-3">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-sw-hairline pt-3">
                     {alreadyResponded ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-3 py-1 text-sm font-extrabold text-sw-forest">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-3 py-1 text-sm font-bold text-sw-forest">
                         <CheckCircleSmall /> {t('phdash.responded')}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-lime px-3 py-1 text-sm font-extrabold text-sw-forest">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-lime px-3 py-1 text-sm font-bold text-sw-forest">
                         <Megaphone className="h-4 w-4" aria-hidden /> {t('pro3.pharm.pendingResponse')}
                       </span>
                     )}

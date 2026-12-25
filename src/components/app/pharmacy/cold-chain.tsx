@@ -50,6 +50,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
   const [dispatchPhoto, setDispatchPhoto] = React.useState<File | null>(null)
   const [queue, setQueue] = React.useState<QuarantineRow[]>([])
   const [loadingQueue, setLoadingQueue] = React.useState(true)
+  const [queueError, setQueueError] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
   const [rationale, setRationale] = React.useState<Record<string, string>>({})
 
@@ -58,8 +59,10 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
     try {
       const data = await api.get<{ items: QuarantineRow[] }>('/cold-chain/quarantine?status=QUARANTINED')
       setQueue(data.items || [])
+      setQueueError(false)
     } catch {
-      setQueue([]) // schema-pending / no pharmacy: panel stays honest, no fake rows
+      // Fetch fail != khaali queue: purane rows rakho, error dikhao.
+      setQueueError(true)
     } finally {
       setLoadingQueue(false)
     }
@@ -143,7 +146,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
     <div className="space-y-4">
       <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
         <CardHeader>
-          <Eyebrow className="text-sm font-extrabold">{t('pro3.pharm.coldChainEyebrow')}</Eyebrow>
+          <Eyebrow className="text-sm font-bold">{t('pro3.pharm.coldChainEyebrow')}</Eyebrow>
           <CardTitle className="mt-1 flex items-center gap-2 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
             <Thermometer className="h-6 w-6 text-sw-olive" aria-hidden /> {t('coldChain.title')}
           </CardTitle>
@@ -153,7 +156,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
             <p className="max-w-xl text-base leading-relaxed text-sw-muted">{t('coldChain.storageHint')}</p>
             <p aria-live="polite" className="inline-flex items-baseline gap-1 rounded-full bg-sw-mint px-4 py-2 text-sw-forest">
               <Thermometer className="h-5 w-5 self-center" aria-hidden />
-              <span className="text-2xl font-extrabold tabular-nums">{tempC.trim() && Number.isFinite(Number(tempC)) ? Number(tempC).toFixed(1) : '—'}</span>
+              <span className="text-2xl font-bold tabular-nums">{tempC.trim() && Number.isFinite(Number(tempC)) ? Number(tempC).toFixed(1) : '—'}</span>
               <span className="font-bold">°C</span>
             </p>
           </div>
@@ -181,7 +184,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
                 onChange={(e) => setBatchId(e.target.value)} />
             </div>
           </div>
-          <ArrowButton onClick={logStorageTemp} disabled={busy || !tempC.trim()} className="w-full justify-between font-extrabold">
+          <ArrowButton onClick={logStorageTemp} disabled={busy || !tempC.trim()} className="w-full justify-between font-bold">
             {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Thermometer className="h-5 w-5" aria-hidden />}
             {t('coldChain.logTemperature')}
           </ArrowButton>
@@ -222,20 +225,27 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
 
       <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
         <CardHeader>
-          <Eyebrow className="text-sm font-extrabold">{t('pro3.pharm.quarantineEyebrow')}</Eyebrow>
+          <Eyebrow className="text-sm font-bold">{t('pro3.pharm.quarantineEyebrow')}</Eyebrow>
           <CardTitle className="mt-1 flex items-center justify-between text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
             <span className="flex items-center gap-2">
               <AlertTriangle className="h-6 w-6 text-sw-olive" aria-hidden /> {t('coldChain.quarantineQueue')}
               {queue.length > 0 && <Sticker tone="lime">{queue.length}</Sticker>}
             </span>
-            <Button variant="ghost" size="sm" onClick={loadQueue} aria-label={t('common.refresh')}>
-              <RefreshCw className="h-4 w-4" />
+            <Button variant="ghost" size="sm" onClick={loadQueue} disabled={loadingQueue} aria-busy={loadingQueue || undefined} aria-label={t('common.refresh')} className="min-h-12 min-w-12">
+              <RefreshCw className={loadingQueue ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden />
             </Button>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {loadingQueue ? (
             <SkeletonRows label={t('common.loading')} rows={2} />
+          ) : queueError && queue.length === 0 ? (
+            <div role="alert" className="space-y-3 text-center">
+              <p className="text-base font-semibold text-destructive">{t('common.error')}</p>
+              <button type="button" onClick={() => void loadQueue()} className="min-h-12 rounded-full border border-input bg-sw-card px-5 text-base font-bold text-sw-forest outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+                {t('common.retry')}
+              </button>
+            </div>
           ) : queue.length === 0 ? (
             <EmptyArt kind="coldchain" title={t('coldChain.quarantineEmpty')} sub={t('pharmv2.quarantineEmptyHint')} />
           ) : (
@@ -256,7 +266,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
                   
                 />
                 <div className="flex gap-2">
-                  <Button onClick={() => decide(row, 'RELEASE')} disabled={busy} arrowChip className="flex-1 justify-between font-extrabold">
+                  <Button onClick={() => decide(row, 'RELEASE')} disabled={busy} arrowChip className="flex-1 justify-between font-bold">
                     {t('coldChain.release')}
                   </Button>
                   <Button onClick={() => decide(row, 'DISCARD')} disabled={busy} variant="outline" className="flex-1 font-bold text-destructive hover:bg-destructive/10">

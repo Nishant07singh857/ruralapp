@@ -9,8 +9,8 @@
 // RichRows, editorial stories + final CTA. No bottom widget, ever.
 import Link from 'next/link'
 import {
-  ArrowUpRight, CalendarCheck, FlaskConical, HeartPulse, Mic,
-  Pill, Search, ShieldCheck, Stethoscope, Store, Truck,
+  ArrowUpRight, FlaskConical, HeartPulse, Mic,
+  PhoneCall, Pill, Search, ShieldCheck, Stethoscope, Store, Truck,
 } from 'lucide-react'
 import type { TFunc } from './server-t'
 import { VoiceToggleHome } from '@/components/app/patient/voice-toggle-home'
@@ -69,8 +69,8 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
         <div className="grid items-center gap-9 lg:grid-cols-12 lg:gap-14">
           <div className="min-w-0 lg:col-span-7">
             <Eyebrow>{t('pub2.hero.eyebrow')}</Eyebrow>
-            <h1 className="sw-home-title mt-5 max-w-[12ch] text-[2.5rem] font-semibold leading-[1.04] tracking-[-0.015em] text-sw-ink sm:mt-6 sm:max-w-[13ch] sm:text-6xl sm:leading-[1.05] lg:text-[4.5rem]">
-              {t('pub2.hero.title')} <span className="text-sw-olive italic">{t('pub2.hero.accent')}</span>
+            <h1 className="sw-home-title mt-5 max-w-[12ch] text-[2.5rem] font-semibold leading-[1.04] tracking-[-0.015em] text-sw-ink sm:mt-6 sm:max-w-[13ch] sm:text-6xl sm:leading-[1.05] lg:text-7xl">
+              {t('pub2.hero.title')} <span className="text-sw-olive">{t('pub2.hero.accent')}</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-[1.6] text-sw-muted sm:mt-7 sm:text-xl sm:leading-[1.6]">
               <span className="sm:hidden">{t('pub2.hero.mobileSub')}</span>
@@ -80,7 +80,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               action="/medicines/all"
               method="get"
               role="search"
-              className="group mt-6 flex min-h-16 max-w-lg items-center gap-3 rounded-[14px] border border-input bg-sw-card py-2 pe-2 ps-5 shadow-[0_24px_48px_-28px_rgba(11,59,54,0.55),0_2px_8px_rgba(11,59,54,0.06)] transition duration-200 ease-out focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40 sm:mt-8 sm:min-h-14 sm:py-1.5 sm:pe-1.5 sm:ps-6"
+              className="group mt-6 flex min-h-16 max-w-lg items-center gap-3 rounded-[0.75rem] border border-input bg-sw-card py-2 pe-2 ps-5 shadow-[0_24px_48px_-28px_rgba(11,59,54,0.55),0_2px_8px_rgba(11,59,54,0.06)] transition duration-200 ease-out focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40 sm:mt-8 sm:min-h-14 sm:py-1.5 sm:pe-1.5 sm:ps-6"
             >
               <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
               <label className="sr-only" htmlFor="home-medicine-search">{t('pub.hero.search')}</label>
@@ -147,7 +147,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
             <div className="relative">
               <FrostedCard padding="md" className="rounded-card shadow-[0_24px_48px_-28px_rgba(7,42,38,0.7)]">
                 <p className="flex items-center justify-between gap-3">
-                  <span className="text-base font-extrabold tracking-[-0.01em] text-sw-forest">{t('pub2.hero.categories')}</span>
+                  <span className="text-base font-bold tracking-[-0.01em] text-sw-forest">{t('pub2.hero.categories')}</span>
                   <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
                     <Pill className="h-5 w-5" />
                   </span>
@@ -176,13 +176,20 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
           </div>
         </div>
 
-        {/* Intro statement — editorial band, existing pub2.intro copy */}
-        <div className="mt-14 border-y border-sw-hairline py-11 sm:mt-20 sm:py-16">
-          <Eyebrow>{t('pub2.intro.eyebrow')}</Eyebrow>
-          <p className="sw-home-title mt-5 max-w-4xl text-[1.875rem] font-semibold leading-[1.16] tracking-[-0.015em] text-sw-ink sm:text-[2.75rem] sm:leading-[1.12]">
-            {t('pub2.intro.statement')} {t('pub2.intro.accent')}
+        {/* Emergency prominence (report §4: 112 was weak/below fold):
+            one tap-to-call strip right under the hero, before any
+            marketing section. */}
+        <div className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-card border border-sw-olive/40 bg-sw-mint/70 px-5 py-4 dark:bg-white/5 sm:mt-14 sm:px-6">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
+            <PhoneCall className="h-6 w-6" aria-hidden />
+          </span>
+          <p className="min-w-0 flex-1 text-base leading-relaxed text-sw-ink">
+            <strong className="font-bold">{t('pub.help.em.t')}</strong>{' '}
+            {t('pub.help.em.d', { number: '112' })}
           </p>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-sw-muted sm:text-lg">{t('pub2.intro.sub')}</p>
+          <a href="tel:112" className="pressable inline-flex min-h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-sw-forest px-5 font-bold text-white outline-none transition hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">
+            <PhoneCall className="h-5 w-5" aria-hidden /> 112
+          </a>
         </div>
 
         {/* How it works — Timeline + partner card */}
@@ -242,13 +249,13 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
       </section>
 
       {/* WHY — varied editorial cards, not uniform columns */}
-      <section className={`${wrap} py-16 sm:py-28`}>
+      <section className={`${wrap} py-12 sm:py-20`}>
         <SectionHeader eyebrow={t('pub2.why.eyebrow')} title={`${t('pub2.why.title')} ${t('pub2.why.accent')}`} size="lg" />
         <div className="mt-9 grid gap-4 md:mt-12 md:grid-cols-3">
-          {why.map((c, i) => (
+          {why.map((c) => (
             <article
               key={c.title}
-              className={`relative overflow-hidden rounded-sheet p-6 transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,59,54,0.55)] sm:p-7 ${c.tone}`}
+              className={`relative overflow-hidden rounded-sheet p-6 sm:p-7 ${c.tone}`}
             >
               <span className={`relative flex h-12 w-12 items-center justify-center rounded-full ${c.chip}`}>
                 <c.icon className="h-7 w-7" aria-hidden />
@@ -264,7 +271,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
       {/* SERVICES — rich varied cards, first one wide. Phones merged
           these into the hero task grid + care-plan row above, so the
           same four destinations are not repeated (re-audit 5). */}
-      <section className={`${wrap} hidden pb-14 sm:block sm:pb-24`}>
+      <section className={`${wrap} hidden pb-12 sm:block sm:pb-16`}>
         <SectionHeader eyebrow={t('pub2.svc.eyebrow')} title={`${t('pub2.svc.title')} ${t('pub2.svc.accent')}`} size="lg" />
         <div className="mt-8 grid gap-4 sm:mt-10 lg:grid-cols-3">
           {services.map((s) => (
@@ -290,25 +297,8 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
         </div>
       </section>
 
-      {/* STORIES — honest placeholder, editorial treatment */}
-      <section className="relative overflow-hidden bg-sw-forest text-white">
-        <div className={`${wrap} relative py-14 sm:py-24`}>
-          <SectionHeader tone="dark" size="lg" eyebrow={t('pub2.testi.eyebrow')} title={`${t('pub2.testi.title')} ${t('pub2.testi.accent')}`} />
-          <div className="mt-9 grid gap-8 md:mt-12 md:grid-cols-2 md:gap-0">
-            {[t('pub2.testi.placeholder'), t('pub2.testi.placeholder2')].map((x, i) => (
-              <p
-                key={x}
-                className={`max-w-xl text-xl font-medium leading-relaxed text-sw-cream/90 ${i === 1 ? 'border-t border-white/15 pt-10 md:border-s md:border-t-0 md:ps-12 md:pt-0' : 'md:pe-12'}`}
-              >
-                {x}
-              </p>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* PARTNERS — RichRow ledger card */}
-      <section className={`${wrap} py-14 sm:py-24`}>
+      <section className={`${wrap} py-12 sm:py-16`}>
         <SectionHeader eyebrow={t('pub.foot.partners')} title={t('reg.home.t')} copy={t('reg.home.d')} size="lg" />
         <div className="mt-8 overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card sm:mt-10">
           {partners.map((c, i) => (
@@ -325,7 +315,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
       </section>
 
       {/* FAQ — mirrors the JSON-LD in page.tsx */}
-      <section className={`${wrap} pb-14 sm:pb-24`}>
+      <section className={`${wrap} pb-12 sm:pb-16`}>
         <div className="grid gap-6 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-4">
             <SectionHeader title={t('pub.faq.title')} size="lg" />
@@ -356,7 +346,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
             <Link
               href="/medicines"
               prefetch={false}
-              className="pressable inline-flex min-h-14 items-center gap-2.5 rounded-[14px] border border-white/35 px-6 text-base font-bold text-white outline-none transition duration-200 ease-out hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-lime/60"
+              className="pressable inline-flex min-h-14 items-center gap-2.5 rounded-[0.75rem] border border-white/35 px-6 text-base font-bold text-white outline-none transition duration-200 ease-out hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-lime/60"
             >
               <Search className="h-5 w-5" aria-hidden /> {t('pub.hero.search')}
             </Link>

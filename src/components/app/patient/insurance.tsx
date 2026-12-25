@@ -10,6 +10,7 @@
 // (integrator merges into src/lib/i18n/{en,hi}.ts).
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { api } from '@/lib/api-client'
 import { formatINR } from '@/lib/money'
 import { Button } from '@/components/ui/button'
@@ -86,6 +87,7 @@ const selectClass =
 
 export function InsurancePanel() {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const [policies, setPolicies] = React.useState<Policy[]>([])
   const [preAuths, setPreAuths] = React.useState<PreAuth[]>([])
   const [claims, setClaims] = React.useState<Claim[]>([])
@@ -172,7 +174,7 @@ export function InsurancePanel() {
   }
 
   const cancelPolicy = async (id: string) => {
-    if (!window.confirm(t('insurance.cancelPolicyConfirm'))) return
+    if (!await confirm(t('insurance.cancelPolicyConfirm'), { destructive: true })) return
     setBusy(`cancel-${id}`)
     try {
       await api.del(`/insurance/policies/${id}`)
@@ -385,6 +387,7 @@ export function InsurancePanel() {
 
   return (
     <section className="space-y-8 p-card p-5 sm:p-6">
+      {confirmDialog}
       <header>
         <Eyebrow>{t('pat2.insurance.eyebrow')}</Eyebrow>
         <h2 className="mt-2 text-xl font-semibold tracking-tight text-sw-forest sm:text-2xl">

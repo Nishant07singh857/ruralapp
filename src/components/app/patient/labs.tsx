@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { api } from '@/lib/api-client'
 import { Button } from '@/components/ui/button'
 import {
@@ -204,11 +205,7 @@ export function LabsView() {
           {labs.filter((l) => !labSearch.trim() || `${l.name} ${l.city || ''} ${l.address}`.toLowerCase().includes(labSearch.trim().toLowerCase())).map((l) => (
             <article
               key={l.id}
-              role="button"
-              tabIndex={0}
-              onClick={() => openLab(l)}
-              onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); if (e.key === 'Enter' || e.key === ' ') openLab(l) }}
-              className="p-card p-rise flex cursor-pointer flex-col gap-4 p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none sm:p-6 motion-safe:active:scale-[0.99]"
+              className="p-card p-rise relative flex flex-col gap-4 p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 sm:p-6 motion-safe:active:scale-[0.99]"
             >
               <div className="flex items-start gap-4">
                 <span
@@ -218,7 +215,7 @@ export function LabsView() {
                   <FlaskConical className="size-7" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-lg leading-snug font-semibold text-sw-forest">{l.name}</h2>
+                  <h2 className="text-lg leading-snug font-semibold text-sw-forest"><button type="button" onClick={() => openLab(l)} className="cursor-pointer text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-[3px] focus-visible:after:ring-sw-olive/50">{l.name}</button></h2>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <Sticker tone="sage">
                       <ShieldCheck aria-hidden />
@@ -310,11 +307,7 @@ export function LabsView() {
             {orders.slice(0, 3).map((o) => (
               <article
                 key={o.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => setView('lab-orders', { id: o.id })}
-                onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); if (e.key === 'Enter' || e.key === ' ') setView('lab-orders', { id: o.id }) }}
-                className="flex cursor-pointer items-center justify-between gap-3 p-card p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none motion-safe:active:scale-[0.99]"
+                className="relative flex items-center justify-between gap-3 p-card p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 motion-safe:active:scale-[0.99]"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span
@@ -325,7 +318,9 @@ export function LabsView() {
                   </span>
                   <div className="min-w-0">
                     <h3 className="break-words text-base font-semibold text-sw-forest">
-                      {o.test.name}
+                      <button type="button" onClick={() => setView('lab-orders', { id: o.id })} className="cursor-pointer text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-[3px] focus-visible:after:ring-sw-olive/50">
+                        {o.test.name}
+                      </button>
                     </h3>
                     <p className="truncate text-sm text-sw-muted">
                       {o.orderCode} · {o.lab.name} ·{' '}
@@ -353,7 +348,8 @@ export function LabsView() {
 
       {/* Lab tests dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-card sm:max-w-2xl">
+        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-card sm:max-w-2xl">
+          <LocalizedDialogClose />
           <DialogHeader className="text-start">
             <Eyebrow>{t('lab.tests')}</Eyebrow>
             <DialogTitle className="text-2xl font-medium tracking-tight text-sw-forest pe-12">

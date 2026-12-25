@@ -69,7 +69,7 @@ export function DirectoryShell({
 /** Disabled twin of the directory search box for the placeholder. */
 export function DirectorySearchShell({ placeholder }: { placeholder: string }) {
   return (
-    <div aria-hidden className="mt-6 flex min-h-14 max-w-xl items-center gap-2 rounded-[14px] border border-input bg-sw-card py-1 pe-1.5 ps-5">
+    <div aria-hidden className="mt-6 flex min-h-14 max-w-xl items-center gap-2 rounded-[0.75rem] border border-input bg-sw-card py-1 pe-1.5 ps-5">
       <Search className="h-5 w-5 shrink-0 text-sw-muted" />
       <span className="flex h-11 min-w-0 flex-1 items-center text-base text-sw-muted">{placeholder}</span>
     </div>

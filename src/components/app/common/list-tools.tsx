@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { Search } from 'lucide-react'
+import { Search, X } from 'lucide-react'
 import { useAppStore, type ViewKey } from '@/store/app-store'
 import { navShortcutTarget, type ListSort } from '@/lib/list-tools'
 import { useT } from '@/components/app/common/use-t'
@@ -39,11 +39,22 @@ export function ListToolbar(p: ListToolbarProps) {
         <span className="sr-only">{t('common.search')} (/)</span>
         <input
           data-list-search
+          type="search"
           value={p.query}
           onChange={(e) => p.onQuery(e.target.value)}
           placeholder={p.placeholder ?? `${t('common.search')}…  ( / )`}
-          className="min-h-12 w-full bg-transparent text-base outline-none placeholder:text-muted-foreground"
+          className="min-h-12 w-full bg-transparent text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
         />
+        {p.query ? (
+          <button
+            type="button"
+            aria-label={t('v6.doc.common.clearSearch')}
+            onClick={() => p.onQuery('')}
+            className="flex size-12 shrink-0 items-center justify-center rounded-full text-sw-muted outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+          >
+            <X className="h-5 w-5" aria-hidden />
+          </button>
+        ) : null}
       </label>
       {p.statuses && p.onStatus && (
         <label className="flex items-center gap-1 text-sm font-semibold">
@@ -122,6 +133,31 @@ export function KeyboardShortcuts() {
   const setView = useAppStore((s) => s.setView)
   const [helpOpen, setHelpOpen] = React.useState(false)
   const pendingG = React.useRef(0)
+  const dialogRef = React.useRef<HTMLDivElement>(null)
+  const returnFocusRef = React.useRef<HTMLElement | null>(null)
+
+  React.useEffect(() => {
+    if (!helpOpen) return
+    returnFocusRef.current = document.activeElement as HTMLElement | null
+    const node = dialogRef.current
+    node?.querySelector<HTMLElement>('button')?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || !node) return
+      const focusable = Array.from(
+        node.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabIndex]:not([tabIndex="-1"])'),
+      ).filter((el) => !el.hasAttribute('disabled'))
+      if (focusable.length === 0) { e.preventDefault(); return }
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+    }
+    document.addEventListener('keydown', onKey, true)
+    return () => {
+      document.removeEventListener('keydown', onKey, true)
+      returnFocusRef.current?.focus?.()
+    }
+  }, [helpOpen])
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -156,7 +192,7 @@ export function KeyboardShortcuts() {
       aria-label={t('a11y.shortcuts.title')}
       onClick={() => setHelpOpen(false)}
     >
-      <div className="parcha max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto px-5 py-4" onClick={(e) => e.stopPropagation()}>
+      <div ref={dialogRef} className="parcha max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto px-5 py-4" onClick={(e) => e.stopPropagation()}>
         <h2 className="aangan-rule mb-3 text-lg font-semibold">{t('a11y.shortcuts.title')}</h2>
         <ul className="space-y-2 text-base leading-relaxed">
           <li><kbd className="font-bold">/</kbd> — {t('a11y.shortcuts.search')}</li>

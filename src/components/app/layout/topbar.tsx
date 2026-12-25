@@ -6,7 +6,7 @@ import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { performLogout } from '@/lib/client-session'
 import {
-  Bell, Search, MessageCircle, LogOut, User, Moon, Sun, Type, Check,
+  Bell, Search, MessageCircle, LogOut, User, Moon, Sun, Type,
   ChevronDown, ShieldAlert, WifiOff, LifeBuoy,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -33,6 +34,7 @@ import { Wordmark } from '@/components/design/wordmark'
 import { LanguageMenu } from '@/components/app/common/language-menu'
 import { VoiceNavButton } from '@/components/app/common/voice-nav'
 import { friendlyError } from '@/lib/friendly-error'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { useLargeText } from '@/lib/offline/display-prefs'
 
 interface NotificationItem {
@@ -64,6 +66,9 @@ export function Topbar() {
   const [enabling, setEnabling] = React.useState(false)
   const [notifGranted, setNotifGranted] = React.useState(false)
   const [notifStale, setNotifStale] = React.useState(false)
+  const [notifOpen, setNotifOpen] = React.useState(false)
+  const [notifLoaded, setNotifLoaded] = React.useState(false)
+  const [loggingOut, setLoggingOut] = React.useState(false)
 
   // Language: explicit choice (selector pill / Profile) always wins;
   // with no choice stored the default is English (owner rule
@@ -77,6 +82,7 @@ export function Topbar() {
       setNotifications(res.items)
       setUnread(res.unread)
       setNotifStale(false)
+      setNotifLoaded(true)
     } catch {
       // Poll fail: purani list rehti hai, par badge par stale sanket.
       setNotifStale(true)
@@ -147,6 +153,8 @@ export function Topbar() {
     }
   }
   const markRead = async (n: NotificationItem) => {
+    // Popover band karo navigate se pehle — khula reh jata tha (audit).
+    setNotifOpen(false)
     try {
       await api.post(`/notifications/${n.id}/read`, {})
       refresh()
@@ -157,24 +165,34 @@ export function Topbar() {
     const type = `${n.type} ${data.type ?? ''}`.toUpperCase()
     const role = session.role
     if (type.includes('SUPPORT') || type.includes('TICKET')) {
-      setView(role === ROLES.ADMIN || role === ROLES.SUPER_ADMIN ? 'admin-support' : 'support')
+      setView(role === ROLES.ADMIN || role === ROLES.SUPER_ADMIN || role === 'SUPPORT_AGENT' ? 'admin-support' : 'support')
     } else if (type.includes('ORDER') || type.includes('DELIVERY') || data.orderId || data.id) {
       if (role === ROLES.DELIVERY_PARTNER && (data.orderId || data.id)) setView('del-order-detail', { id: data.orderId || data.id })
       else if (role === ROLES.PHARMACY_ADMIN || role === ROLES.PHARMACIST) setView('ph-orders')
-      else if (role === ROLES.ADMIN || role === ROLES.SUPER_ADMIN) setView('admin-orders')
+      else if (role === ROLES.ADMIN || role === ROLES.SUPER_ADMIN || role === 'SUPPORT_AGENT') setView('admin-orders')
       else if (role === ROLES.LAB_ADMIN || role === 'LAB_OPERATOR') setView('lab-orders')
       else setView('orders')
     } else if (type.includes('PRESCRIPTION')) setView('prescriptions')
     else if (type.includes('APPOINTMENT')) setView(role === ROLES.DOCTOR ? 'doc-appointments' : 'appointments')
     else if (type.includes('REFERRAL')) setView(role === 'ASHA_WORKER' ? 'asha-referrals' : 'referrals')
+    else {
+      // Unknown type: chup-chaap mark-read nahi — user ko batao kya tha.
+      toast(n.title, { description: n.message })
+    }
   }
 
   const logout = async () => {
+    if (loggingOut) return
+    setLoggingOut(true)
     // HIGH 25: unregister FCM, end server session (cookies + refresh
     // family), clear query cache/cart/per-user storage/SW caches.
     // Local state is cleared regardless, even if the network fails.
-    await performLogout()
-    toast.success(t('topbar.loggedOut'))
+    try {
+      await performLogout()
+      toast.success(t('topbar.loggedOut'))
+    } finally {
+      setLoggingOut(false)
+    }
   }
 
   const enableNotifications = async () => {
@@ -312,7 +330,7 @@ export function Topbar() {
         </button>
 
         {/* Enable-notifications bell (shows a dot if permission not granted) */}
-        <Popover>
+        <Popover open={notifOpen} onOpenChange={setNotifOpen}>
           <PopoverTrigger asChild>
             <Button
               variant="ghost"
@@ -344,12 +362,19 @@ export function Topbar() {
               )}
             </div>
             {!notifGranted ? (
-              <button type="button" onClick={() => setNotifPromptOpen(true)} className="flex min-h-12 w-full items-center gap-2 border-b border-sw-hairline bg-sw-mint px-4 text-start text-base font-bold text-sw-forest">
+              <button type="button" onClick={() => { setNotifOpen(false); setNotifPromptOpen(true) }} className="flex min-h-12 w-full items-center gap-2 border-b border-sw-hairline bg-sw-mint px-4 text-start text-base font-bold text-sw-forest">
                 <Bell className="h-5 w-5" aria-hidden /> {t('fcm.enable')}
               </button>
             ) : null}
             <ScrollArea className="h-80 max-h-[calc(100dvh-10rem)]">
-              {notifications.length === 0 ? (
+              {notifications.length === 0 && notifStale && !notifLoaded ? (
+                <div className="space-y-3 p-4 text-center">
+                  <p className="text-base text-sw-muted" role="alert">{t('common.error')}</p>
+                  <button type="button" onClick={() => void refresh()} className="min-h-12 rounded-full border border-input bg-sw-card px-5 text-base font-bold text-sw-forest outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+                    {t('common.retry')}
+                  </button>
+                </div>
+              ) : notifications.length === 0 ? (
                 <div className="p-4 text-center text-base text-sw-muted">{t('notif.empty')}</div>
               ) : (
                 notifications.map((n) => (
@@ -381,7 +406,7 @@ export function Topbar() {
         {/* User menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="sw-press order-6 h-[48px] w-[48px] shrink-0 justify-center gap-2 rounded-full border border-input bg-sw-card px-0 py-0 hover:bg-sw-sage min-[600px]:order-none min-[600px]:h-12 min-[600px]:w-auto min-[600px]:py-1.5 min-[600px]:ps-1.5 min-[600px]:pe-2.5">
+            <Button variant="ghost" size="sm" aria-label={`${session.name} — ${t('common.profile')}`} className="sw-press order-6 h-[48px] w-[48px] shrink-0 justify-center gap-2 rounded-full border border-input bg-sw-card px-0 py-0 hover:bg-sw-sage min-[600px]:order-none min-[600px]:h-12 min-[600px]:w-auto min-[600px]:py-1.5 min-[600px]:ps-1.5 min-[600px]:pe-2.5">
               <Avatar className="h-9 w-9 ring-2 ring-sw-mint">
                 <AvatarFallback className="bg-sw-forest text-sm font-bold text-sw-lime">{initials}</AvatarFallback>
               </Avatar>
@@ -412,14 +437,14 @@ export function Topbar() {
             </DropdownMenuItem>
             {/* Large text reachable in every panel shell (audit A-01),
                 not only patient mobile More. */}
-            <DropdownMenuItem
-              onClick={largeText.toggle}
-              aria-pressed={largeText.enabled}
+            <DropdownMenuCheckboxItem
+              checked={largeText.enabled}
+              onCheckedChange={() => largeText.toggle()}
+              onSelect={(e) => e.preventDefault()}
               className="min-h-12"
             >
-              <Type className="h-4 w-4 mr-2" /> {t('a11y.largeText')}
-              {largeText.enabled ? <Check className="ms-auto h-4 w-4 text-sw-olive" aria-hidden /> : null}
-            </DropdownMenuItem>
+              <Type className="h-4 w-4 mr-2" aria-hidden /> {t('a11y.largeText')}
+            </DropdownMenuCheckboxItem>
             <DropdownMenuItem className="min-h-12" onClick={() => setChatOpen(true)}>
               <MessageCircle className="h-4 w-4 mr-2" aria-hidden /> {t('chat.title')}
             </DropdownMenuItem>
@@ -433,7 +458,7 @@ export function Topbar() {
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={logout} className="min-h-12 text-destructive focus:text-destructive">
+            <DropdownMenuItem onClick={logout} disabled={loggingOut} aria-busy={loggingOut || undefined} className="min-h-12 text-destructive focus:text-destructive">
               <LogOut className="h-4 w-4 mr-2" aria-hidden /> {t('common.logout')}
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -442,7 +467,8 @@ export function Topbar() {
 
       {/* Enable notifications dialog */}
       <Dialog open={notifPromptOpen} onOpenChange={setNotifPromptOpen}>
-        <DialogContent className="rounded-sheet border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-md">
+        <DialogContent showCloseButton={false} className="rounded-sheet border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-md">
+          <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Bell className="h-5 w-5 text-sw-olive" />

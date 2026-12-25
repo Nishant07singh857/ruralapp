@@ -58,7 +58,7 @@ function PasswordField(props: {
   const [show, setShow] = React.useState(false)
   return (
     <div className="space-y-2">
-      <Label htmlFor={props.id} className="text-base font-extrabold text-sw-forest">{props.label}</Label>
+      <Label htmlFor={props.id} className="text-base font-bold text-sw-forest">{props.label}</Label>
       <div className="relative">
         <Input
           id={props.id}

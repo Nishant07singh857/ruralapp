@@ -267,6 +267,10 @@ services:
         sync: false
       - key: NEXT_PUBLIC_LEGAL_SUPPORT_EMAIL
         sync: false
+      - key: NEXT_PUBLIC_LEGAL_SUPPORT_PHONE
+        sync: false
+      - key: NEXT_PUBLIC_LEGAL_SUPPORT_HOURS
+        sync: false
       - key: NEXT_PUBLIC_LEGAL_SECURITY_EMAIL
         sync: false
       - key: NEXT_PUBLIC_LEGAL_DOMAIN

@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { Beaker, Clock, Loader2, Plus, Search, UtensilsCrossed } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { Currency } from '@/components/app/common/states'
 import { ErrorState, LoadingState } from '@/components/design/states'
 import { Eyebrow } from '@/components/design/eyebrow'
@@ -20,6 +21,11 @@ import {
 import { RichRow } from '@/components/design/rich-row'
 import { EmptyArt } from '@/components/design/empty-art'
 import { friendlyError } from '@/lib/friendly-error'
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { parsePositiveRupees } from '@/components/app/common/validate'
 
 interface LabTest {
@@ -36,20 +42,25 @@ interface LabTest {
 
 export function LabTests() {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const [labId, setLabId] = React.useState<string | null>(null)
   const [tests, setTests] = React.useState<LabTest[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [saving, setSaving] = React.useState(false)
+  const [refreshing, setRefreshing] = React.useState(false)
+  const [busyId, setBusyId] = React.useState<string | null>(null)
+  const [priceEdit, setPriceEdit] = React.useState<{ test: LabTest; value: string; error: string | null } | null>(null)
   const [query, setQuery] = React.useState('')
   const [category, setCategory] = React.useState('all')
   const [form, setForm] = React.useState({
-    name: '', category: 'general', priceRupees: '', sampleType: '', reportTime: '',
+    name: '', category: '', priceRupees: '', sampleType: '', reportTime: '',
     description: '', fastingRequired: false,
   })
 
   const load = React.useCallback(async (initial = false) => {
     if (initial) setLoading(true)
+    else setRefreshing(true)
     setError(null)
     try {
       // Lab id comes from the server-scoped orders payload (own lab only).
@@ -63,6 +74,7 @@ export function LabTests() {
       setError(friendlyError(e, t('pro3.lab.loadTestsError')))
     } finally {
       setLoading(false)
+      setRefreshing(false)
     }
   }, [])
 
@@ -76,7 +88,10 @@ export function LabTests() {
     if (!form.name.trim()) { setFormError(t('pro3.lab.testNameRequired')); document.getElementById('test-name')?.focus(); return }
     if (rupees == null) { setFormError(t('pro3.lab.validPrice')); document.getElementById('test-price')?.focus(); return }
     if (tests.some((x) => x.active && x.name.trim().toLowerCase() === form.name.trim().toLowerCase())) {
-      setFormError(t('pro3.lab.testNameRequired')); toast.error(t('common.error')); return
+      // Duplicate active test: pehle galat "name required" dikhta tha.
+      setFormError(`${form.name.trim()}: ${t('error.friendly.conflict')}`)
+      document.getElementById('test-name')?.focus()
+      return
     }
     setFormError(null)
     setSaving(true)
@@ -91,7 +106,7 @@ export function LabTests() {
         fastingRequired: form.fastingRequired,
       })
       toast.success(t('pro3.lab.testAdded'))
-      setForm({ name: '', category: 'general', priceRupees: '', sampleType: '', reportTime: '', description: '', fastingRequired: false })
+      setForm({ name: '', category: '', priceRupees: '', sampleType: '', reportTime: '', description: '', fastingRequired: false })
       await load()
     } catch (e: any) {
       toast.error(friendlyError(e, t('pro3.lab.addTestError')))
@@ -101,24 +116,33 @@ export function LabTests() {
   }
 
   const toggleTest = async (test: LabTest) => {
-    if (!labId) return
-    if (test.active && !window.confirm(`${test.name} — ${t('pro3.lab.inactive')}?`)) return
+    if (!labId || busyId) return
+    if (test.active && !(await confirm(`${test.name} — ${t('pro3.lab.inactive')}?`))) return
+    setBusyId(test.id)
     try {
       await api.patch(`/labs/${labId}/tests`, { testId: test.id, active: !test.active })
       await load()
     } catch (e: any) { toast.error(friendlyError(e, t('common.error'))) }
+    finally { setBusyId(null) }
   }
-  const editPrice = async (test: LabTest) => {
-    if (!labId) return
-    const input = window.prompt(t('lab.priceRupees'), String(test.price / 100))
-    if (input == null) return
-    const rupees = parsePositiveRupees(input, 100_000)
-    if (rupees == null) { toast.error(t('pro3.lab.validPrice')); return }
+  const savePrice = async () => {
+    if (!labId || !priceEdit || busyId) return
+    const rupees = parsePositiveRupees(priceEdit.value, 100_000)
+    if (rupees == null) {
+      setPriceEdit({ ...priceEdit, error: t('pro3.lab.validPrice') })
+      document.getElementById('edit-price')?.focus()
+      return
+    }
+    setBusyId(priceEdit.test.id)
     try {
-      await api.patch(`/labs/${labId}/tests`, { testId: test.id, pricePaise: Math.round(rupees * 100) })
+      await api.patch(`/labs/${labId}/tests`, { testId: priceEdit.test.id, pricePaise: Math.round(rupees * 100) })
+      setPriceEdit(null)
       await load()
     } catch (e: any) { toast.error(friendlyError(e, t('common.error'))) }
+    finally { setBusyId(null) }
   }
+  // 'general' category data value hai; dikhana hamesha app bhasha me.
+  const categoryLabel = (c: string) => (c === 'general' ? t('coupon.category.GENERAL') : c)
   const categories = Array.from(new Set(tests.map((x) => x.category).filter(Boolean))).sort()
   const visibleTests = tests.filter((x) =>
     (category === 'all' || x.category === category) &&
@@ -127,7 +151,8 @@ export function LabTests() {
   const activeCount = tests.filter((x) => x.active).length
 
   if (loading) return <LoadingState label={t('common.loading')} showLabel />
-  if (error) {
+  const formDirty = Boolean(form.name.trim() || form.priceRupees || form.category || form.sampleType || form.reportTime || form.description)
+  if (error && tests.length === 0 && !formDirty) {
     return (
       <ErrorState
         title={t('common.error')}
@@ -139,6 +164,7 @@ export function LabTests() {
 
   return (
     <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
+      {confirmDialog}
       {/* Catalogue hero */}
       <section className={heroClass}>
         <div className="flex flex-wrap items-start justify-between gap-5">
@@ -151,7 +177,7 @@ export function LabTests() {
               {t('lab.testsSubtitle')}
             </p>
             <div className="mt-4">
-              <RefreshPill label={t('common.refresh')} onClick={() => void load()} />
+              <RefreshPill label={t('common.refresh')} onClick={() => void load()} busy={refreshing} />
             </div>
           </div>
           <div className="w-full shrink-0 min-[600px]:w-auto min-[600px]:border-s min-[600px]:border-sw-olive/30 min-[600px]:ps-6">
@@ -165,8 +191,18 @@ export function LabTests() {
         </div>
       </section>
 
+      {error ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3">
+          <p className="text-base font-semibold text-destructive">{error}</p>
+          <button type="button" onClick={() => void load()} disabled={refreshing} aria-busy={refreshing || undefined} className="min-h-12 rounded-full border border-input bg-sw-card px-5 text-base font-bold text-sw-forest outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 disabled:opacity-60">
+            {t('common.retry')}
+          </button>
+        </div>
+      ) : null}
+
       {/* Add a test — the screen's one primary action */}
       <section className={cardClass} aria-labelledby="lab-add-test-title">
+        <form onSubmit={(e) => { e.preventDefault(); void addTest() }} noValidate>
         <Eyebrow>{t('pro3.lab.eyebrowCatalogue')}</Eyebrow>
         <h2
           id="lab-add-test-title"
@@ -186,6 +222,8 @@ export function LabTests() {
               placeholder={t('prov2.lab.testNamePlaceholder')}
               className={inputClass}
               required
+              aria-invalid={formError ? true : undefined}
+              aria-describedby={formError ? 'lab-form-error' : undefined}
             />
           </Field>
           <Field id="test-price" label={<>{t('lab.priceRupees')} <span aria-hidden="true">*</span></>}>
@@ -262,12 +300,12 @@ export function LabTests() {
 
         {(form.name.trim() || form.priceRupees) ? (
           <div className="mt-6 rounded-card border border-sw-hairline bg-sw-mint p-5" aria-label={t('v6.lab.testPreview')}>
-            <p className="text-sm font-extrabold text-sw-forest">✦ {t('v6.lab.testPreview')}</p>
+            <p className="text-sm font-bold text-sw-forest">✦ {t('v6.lab.testPreview')}</p>
             <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="break-words text-xl font-extrabold text-sw-forest">{form.name.trim() || t('lab.testName')}</p>
+                <p className="break-words text-xl font-bold text-sw-forest">{form.name.trim() || t('lab.testName')}</p>
                 <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-base capitalize text-sw-muted">
-                  <span>{form.category || 'general'}{form.sampleType ? ` · ${form.sampleType}` : ''}</span>
+                  <span>{form.category ? categoryLabel(form.category) : t('coupon.category.GENERAL')}{form.sampleType ? ` · ${form.sampleType}` : ''}</span>
                   {form.reportTime ? (
                     <span className="inline-flex items-center gap-1 normal-case"><Clock className="h-4 w-4 text-sw-olive" aria-hidden="true" />{form.reportTime}</span>
                   ) : null}
@@ -277,7 +315,7 @@ export function LabTests() {
                 </p>
                 {form.description ? <p className="mt-1 text-base leading-relaxed text-sw-muted">{form.description}</p> : null}
               </div>
-              <p className="shrink-0 text-[28px] font-extrabold leading-none tabular-nums text-sw-forest">
+              <p className="shrink-0 text-[28px] font-bold leading-none tabular-nums text-sw-forest">
                 {Number.isFinite(Number(form.priceRupees)) && form.priceRupees
                   ? <Currency amount={Math.round(Number(form.priceRupees) * 100)} />
                   : '—'}
@@ -286,15 +324,15 @@ export function LabTests() {
           </div>
         ) : null}
 
-        {formError ? <p role="alert" className="mt-4 text-base font-bold text-destructive">{formError}</p> : null}
+        {formError ? <p id="lab-form-error" role="alert" className="mt-4 text-base font-bold text-destructive">{formError}</p> : null}
         <div className="mt-6">
-          <ArrowButton onClick={addTest} disabled={saving} className="min-h-14 w-full justify-between ps-6 text-lg sm:w-auto">
+          <ArrowButton type="submit" disabled={saving} aria-busy={saving || undefined} className="min-h-14 w-full justify-between ps-6 text-lg sm:w-auto">
             {saving && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
             {t('lab.addTest')}
           </ArrowButton>
         </div>
+        </form>
       </section>
-
 
       {tests.length === 0 ? (
         <EmptyArt kind="doc" title={t('lab.noTests')} sub={t('pro3.lab.testsEmptyMsg')} />
@@ -319,7 +357,7 @@ export function LabTests() {
           {categories.length > 1 ? (
             <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('pro3.lab.category')}>
               {[{ value: 'all', label: t('appt.all'), badge: tests.length },
-                ...categories.map((c) => ({ value: c, label: c, badge: tests.filter((x) => x.category === c).length }))].map((o) => (
+                ...categories.map((c) => ({ value: c, label: categoryLabel(c), badge: tests.filter((x) => x.category === c).length }))].map((o) => (
                 <button
                   key={o.value}
                   type="button"
@@ -353,14 +391,14 @@ export function LabTests() {
                   key={test.id}
                   icon={<Beaker className="size-5" aria-hidden="true" />}
                   title={test.name}
-                  sub={[test.category, test.sampleType, test.reportTime, test.fastingRequired ? t('lab.fastingRequired') : null, test.description].filter(Boolean).join(' · ')}
+                  sub={[categoryLabel(test.category), test.sampleType, test.reportTime, test.fastingRequired ? t('lab.fastingRequired') : null, test.description].filter(Boolean).join(' · ')}
                   status={test.active ? t('pro3.lab.live') : t('pro3.lab.inactive')}
                   statusTone={test.active ? 'ok' : 'muted'}
                   right={(
                     <span className="flex flex-wrap items-center justify-end gap-2">
-                      <span className="text-xl font-extrabold tabular-nums text-sw-forest"><Currency amount={test.price} /></span>
-                      <button type="button" onClick={() => void editPrice(test)} className={pillOutlineClass}>{t('common.edit')}</button>
-                      <button type="button" onClick={() => void toggleTest(test)} className={pillOutlineClass}>
+                      <span className="text-xl font-bold tabular-nums text-sw-forest"><Currency amount={test.price} /></span>
+                      <button type="button" disabled={busyId === test.id} onClick={() => setPriceEdit({ test, value: String(test.price / 100), error: null })} className={pillOutlineClass}>{t('common.edit')}</button>
+                      <button type="button" disabled={busyId === test.id} aria-busy={busyId === test.id || undefined} onClick={() => void toggleTest(test)} className={pillOutlineClass}>
                         {test.active ? t('pro3.lab.inactive') : t('pro3.lab.live')}
                       </button>
                     </span>
@@ -371,6 +409,43 @@ export function LabTests() {
           )}
         </section>
       )}
+
+      <Dialog open={priceEdit !== null} onOpenChange={(o) => { if (!o && !busyId) setPriceEdit(null) }}>
+        <DialogContent showCloseButton={false} className="rounded-sheet border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-md">
+          <LocalizedDialogClose />
+          <DialogHeader>
+            <DialogTitle>{priceEdit ? `${priceEdit.test.name} — ${t('common.edit')}` : t('common.edit')}</DialogTitle>
+            <DialogDescription>{t('lab.priceRupees')}</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={(e) => { e.preventDefault(); void savePrice() }} noValidate className="space-y-4">
+            <div>
+              <label htmlFor="edit-price" className="mb-1.5 block text-base font-bold text-sw-forest">
+                {t('lab.priceRupees')} <span aria-hidden="true">*</span>
+              </label>
+              <input
+                id="edit-price"
+                inputMode="decimal"
+                autoFocus
+                value={priceEdit?.value ?? ''}
+                onChange={(e) => priceEdit && setPriceEdit({ ...priceEdit, value: e.target.value, error: null })}
+                className={inputClass}
+                aria-invalid={priceEdit?.error ? true : undefined}
+                aria-describedby={priceEdit?.error ? 'edit-price-error' : undefined}
+              />
+              {priceEdit?.error ? <p id="edit-price-error" role="alert" className="mt-2 text-base font-bold text-destructive">{priceEdit.error}</p> : null}
+            </div>
+            <DialogFooter className="gap-2 sm:gap-2">
+              <Button type="button" variant="ghost" className="min-h-12 rounded-full px-5" disabled={busyId !== null} onClick={() => setPriceEdit(null)}>
+                {t('common.cancel')}
+              </Button>
+              <Button type="submit" className="min-h-12 rounded-full px-5" disabled={busyId !== null} aria-busy={busyId !== null || undefined}>
+                {busyId !== null ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
+                {t('common.save')}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -141,7 +141,7 @@ export function LanguageMenu({
       </button>
       {open ? (
         <div className={`absolute top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card text-sw-ink shadow-[0_32px_64px_-32px_rgba(7,42,38,0.65)] dark:bg-[#0d2f2a] dark:text-sw-cream ${align === 'start' ? 'start-0' : align === 'center' ? 'start-1/2 -translate-x-1/2' : 'end-0'}`}>
-          <p className="border-b border-sw-hairline px-5 pb-2.5 pt-4 text-sm font-extrabold uppercase tracking-[0.14em] text-sw-olive dark:text-sw-lime">
+          <p className="border-b border-sw-hairline px-5 pb-2.5 pt-4 text-sm font-bold uppercase tracking-[0.14em] text-sw-olive dark:text-sw-lime">
             {t('lang.chooseTitle')}
           </p>
           <div className="relative">
@@ -186,7 +186,7 @@ export function LanguageMenu({
                       </span>
                     </span>
                     {beta ? (
-                      <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${selected ? 'border-white/30 text-sw-cream/85 dark:border-sw-forest/30 dark:text-sw-forest/80' : 'border-sw-hairline text-sw-muted dark:border-white/20 dark:text-sw-cream/65'}`}>
+                      <span className={`shrink-0 rounded-full border px-2 py-0.5 text-sm font-semibold ${selected ? 'border-white/30 text-sw-cream/85 dark:border-sw-forest/30 dark:text-sw-forest/80' : 'border-sw-hairline text-sw-muted dark:border-white/20 dark:text-sw-cream/65'}`}>
                         {t('lang.beta')}
                       </span>
                     ) : null}

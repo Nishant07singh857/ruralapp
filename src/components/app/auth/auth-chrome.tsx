@@ -16,6 +16,7 @@ import { LargeTextToggle } from '@/components/design/large-text-toggle'
 import { useRegisterServiceWorker } from '@/lib/offline/register-sw'
 import { useTheme } from '@/components/app/theme-provider'
 import { usePathname } from 'next/navigation'
+import { supportContact } from '@/lib/legal-entity'
 
 /** Pastel blue-peach gradient (FemTech reference). Hex is unavoidable
  *  here — this palette is deliberately outside the sw-* token system. */
@@ -28,7 +29,7 @@ export const authPageCls = 'relative flex min-h-dvh flex-col bg-[#faf7f0] text-s
  *  Border is --input (≥3:1 vs ivory/white, WCAG 1.4.11), not the
  *  decorative hairline (~1.3:1) — audit A-12. */
 export const authInputCls =
-  'h-12 min-w-0 rounded-[14px] border border-input bg-white px-4 dark:bg-[#0d2f2a] dark:text-[#faf7f0] text-base shadow-none transition duration-200 ease-out placeholder:font-normal placeholder:text-sw-muted/65 hover:border-sw-olive focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)] focus-visible:ring-0'
+  'h-12 min-w-0 rounded-[0.75rem] border border-input bg-white px-4 dark:bg-[#0d2f2a] dark:text-[#faf7f0] text-base shadow-none transition duration-200 ease-out placeholder:font-normal placeholder:text-sw-muted/65 hover:border-sw-olive focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)] focus-visible:ring-0'
 
 /** Black pill primary with lift + press feedback. */
 export const authPrimaryCls =
@@ -62,13 +63,13 @@ export function AuthHeader() {
         <Link href="/" prefetch={false} className="flex min-h-11 min-w-0 items-center rounded-full sm:min-h-12 outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50" aria-label={t('pub.aria.home')}>
           <Wordmark label={t('app.name')} size="md" tone="dark" />
         </Link>
-        <div className="ms-auto flex shrink-0 items-center gap-1.5">
+        <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
           <LanguageMenu align="center" className="[&>button]:min-h-11 sm:[&>button]:min-h-12" />
-          <Link href="/help" prefetch={false} className="pressable hidden min-h-11 items-center rounded-[14px] px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[560px]:inline-flex sm:min-h-12">
+          <Link href="/help" prefetch={false} className="pressable inline-flex min-h-11 items-center whitespace-nowrap rounded-[0.75rem] px-2.5 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:min-h-12 sm:px-3">
             {t('pub.nav.help')}
           </Link>
           {pathname !== '/login' ? (
-            <Link href="/login" prefetch={false} className="pressable hidden min-h-11 items-center rounded-[14px] px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[560px]:inline-flex sm:min-h-12">
+            <Link href="/login" prefetch={false} className="pressable hidden min-h-11 items-center rounded-[0.75rem] px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[560px]:inline-flex sm:min-h-12">
               {t('pub.nav.login')}
             </Link>
           ) : null}
@@ -149,6 +150,16 @@ export function PasswordStrength({ password }: { password: string }) {
   const label = [t('auth6.pw.weak'), t('auth6.pw.weak'), t('auth6.pw.ok'), t('auth6.pw.good'), t('auth6.pw.strong')][score]
   return (
     <div className="pt-1" role="status" aria-label={`${t('auth6.pw.strength')}: ${label}`}>
+      <ul className="mb-1.5 space-y-0.5 text-sm leading-relaxed" aria-hidden>
+        {[
+          { ok: password.length >= 8, label: t('auth6.pw.rule8') },
+          { ok: /[A-Za-z]/.test(password) && /\d/.test(password), label: t('auth6.pw.ruleMix') },
+        ].map((r) => (
+          <li key={r.label} className={`flex items-center gap-1.5 font-semibold ${r.ok ? 'text-sw-olive' : 'text-sw-muted'}`}>
+            <Check className={`h-4 w-4 shrink-0 ${r.ok ? '' : 'opacity-30'}`} /> {r.label}
+          </li>
+        ))}
+      </ul>
       <div className="flex items-center gap-1.5" aria-hidden>
         {[1, 2, 3, 4].map((i) => (
           <span
@@ -311,7 +322,7 @@ export function AuthSidePanel({
         <ol className="mt-7 space-y-4 border-t border-sw-hairline pt-6 lg:flex lg:flex-1 lg:flex-col lg:justify-center lg:gap-9 lg:space-y-0">
           {content.steps.map((label, i) => (
             <li key={label} className="flex items-center gap-3 text-base font-semibold text-sw-ink">
-              <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sm font-extrabold text-sw-lime">{i + 1}</span>
+              <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sm font-bold text-sw-lime">{i + 1}</span>
               {label}
             </li>
           ))}
@@ -351,12 +362,29 @@ export function AuthSidePanel({
 
 export function AuthFooter() {
   const t = useT()
+  const support = supportContact()
+  const linkCls =
+    'pressable inline-flex min-h-12 items-center whitespace-nowrap rounded-full px-2 font-semibold text-sw-forest underline underline-offset-4 outline-none transition hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50'
   return (
     <footer className="relative z-10 mt-auto">
-      {/* Bottom padding keeps footer clear of the floating voice mic. */}
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-sm text-sw-muted sm:px-6">
-        <span className="text-center">
+      {/* Same destinations as the public footer (report §4: auth
+          header/footer differed on every page) + emergency 112 and
+          the honest public-support state. Bottom padding keeps the
+          footer clear of the floating voice mic. */}
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-sm text-sw-muted sm:px-6">
+        <Link href="/help" prefetch={false} className={linkCls}>{t('pub.nav.help')}</Link>
+        <Link href="/legal/terms" prefetch={false} className={linkCls}>{t('pub.foot.terms')}</Link>
+        <Link href="/legal/privacy" prefetch={false} className={linkCls}>{t('pub.foot.privacy')}</Link>
+        <a href="tel:112" className={linkCls}>{t('pub.doc.em.t')}: 112</a>
+        {support.email ? (
+          <a href={`mailto:${support.email}`} className={`${linkCls} break-all`}>{support.email}</a>
+        ) : null}
+        {support.phone ? (
+          <a href={`tel:${support.phoneHref}`} className={linkCls}>{support.phone}</a>
+        ) : null}
+        <span className="w-full text-center">
           © {new Date().getFullYear()} Swasth · {t('footer.made')}
+          {support.published ? null : <> · {t('pub6.contact.noPublic')}</>}
         </span>
       </div>
     </footer>

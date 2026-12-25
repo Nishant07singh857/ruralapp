@@ -30,7 +30,8 @@ export const pillForestClass =
 
 // StatusPill + RefreshPill: shared primitives (design/panel-primitives,
 // audit A-27) — one tone map for every panel.
-export { StatusPill, RefreshPill } from '@/components/design/panel-primitives'
+export { StatusPill } from '@/components/design/panel-primitives'
+export { RefreshPill } from '@/components/app/common/refresh-pill'
 export function LicenceAlert({ reason, detail }: { reason: string; detail: string }) {
   return (
     <div
@@ -187,7 +188,7 @@ export function PipelineTrack({
             ) : null}
             <span
               aria-hidden="true"
-              className={`relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-extrabold tabular-nums ${
+              className={`relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold tabular-nums ${
                 cancelled
                   ? 'bg-sw-sage text-sw-muted'
                   : here
@@ -241,17 +242,17 @@ export function VerdictStamp({
     >
       <span
         aria-hidden="true"
-        className={`flex size-16 shrink-0 -rotate-6 items-center justify-center rounded-full border-[3px] text-lg font-extrabold tracking-wide ${
+        className={`flex size-16 shrink-0 -rotate-6 items-center justify-center rounded-full border-[3px] text-lg font-bold tracking-wide ${
           pass ? 'border-sw-forest text-sw-forest' : 'border-destructive text-destructive'
         }`}
       >
         {pass ? '✓' : '✕'}
       </span>
       <div className="min-w-0">
-        <p className={`text-[2.125rem] font-extrabold leading-none tracking-[-0.02em] tabular-nums ${pass ? 'text-sw-forest' : 'text-destructive'}`}>
+        <p className={`text-[2.125rem] font-bold leading-none tracking-[-0.02em] tabular-nums ${pass ? 'text-sw-forest' : 'text-destructive'}`}>
           {count}
         </p>
-        <p className="mt-1 text-base font-extrabold text-sw-ink">{label}</p>
+        <p className="mt-1 text-base font-bold text-sw-ink">{label}</p>
         {sub ? <p className="text-sm leading-relaxed text-sw-muted">{sub}</p> : null}
       </div>
     </div>

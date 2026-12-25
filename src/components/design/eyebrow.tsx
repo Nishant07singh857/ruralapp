@@ -7,19 +7,21 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 const tones = {
-  olive: "text-sw-olive",
+  // Dark variants are AA at 14px on dark fields (lime 10.31:1 bg /
+  // 5.58:1 mint-dark; cream 14.25:1 bg) — globals-base also pins
+  // these unlayered so a caller colour class cannot sink them.
+  olive: "text-sw-olive dark:text-sw-lime",
   // On mint/sage fields olive fails AA — forest carries the accent.
-  forest: "text-sw-forest",
+  forest: "text-sw-forest dark:text-sw-cream",
   lime: "text-sw-lime",
   cream: "text-sw-cream",
-  muted: "text-sw-muted",
+  muted: "text-sw-muted dark:text-sw-lime",
 } as const
 
 /**
- * Clevaro eyebrow label: ✦ + uppercase letterspaced text.
+ * Eyebrow label: 14px floor tier, 600, sentence case, no tracking
+ * (Indic-safe; all-caps letterspacing read as a template tell).
  * Pass already-translated children (i18n key resolved by the caller).
- * Note: uppercase/tracking is a Latin device — Indic scripts render
- * unchanged, which is fine; weight + colour still carry the hierarchy.
  */
 export function Eyebrow({
   className,
@@ -35,7 +37,7 @@ export function Eyebrow({
       className={cn(
         // Sentence case, no letterspaced caps: the all-caps eyebrow on
         // every section read as a template/AI tell (re-audit round 2).
-        "flex items-start gap-2 text-sm font-bold",
+        "flex items-start gap-2 text-xs font-semibold",
         tones[tone],
         className
       )}

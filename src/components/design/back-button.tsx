@@ -10,7 +10,7 @@ import { ArrowLeft } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const backCls =
-  "pressable inline-flex min-h-12 shrink-0 items-center gap-2 rounded-[14px] border border-input bg-sw-card px-5 text-base font-semibold text-sw-forest outline-none transition-[color,background-color,transform] duration-200 ease-out hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.98]"
+  "pressable inline-flex min-h-12 shrink-0 items-center gap-2 rounded-[0.75rem] border border-input bg-sw-card px-5 text-base font-semibold text-sw-forest outline-none transition-[color,background-color,transform] duration-200 ease-out hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.98]"
 
 export function BackButton({
   href,

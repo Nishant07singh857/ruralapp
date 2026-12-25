@@ -81,7 +81,7 @@ export function AssistedOrderView() {
       {/* No title here: the hero below carries it (bar title squeezed to 4 lines). */}
       <BackHomeBar backView="ph-customers" homeView="ph-dashboard" />
       <section className="rounded-card bg-sw-mint p-5 sm:p-6">
-        <Eyebrow className="text-sm font-extrabold text-sw-forest">{t('pro3.pharm.assistedEyebrow')}</Eyebrow>
+        <Eyebrow className="text-sm font-bold text-sw-forest">{t('pro3.pharm.assistedEyebrow')}</Eyebrow>
         <h1 className="mt-2 text-[1.75rem] font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">
           {t('pro3.pharm.assistedTitle')} <span className="underline decoration-sw-lime decoration-4 underline-offset-4">{t('pro3.pharm.assistedAccent')}</span>
         </h1>
@@ -123,7 +123,7 @@ export function AssistedOrderView() {
                 <Input id="ao-pin" inputMode="numeric" className="min-h-14 rounded-2xl bg-sw-card px-5 text-lg" value={pincode} onChange={(e) => setPincode(e.target.value)} placeholder="226001" />
               </div>
             </div>
-            <ArrowButton type="submit" className="min-h-14 w-full text-base font-extrabold" disabled={busy || !phone.trim() || !medicine.trim()}>
+            <ArrowButton type="submit" className="min-h-14 w-full text-base font-bold" disabled={busy || !phone.trim() || !medicine.trim()}>
               {busy ? <Loader2 className="h-7 w-7 animate-spin" aria-hidden /> : <KeyRound className="h-7 w-7" aria-hidden />}
               {t('pro3.pharm.sendOtpToPatient')}
             </ArrowButton>
@@ -154,7 +154,7 @@ export function AssistedOrderView() {
                 {otp.length === 6 ? t('pharmv6.assisted.otpReady') : t('pharmv6.assisted.otpProgress', { n: otp.length })}
               </p>
             </div>
-            <ArrowButton type="submit" className="min-h-14 w-full text-base font-extrabold" disabled={busy || otp.length !== 6}>
+            <ArrowButton type="submit" className="min-h-14 w-full text-base font-bold" disabled={busy || otp.length !== 6}>
               {busy ? <Loader2 className="h-7 w-7 animate-spin" aria-hidden /> : <CheckCircle2 className="h-7 w-7" aria-hidden />}
               {t('pro3.pharm.confirmConsent')}
             </ArrowButton>
@@ -188,7 +188,7 @@ export function AssistedOrderView() {
           <span className="mx-auto flex size-20 items-center justify-center rounded-full bg-sw-lime"><CheckCircle2 className="h-10 w-10 text-sw-forest" aria-hidden /></span>
           <p className="text-[1.75rem] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">{t('pro3.pharm.doneTitle')}</p>
           <p className="text-lg leading-relaxed text-sw-muted">{t('pro3.pharm.doneBody', { medicine })}</p>
-          <ArrowButton className="min-h-14 w-full text-base font-extrabold" onClick={reset}>
+          <ArrowButton className="min-h-14 w-full text-base font-bold" onClick={reset}>
             <Users className="h-7 w-7" aria-hidden /> {t('pro3.pharm.helpAnother')}
           </ArrowButton>
         </CardContent></Card>

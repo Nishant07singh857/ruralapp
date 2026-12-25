@@ -19,6 +19,7 @@ import {
   Upload, Loader2, FlaskConical, ChevronDown,
 } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { formatPhoneIN } from '@/components/app/common/format-phone'
 import { Currency } from '@/components/app/common/states'
 import { ErrorState, LoadingState } from '@/components/design/states'
@@ -54,6 +55,7 @@ const ACTION_KEYS: Record<string, string> = {
 
 export function LabOrdersQueue() {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const viewParams = useAppStore((s) => s.viewParams)
   const [orders, setOrders] = React.useState<LabOrderItem[]>([])
   const [lab, setLab] = React.useState<LabProfile | null>(null)
@@ -104,7 +106,7 @@ export function LabOrdersQueue() {
       document.getElementById(`collector-${order.id}`)?.focus()
       return
     }
-    if (status === 'CANCELLED' && !window.confirm(`${t('lab.action.cancelOrder')}: ${order.orderCode} — ${order.patient?.name || ''}?`)) return
+    if (status === 'CANCELLED' && !await confirm(`${t('lab.action.cancelOrder')}: ${order.orderCode} — ${order.patient?.name || ''}?`)) return
     setBusyId(order.id)
     try {
       await transitionLabOrder(order.id, status, {
@@ -125,7 +127,7 @@ export function LabOrdersQueue() {
     if (!file) return
     const problem = fileProblem(file, { kinds: ['pdf','image'] })
     if (problem) { toast.error(t('common.error')); return }
-    if (!window.confirm(`${order.hasReport ? t('lab.reuploadReport') : t('lab.uploadReport')}: ${order.patient?.name || ''} · ${order.test.name} · ${order.orderCode} — ${file.name}?`)) return
+    if (!await confirm(`${order.hasReport ? t('lab.reuploadReport') : t('lab.uploadReport')}: ${order.patient?.name || ''} · ${order.test.name} · ${order.orderCode} — ${file.name}?`)) return
     setBusyId(order.id)
     try {
       await uploadLabReport(order.id, file)
@@ -178,6 +180,7 @@ export function LabOrdersQueue() {
 
   return (
     <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
+      {confirmDialog}
       {/* Queue hero: how much work is waiting, one primary way in */}
       <section className={heroClass}>
         <div className="flex flex-wrap items-start justify-between gap-5">
@@ -214,7 +217,7 @@ export function LabOrdersQueue() {
               {t('pro3.lab.startQueue')}
             </ArrowButton>
           ) : null}
-          <RefreshPill label={t('common.refresh')} onClick={() => load(filter)} />
+          <RefreshPill label={t('common.refresh')} onClick={() => load(filter)} busy={loading} />
         </div>
       </section>
 
@@ -307,8 +310,8 @@ export function LabOrdersQueue() {
                 {o.hasReport ? (
           <div className="relative mt-4 overflow-hidden rounded-card border border-sw-hairline bg-sw-card">
             <div className="flex items-center justify-between gap-3 bg-sw-forest px-4 py-2.5 text-sw-cream">
-                      <span className="min-w-0 truncate text-base font-extrabold">{t('pro3.lab.report')} · {o.orderCode}</span>
-                      <span aria-hidden="true" className="shrink-0 rounded-full bg-sw-lime px-3 py-0.5 text-sm font-extrabold text-sw-forest">
+                      <span className="min-w-0 truncate text-base font-bold">{t('pro3.lab.report')} · {o.orderCode}</span>
+                      <span aria-hidden="true" className="shrink-0 rounded-full bg-sw-lime px-3 py-0.5 text-sm font-bold text-sw-forest">
                         {t('lab.reportUploaded')}
                       </span>
                     </div>
@@ -355,7 +358,7 @@ export function LabOrdersQueue() {
                 {o.homeCollection && o.address && (
                   <p className="mt-3 flex items-start gap-2 text-base leading-relaxed text-sw-muted">
                     <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-sw-olive" aria-hidden="true" />
-                    <a className="underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${o.address}${o.pincode ? ` ${o.pincode}` : ''}`)}`}>{o.address}{o.pincode ? ` — ${o.pincode}` : ''}</a>
+                    <a className="inline-flex min-h-12 items-center underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${o.address}${o.pincode ? ` ${o.pincode}` : ''}`)}`}>{o.address}{o.pincode ? ` — ${o.pincode}` : ''}</a>
                   </p>
                 )}
 

@@ -221,7 +221,7 @@ export function VoiceFirstEntry() {
           <button type="button" onClick={cancel} className="min-h-14 w-full rounded-full text-lg font-semibold text-sw-forest transition-colors hover:bg-sw-sage">{t('voice.hero.no')}</button>
         </section>
       )}
-      <form className="flex w-full max-w-xl items-center gap-2 rounded-[14px] border border-input bg-sw-card p-1.5" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { handle(typed.trim(), 'request'); setTyped('') } }}>
+      <form className="flex w-full max-w-xl items-center gap-2 rounded-[0.75rem] border border-input bg-sw-card p-1.5" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { handle(typed.trim(), 'request'); setTyped('') } }}>
         <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t('voice.hero.typedPlaceholder')} aria-label={t('voice.hero.typedPlaceholder')} className="min-h-12 min-w-0 flex-1 bg-transparent px-4 text-lg text-sw-ink outline-none placeholder:text-sw-muted" />
         <button type="submit" className="min-h-14 shrink-0 rounded-full bg-sw-sage px-4 text-lg sm:px-6 font-semibold text-sw-forest transition-[color,background-color,border-color,transform] hover:bg-sw-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]">{t('voice.hero.typedButton')}</button>
       </form>

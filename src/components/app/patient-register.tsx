@@ -43,6 +43,7 @@ export function PatientRegisterScreen({ googleClientId }: { googleClientId?: str
     return ''
   }
 
+  const [consented, setConsented] = React.useState(false)
   const [errors, setErrors] = React.useState<Record<string, string>>({})
   const [formError, setFormError] = React.useState<string | null>(null)
   const submit = async (e: React.FormEvent) => {
@@ -54,9 +55,14 @@ export function PatientRegisterScreen({ googleClientId }: { googleClientId?: str
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) next.email = t('login.emailInvalid')
     if (!isPasswordPolicyOk(f.password)) next.password = t('auth.pwRule')
     if (f.pincode.trim() && !/^[1-9]\d{5}$/.test(f.pincode.trim())) next.pincode = t('auth.pinInvalid')
+    if (!consented) {
+      const v = t('reg.declarationRequired')
+      next.consent = v === 'reg.declarationRequired' ? 'Please confirm to continue.' : v
+    }
     setErrors(next)
     if (Object.keys(next).length > 0) {
-      document.getElementById(`patreg-${Object.keys(next)[0]}`)?.focus()
+      const first = Object.keys(next)[0]
+      document.getElementById(first === 'consent' ? 'patreg-consent' : `patreg-${first}`)?.focus()
       return
     }
     setFormError(null)
@@ -148,6 +154,25 @@ export function PatientRegisterScreen({ googleClientId }: { googleClientId?: str
             <div className="grid grid-cols-1 gap-3 min-[520px]:grid-cols-2">
               {field('city', t('patreg.city'), { icon: MapPin, autoComplete: 'address-level2', placeholder: t('auth.ph.city') })}
               {field('pincode', t('reg.pincode'), { icon: MapPin, autoComplete: 'postal-code', inputMode: 'numeric', maxLength: 6, placeholder: t('auth.ph.pincode') })}
+            </div>
+            {/* Explicit consent (report §4): unchecked by default,
+                terms/privacy linked in the legal line below. */}
+            <div>
+              <label htmlFor="patreg-consent" className="flex min-h-12 cursor-pointer items-start gap-3 rounded-sheet border border-sw-hairline bg-white/60 p-3.5 text-sm leading-relaxed text-sw-ink dark:bg-white/5">
+                <input
+                  id="patreg-consent"
+                  type="checkbox"
+                  checked={consented}
+                  onChange={(e) => { setConsented(e.target.checked); setErrors((prev) => ({ ...prev, consent: '' })) }}
+                  aria-invalid={errors.consent ? true : undefined}
+                  aria-describedby={errors.consent ? 'patreg-consent-error' : undefined}
+                  className="mt-0.5 h-6 w-6 shrink-0 accent-[#0b3b36]"
+                />
+                <span>
+                  {(() => { const v = t('patreg.consent'); return v === 'patreg.consent' ? 'I agree to the Terms of Service and Privacy Policy linked below, and confirm I am registering for myself or my family.' : v })()}
+                </span>
+              </label>
+              {errors.consent ? <p id="patreg-consent-error" role="alert" className="mt-1.5 text-base font-semibold text-destructive">{errors.consent}</p> : null}
             </div>
             {formError ? <p role="alert" className="rounded-3xl border border-destructive/30 bg-white/90 p-4 dark:bg-[#0d2f2a] text-base font-semibold leading-relaxed text-destructive">{formError}</p> : null}
             <button type="submit" disabled={loading} className={authPrimaryCls}>

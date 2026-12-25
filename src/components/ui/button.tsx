@@ -6,7 +6,7 @@ import { ArrowUpRight, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 /**
- * Pill primary, 14px rounded-rect secondary (re-audit 8: all-pill read as a template tell; secondary now matches the 14px fields). API unchanged from the previous primitive
+ * Pill primary, 12px rounded-rect secondary (all-pill read as a template tell; secondary matches the 12px fields). Label 16px/600, height 48 (guide button 40-48 + touch 48). API unchanged from the previous primitive
  * (variant/size/asChild + buttonVariants export); `lime` variant and the
  * `arrowChip` prop are additive.
  *
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils"
  * Colours come only from the sw-* token classes (globals.css).
  */
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-[14px] text-base font-semibold tracking-[-0.01em] whitespace-nowrap outline-none transition-colors motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.98] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:ring-offset-2 focus-visible:ring-offset-sw-cream disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-[0.75rem] text-sm font-semibold tracking-[-0.01em] whitespace-nowrap outline-none transition-colors motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.98] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:ring-offset-2 focus-visible:ring-offset-sw-cream disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
@@ -30,8 +30,8 @@ const buttonVariants = cva(
       },
       size: {
         default: "min-h-12 px-5 py-2.5 has-[>svg]:px-4",
-        sm: "min-h-12 gap-1.5 px-5 py-2 text-base has-[>svg]:px-4",
-        lg: "min-h-14 px-7 py-3 text-lg has-[>svg]:px-6",
+        sm: "min-h-12 gap-1.5 px-5 py-2 text-sm has-[>svg]:px-4",
+        lg: "min-h-14 px-7 py-3 text-base has-[>svg]:px-6",
         icon: "size-12 rounded-full",
         "icon-sm": "size-12 rounded-full",
       },

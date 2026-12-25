@@ -30,8 +30,10 @@ export const FONT_FAMILIES = {
   gurmukhi: 'Noto Sans Gurmukhi',
   oriya: 'Noto Sans Oriya',
 }
-// One variable-font file per script; globals.css declares
-// font-weight: 400 800 on each. Latin is Inter (variable weight axis
+// One variable-font file per script; globals-base.css declares
+// font-weight: 400 700 on each (real weights only — 800+ banned, no
+// faux bold; fetched Noto/Inter files are variable wght 100-900).
+// Latin is Inter (variable weight axis
 // only — the Linear/Stripe-class UI face: tight display tracking,
 // tabular figures). The optical-size axis is deliberately NOT fetched:
 // it inflated the preloaded latin file 48 KB -> 73 KB on the LCP path
@@ -40,24 +42,6 @@ export const FONT_FAMILIES = {
 // that script renders.
 export const FONT_WEIGHTS = [400]
 
-// Premium display serif pair for headings ("Swasth Display" in
-// globals-base.css): Fraunces variable (Latin, OFL) + Tiro Devanagari
-// Hindi (Devanagari headings, OFL). Same fail-soft contract: if the
-// fetch fails, headings fall back to Swasth Sans / Georgia serif.
-export const DISPLAY_FONTS = [
-  {
-    file: 'fraunces-latin-var.woff2',
-    subset: 'latin',
-    cssUrl:
-      'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&display=swap',
-  },
-  {
-    file: 'tiro-devanagari-400.woff2',
-    subset: 'devanagari',
-    cssUrl:
-      'https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Hindi&display=swap',
-  },
-]
 
 /** Parse one family's css2 response into { subset: { weight: woff2Url } }. */
 export function parseFontCss(css) {
@@ -92,7 +76,7 @@ async function main() {
     try {
       const cssUrl =
         script === 'latin'
-          ? 'https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap'
+          ? 'https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap'
           : `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@400;700&display=swap`
       const css = await (await fetch(cssUrl, { headers: { 'User-Agent': UA } })).text()
       const subsets = parseFontCss(css)
@@ -108,20 +92,6 @@ async function main() {
       }
     } catch (err) {
       console.warn(`[fonts] ${family}: ${err.message} — keeping system-font fallback`)
-    }
-  }
-  for (const d of DISPLAY_FONTS) {
-    if (existsSync(join(outDir, d.file))) { present += 1; continue }
-    try {
-      const css = await (await fetch(d.cssUrl, { headers: { 'User-Agent': UA } })).text()
-      const url = Object.values(parseFontCss(css)[d.subset] ?? {})[0]
-      if (!url) throw new Error(`no ${d.subset} subset in css2 response`)
-      const buf = Buffer.from(await (await fetch(url)).arrayBuffer())
-      if (buf.subarray(0, 4).toString('latin1') !== 'wOF2') throw new Error(`${d.file} is not woff2`)
-      writeFileSync(join(outDir, d.file), buf)
-      fetched += 1
-    } catch (err) {
-      console.warn(`[fonts] display ${d.file}: ${err.message} — keeping serif fallback`)
     }
   }
   console.log(`[fonts] ${fetched} fetched, ${present} already present (public/fonts)`)

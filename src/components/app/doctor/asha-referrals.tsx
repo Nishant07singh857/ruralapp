@@ -129,7 +129,7 @@ export function DoctorAshaReferrals({ onRedCount }: { onRedCount?: (n: number) =
               >
                 <div className="flex min-w-0 flex-wrap items-start gap-2">
                   <div className="min-w-0 flex-1">
-                    <p className="break-words text-xl font-extrabold leading-tight text-sw-ink">
+                    <p className="break-words text-xl font-bold leading-tight text-sw-ink">
                       {referral.member?.name ?? '—'}
                     </p>
                     <p className="mt-0.5 text-base leading-snug text-sw-muted">

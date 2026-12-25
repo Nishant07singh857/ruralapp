@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useAppStore, type LegalPage } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { legalEntityDetails } from '@/lib/legal-entity'
 import { seedEnglishDict } from '@/lib/i18n'
 import { dict as legalEn } from '@/lib/i18n/legal-en'
@@ -329,8 +330,8 @@ export function LegalDocument({ page }: { page: LegalPage }) {
         <ol className="mt-2 grid gap-x-8 sm:grid-cols-2">
           {doc.sections.map((section, idx) => (
             <li key={idx}>
-              <a href={`#legal-${page}-s${idx + 1}`} className="pressable flex min-h-11 items-center gap-2.5 rounded-lg px-2 py-1 text-base font-medium leading-snug text-sw-forest underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
-                <span aria-hidden className="w-6 shrink-0 text-sm font-extrabold tabular-nums text-sw-olive">{idx + 1}</span>
+              <a href={`#legal-${page}-s${idx + 1}`} className="pressable flex min-h-12 items-center gap-2.5 rounded-lg px-2 py-1 text-base font-medium leading-snug text-sw-forest underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+                <span aria-hidden className="w-6 shrink-0 text-sm font-bold tabular-nums text-sw-olive">{idx + 1}</span>
                 <span className="min-w-0">{section.h.replace(/^\d+\.\s*/, '')}</span>
               </a>
             </li>
@@ -367,7 +368,8 @@ export function LegalDialog({ page }: { page: LegalPage | null }) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && setLegalPage(null)}>
-      <DialogContent className="sm:max-w-2xl max-h-[88vh] overflow-y-auto">
+      <DialogContent showCloseButton={false} className="sm:max-w-2xl max-h-[88vh] overflow-y-auto">
+          <LocalizedDialogClose />
         {doc ? (
           <>
             <DialogHeader>

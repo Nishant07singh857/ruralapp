@@ -198,8 +198,8 @@ export function AdminDashboard() {
         value={<Currency amount={revenue} />}
         valueLabel={t('admin4.dashboard.totalFromSuccessfulPayments')}
         action={(
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
-            <RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">{t('common.refresh')}</span>
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+            <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden /><span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
         )}
       >
@@ -290,15 +290,13 @@ export function AdminDashboard() {
       {/* KPI StatHero row — 4 primary, then a compact secondary row */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {kpiCards.map((k, i) => (
-          <div
-            key={k.label}
-            role="button"
-            tabIndex={0}
-            onClick={k.action}
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && k.action()}
-            aria-label={`${k.label}: ${k.value}${k.sub ? `, ${k.sub}` : ''}`}
-            className="pressable cursor-pointer rounded-sheet text-start focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive"
-          >
+          <div key={k.label} className="pressable relative rounded-sheet text-start">
+            <button
+              type="button"
+              onClick={k.action}
+              aria-label={`${k.label}: ${k.value}${k.sub ? `, ${k.sub}` : ''}`}
+              className="absolute inset-0 z-10 cursor-pointer rounded-sheet outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive"
+            />
             <StatHero
               label={k.label}
               value={fmtNumber(k.value)}

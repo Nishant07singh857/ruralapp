@@ -228,7 +228,7 @@ export function ProfileView() {
                       {info.englishName}
                     </span>
                     {beta ? (
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide ${selected ? 'bg-white/15 text-sw-lime' : 'bg-[#f3e9d2] text-[#6e4f0e]'}`}>
+                      <span className={`rounded-full px-2 py-0.5 text-sm font-bold uppercase tracking-wide ${selected ? 'bg-white/15 text-sw-lime' : 'bg-[#f3e9d2] text-[#6e4f0e]'}`}>
                         {t('lang.beta')}
                       </span>
                     ) : null}

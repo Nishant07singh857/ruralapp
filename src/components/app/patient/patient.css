@@ -211,7 +211,8 @@ html:not(:lang(en)) .patient-panel .sw-eyebrow {
 @media (hover: hover) {
   .patient-panel a.p-card:hover,
   .patient-panel button.p-card:hover,
-  .patient-panel [role="button"].p-card:hover {
+  .patient-panel article.p-card:hover,
+  .patient-panel [data-slot="card"].p-card:hover {
     transform: translateY(-2px);
     border-color: var(--sw-olive);
     box-shadow: var(--shadow-float);

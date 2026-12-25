@@ -168,7 +168,7 @@ export function UniversalSwitcher() {
                   : 'border-border bg-background hover:border-sw-olive/50 hover:bg-sw-sage'
               }`}
             >
-              <span aria-hidden className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${profile.active ? 'bg-sw-forest text-sw-lime' : 'bg-sw-mint text-sw-forest'}`}>
+              <span aria-hidden className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${profile.active ? 'bg-sw-forest text-sw-lime' : 'bg-sw-mint text-sw-forest'}`}>
                 {profile.name.charAt(0)}
               </span>
               <span className="min-w-0 max-w-[9.5rem] truncate">{profile.name}</span>

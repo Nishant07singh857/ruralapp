@@ -232,7 +232,7 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
           <div {...rise(0)} className="motion-safe:animate-slide-up-fade mt-4 rounded-card bg-sw-card p-4">
             <div className="flex items-baseline justify-between gap-3 text-base">
               <span className="font-bold tabular-nums text-sw-forest">{temp.toFixed(1)}°C</span>
-              <span className={`font-extrabold ${inRange ? 'text-sw-olive' : 'text-destructive'}`}>
+              <span className={`font-bold ${inRange ? 'text-sw-olive' : 'text-destructive'}`}>
                 {inRange ? t('delv6.coldChain.inRange') : t('delv6.coldChain.outOfRange')}
               </span>
               <span className="tabular-nums text-sw-muted">{minC}°–{maxC}°C</span>

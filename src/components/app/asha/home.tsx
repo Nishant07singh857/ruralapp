@@ -81,7 +81,7 @@ function TodayRow({ item, focal }: { item: AshaTodayItem; focal?: boolean }) {
         <button
           type="button"
           onClick={start}
-          className="sw-press mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-sw-lime px-6 text-xl font-extrabold text-sw-forest outline-none focus-visible:ring-[3px] focus-visible:ring-white/70"
+          className="sw-press mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-sw-lime px-6 text-xl font-bold text-sw-forest outline-none focus-visible:ring-[3px] focus-visible:ring-white/70"
         >
           {t('asha.home.startVisit')}
           <ChevronRight className="h-6 w-6 rtl:-scale-x-100" aria-hidden />
@@ -171,7 +171,7 @@ export function AshaHome() {
                       : 'border-sw-hairline bg-sw-card text-sw-ink hover:bg-sw-sage',
                   )}
                 >
-                  <span className="block text-3xl font-extrabold leading-none">{tile.value}</span>
+                  <span className="block text-3xl font-bold leading-none">{tile.value}</span>
                   <span className="mt-1.5 block text-base font-semibold leading-snug text-sw-muted">
                     {t(`asha.home.counts.${tile.key}`)}
                   </span>
@@ -347,7 +347,7 @@ function HouseholdRow({ household }: { household: AshaHousehold }) {
         <span className="flex flex-wrap items-center gap-2">
           <span className="break-words text-xl font-bold leading-tight text-sw-ink">{household.headName}</span>
           {household.demo ? (
-            <span className="rounded-full bg-sw-sage px-2.5 py-0.5 text-sm font-extrabold uppercase tracking-wide text-sw-forest dark:bg-sw-mint">
+            <span className="rounded-full bg-sw-sage px-2.5 py-0.5 text-sm font-bold uppercase tracking-wide text-sw-forest dark:bg-sw-mint">
               {t('asha.village.demo')}
             </span>
           ) : null}

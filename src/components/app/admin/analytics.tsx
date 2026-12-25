@@ -181,8 +181,8 @@ export function AdminAnalytics() {
         value={<Currency amount={revenue} />}
         valueLabel={revenueDelta != null ? `${t('admin4.dashboard.totalFromSuccessfulPayments')} · ${revenueDelta >= 0 ? '▲' : '▼'} ${Math.abs(revenueDelta)}% ${t('admin6.dashboard.vsFirstHalf')}` : t('admin4.dashboard.totalFromSuccessfulPayments')}
         action={(
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
-            <RefreshCw className="h-4 w-4" />
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading || statsQuery.isFetching} aria-busy={loading || statsQuery.isFetching || undefined} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+            <RefreshCw className={loading || statsQuery.isFetching ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
         )}

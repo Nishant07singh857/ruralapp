@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -346,7 +347,8 @@ export function ConsentsView() {
 
       {/* Grant dialog */}
       <Dialog open={grantOpen} onOpenChange={(o) => { setGrantOpen(o); if (!o) resetForm() }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-md">
+        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-md">
+          <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest pe-12">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">

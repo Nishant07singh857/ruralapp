@@ -332,7 +332,7 @@ export function AgePill({
         : 'bg-sw-mint text-sw-forest'
   return (
     <span
-      className={`inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-extrabold tabular-nums [overflow-wrap:anywhere] ${cls}`}
+      className={`inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold tabular-nums [overflow-wrap:anywhere] ${cls}`}
     >
       <span
         aria-hidden

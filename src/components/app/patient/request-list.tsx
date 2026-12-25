@@ -97,17 +97,13 @@ export function RequestList() {
             return (
               <Card
                 key={r.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => setView('request-detail', { id: r.id })}
-                onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); if (e.key === 'Enter' || e.key === ' ') setView('request-detail', { id: r.id }) }}
-                className="p-card p-rise cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 transition-[color,background-color,border-color,transform] hover:bg-sw-sage motion-safe:active:scale-[0.99]"
+                className="p-card p-rise relative transition-[color,background-color,border-color,transform] hover:bg-sw-sage motion-safe:active:scale-[0.99]"
               >
                 <CardContent className="space-y-4 p-5 sm:p-6">
                   <div className="flex items-start gap-4">
                     <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-card bg-sw-mint text-sw-forest"><Pill className="h-8 w-8" /></span>
                     <div className="min-w-0 flex-1">
-                      <div className="break-words text-lg font-semibold text-sw-ink">{r.medicineName}</div>
+                      <div className="break-words text-lg font-semibold text-sw-ink"><button type="button" onClick={() => setView('request-detail', { id: r.id })} className="cursor-pointer text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-[3px] focus-visible:after:ring-sw-olive/50">{r.medicineName}</button></div>
                       <div className="mt-1 text-sm text-sw-muted">{t('cart.qty')}: {r.quantity}</div>
                       <div className="mt-2.5">
                         <StatusBadge status={r.status} label={statusLabel(t, 'req.status', r.status)} />

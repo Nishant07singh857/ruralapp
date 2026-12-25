@@ -208,7 +208,7 @@ export function ResultPill({ result, className }: { result: string | null | unde
   return (
     <span
       className={cn(
-        'inline-flex min-h-12 shrink-0 items-center rounded-full px-3 text-base font-extrabold leading-tight',
+        'inline-flex min-h-12 shrink-0 items-center justify-center rounded-full px-3 py-1.5 text-base font-bold leading-tight',
         RESULT_STYLES[normalized],
         className,
       )}
@@ -322,7 +322,7 @@ export function YesNo({
         aria-pressed={value === true}
         onClick={() => onChange(true)}
         className={cn(
-          'sw-press flex min-h-14 items-center justify-center gap-2 rounded-card text-xl font-extrabold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60',
+          'sw-press flex min-h-14 items-center justify-center gap-2 rounded-card text-xl font-bold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60',
           value === true
             ? 'bg-destructive text-white shadow-lift'
             : 'border border-sw-hairline bg-sw-card text-sw-ink hover:bg-sw-sage',
@@ -336,7 +336,7 @@ export function YesNo({
         aria-pressed={value === false}
         onClick={() => onChange(false)}
         className={cn(
-          'sw-press flex min-h-14 items-center justify-center gap-2 rounded-card text-xl font-extrabold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60',
+          'sw-press flex min-h-14 items-center justify-center gap-2 rounded-card text-xl font-bold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60',
           value === false
             ? 'bg-sw-forest text-sw-lime shadow-lift'
             : 'border border-sw-hairline bg-sw-card text-sw-ink hover:bg-sw-sage',

@@ -7,6 +7,7 @@ const DeliveryColdChain = dynamic(() => import('./cold-chain').then(m => m.Deliv
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { formatPhoneIN } from '@/components/app/common/format-phone'
 import { api } from '@/lib/api-client'
 import { Input } from '@/components/ui/input'
@@ -109,6 +110,7 @@ const DELIVERY_STEPS = ['ACCEPTED', 'AT_PHARMACY', 'PICKED_UP', 'IN_TRANSIT', 'A
 
 export function DeliveryOrderDetail() {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const id = useAppStore((s) => s.viewParams.id)
   const setView = useAppStore((s) => s.setView)
   const [order, setOrder] = React.useState<Order | null>(null)
@@ -154,7 +156,7 @@ export function DeliveryOrderDetail() {
 
   const advance = async (next: string) => {
     if (!order) return
-    if (next !== 'DELIVERED' && !window.confirm(`${order.orderCode} — ${t(`delivery.action.${next}`) || t(`delivery.status.${next}`) || next}?`)) return
+    if (next !== 'DELIVERED' && !await confirm(`${order.orderCode} — ${t(`delivery.action.${next}`) || t(`delivery.status.${next}`) || next}?`)) return
     setBusy(true)
     setOtpError(null)
     try {
@@ -218,6 +220,7 @@ export function DeliveryOrderDetail() {
 
   return (
     <div className="space-y-5 pb-20 text-sw-ink min-[600px]:space-y-8 min-[600px]:pb-8">
+      {confirmDialog}
       <div className="flex items-center justify-between gap-3">
         <BackButton onClick={() => setView('del-orders')}>{t('common.back')}</BackButton>
         <button
@@ -392,7 +395,7 @@ export function DeliveryOrderDetail() {
                   icon={<Package className="h-5 w-5" aria-hidden />}
                   title={it.medicineName}
                   sub={`${t('delivery.qty')} ${it.quantity}`}
-                  right={<span className="text-lg font-extrabold tabular-nums text-sw-forest">{formatINR(it.price * it.quantity)}</span>}
+                  right={<span className="text-lg font-bold tabular-nums text-sw-forest">{formatINR(it.price * it.quantity)}</span>}
                 />
               </div>
             ))}
@@ -453,7 +456,7 @@ export function DeliveryOrderDetail() {
 
       {/* Action zone: sticky on phone so the primary CTA stays under the thumb */}
       <section
-        className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 rounded-card border border-sw-hairline bg-sw-card/95 p-5 shadow-[0_12px_32px_-20px_rgb(11_61_42/0.35)] sm:p-6 min-[600px]:bottom-4"
+        className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 rounded-card border border-sw-hairline bg-sw-card/95 p-5 shadow-[0_12px_32px_-20px_rgb(11_61_42/0.35)] sm:p-6 min-[600px]:bottom-4"
         aria-label={t('delivery.statusActions')}
       >
         <Eyebrow>{t('delivery.statusActions')}</Eyebrow>
@@ -586,7 +589,7 @@ export function DeliveryOrderDetail() {
           <input value={failReason} onChange={(e) => setFailReason(e.target.value)} placeholder={t('lab.cancelReason')} className="mt-3 min-h-12 w-full rounded-2xl border border-input bg-sw-card px-5 text-base text-sw-ink" />
           <button type="button" disabled={busy || failReason.trim().length < 3}
             onClick={async () => {
-              if (!window.confirm(`${t('order.status.FAILED')}: ${order.orderCode}?`)) return
+              if (!await confirm(`${t('order.status.FAILED')}: ${order.orderCode}?`)) return
               setBusy(true)
               try {
                 await api.post(`/delivery/orders/${order.id}/status`, { status: 'FAILED', reason: failReason.trim() })

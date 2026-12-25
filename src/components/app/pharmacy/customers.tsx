@@ -125,8 +125,8 @@ export function PhCustomers() {
         sub={t('pro3.pharm.customersHint')}
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-              <RefreshCw className="h-4 w-4" aria-hidden />
+            <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined}>
+              <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden />
               <span className="hidden sm:inline">{t('common.refresh')}</span>
             </Button>
             <ArrowButton onClick={() => setView('ph-assisted')}>
@@ -211,7 +211,7 @@ export function PhCustomers() {
                         meta={<AgePill t={t} iso={c.lastOrderAt} open={false} />}
                         status={c.orderCount > 1 ? t('pharmv6.customers.repeat') : undefined}
                         statusTone="olive"
-                        right={<span className="text-lg font-extrabold tabular-nums text-sw-forest">{formatINR(c.totalSpent)}</span>}
+                        right={<span className="text-lg font-bold tabular-nums text-sw-forest">{formatINR(c.totalSpent)}</span>}
                       />
                       <div
                         role="img"

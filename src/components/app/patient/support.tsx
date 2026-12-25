@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -236,7 +237,8 @@ function TicketDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
+      <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
+          <LocalizedDialogClose />
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest pe-12">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
@@ -462,11 +464,7 @@ export function SupportView() {
             return (
               <Card
                 key={tk.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => setDetailId(tk.id)}
-                onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); if (e.key === 'Enter' || e.key === ' ') setDetailId(tk.id) }}
-                className="p-card p-rise cursor-pointer transition-[color,background-color,border-color,transform] hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none motion-safe:active:scale-[0.99]"
+                className="p-card p-rise relative transition-[color,background-color,border-color,transform] hover:border-sw-olive/50 motion-safe:active:scale-[0.99]"
               >
                 <CardContent className="space-y-3 px-5 sm:px-6">
                   <div className="flex items-start justify-between gap-2">
@@ -476,7 +474,7 @@ export function SupportView() {
                     </div>
                     <ChevronRight className="size-5 shrink-0 text-sw-olive rtl:-scale-x-100" aria-hidden="true" />
                   </div>
-                  <p className="break-words text-lg font-semibold text-sw-forest">{tk.subject}</p>
+                  <p className="break-words text-lg font-semibold text-sw-forest"><button type="button" onClick={() => setDetailId(tk.id)} className="cursor-pointer text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-[3px] focus-visible:after:ring-sw-olive/50">{tk.subject}</button></p>
                   {last && (
                     <p className="line-clamp-2 text-base leading-relaxed text-sw-muted">
                       <span className="font-semibold text-sw-forest">
@@ -508,7 +506,8 @@ export function SupportView() {
 
       {/* Create dialog */}
       <Dialog open={createOpen} onOpenChange={(o) => { setCreateOpen(o); if (!o) resetForm() }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-md">
+        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-md">
+          <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest pe-12">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">

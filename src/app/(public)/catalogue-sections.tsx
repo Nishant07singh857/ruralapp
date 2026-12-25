@@ -84,7 +84,7 @@ export function CatalogueIndexSection({
           lives in the single disclaimer, not repeated three times
           up the page (re-audit 7). */}
       <form action="/medicines/all" method="get" role="search" className="mt-8 flex max-w-xl items-center gap-2">
-        <div className="flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-[14px] border border-input bg-sw-card py-1 pe-1.5 ps-5 transition focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+        <div className="flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-[0.75rem] border border-input bg-sw-card py-1 pe-1.5 ps-5 transition focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40">
           <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
           <label className="sr-only" htmlFor="catalogue-search">{t('common.search')}</label>
           <input
@@ -125,6 +125,15 @@ export function CatalogueIndexSection({
         </button>
       </form>
       <p className="mt-3 max-w-xl text-sm leading-relaxed text-sw-muted">{t('pub.cat.searchScope')}</p>
+      {medicines.length > 0 ? (
+        <p role="status" className="mt-2 max-w-xl text-base font-semibold text-sw-muted">
+          {(() => {
+            const v = t('pub.dir.showing', { shown: visible.length, total: medicines.length })
+            return v === 'pub.dir.showing' ? `Showing ${visible.length} of ${medicines.length}` : v
+          })()}
+          {medicines.length >= 200 ? ` · ${(() => { const v = t('pub.dir.moreMayExist'); return v === 'pub.dir.moreMayExist' ? 'More may be available — search to narrow the list.' : v })()}` : ''}
+        </p>
+      ) : null}
       {initialQuery ? (
         <p className="mt-2">
           <Link prefetch={false} href="/medicines/all" className="pressable inline-flex min-h-12 items-center rounded-full border border-input bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
@@ -252,12 +261,12 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
       <dl className="mt-8 overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card">
         {facts.map(([label, value], i) => (
           <div key={label} className={`grid grid-cols-1 gap-0.5 px-5 py-4 text-base sm:grid-cols-[12rem_1fr] sm:gap-4 sm:px-6 ${i > 0 ? 'border-t border-sw-hairline' : ''}`}>
-            <dt className="text-sm font-extrabold uppercase tracking-[0.1em] text-sw-olive sm:pt-0.5">{label}</dt>
+            <dt className="text-sm font-bold uppercase tracking-[0.1em] text-sw-olive sm:pt-0.5">{label}</dt>
             <dd className="min-w-0 break-words font-medium text-sw-ink">{value}</dd>
           </div>
         ))}
         <div className="grid grid-cols-1 gap-0.5 border-t border-sw-hairline bg-sw-sage/70 px-5 dark:bg-white/10 py-4 text-base sm:grid-cols-[12rem_1fr] sm:gap-4 sm:px-6">
-          <dt className="text-sm font-extrabold uppercase tracking-[0.1em] text-sw-olive sm:pt-0.5">{t('pub.cat.rxRule')}</dt>
+          <dt className="text-sm font-bold uppercase tracking-[0.1em] text-sw-olive sm:pt-0.5">{t('pub.cat.rxRule')}</dt>
           <dd className="min-w-0 font-medium text-sw-ink">{schedule}</dd>
         </div>
       </dl>
@@ -298,7 +307,7 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
                 <dl className="mt-3 space-y-1.5 border-t border-sw-hairline pt-3">
                   <div className="flex flex-wrap justify-between gap-x-3"><dt className="text-sw-muted">{t('pub.cat.manufacturer')}</dt><dd className="min-w-0 break-words text-right font-medium">{option.medicine.manufacturer ?? '—'}</dd></div>
                   <div className="flex flex-wrap justify-between gap-x-3"><dt className="text-sw-muted">{t('pub.cat.pack')}</dt><dd className="min-w-0 break-words text-right font-medium">{option.medicine.packSize ?? '—'}</dd></div>
-                  <div className="flex flex-wrap justify-between gap-x-3"><dt className="text-sw-muted">MRP</dt><dd className="font-extrabold tabular-nums text-sw-forest">{option.medicine.mrpPaise !== null ? formatINR(option.medicine.mrpPaise) : t('med.substitutes.priceUnknown')}</dd></div>
+                  <div className="flex flex-wrap justify-between gap-x-3"><dt className="text-sw-muted">MRP</dt><dd className="font-bold tabular-nums text-sw-forest">{option.medicine.mrpPaise !== null ? formatINR(option.medicine.mrpPaise) : t('med.substitutes.priceUnknown')}</dd></div>
                 </dl>
               </li>
             ))}
@@ -329,7 +338,7 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
                     </td>
                     <td className="px-5 py-3">{option.medicine.manufacturer ?? '—'}</td>
                     <td className="px-5 py-3">{option.medicine.packSize ?? '—'}</td>
-                    <td className="px-5 py-3 font-extrabold tabular-nums text-sw-forest">{option.medicine.mrpPaise !== null ? formatINR(option.medicine.mrpPaise) : t('med.substitutes.priceUnknown')}</td>
+                    <td className="px-5 py-3 font-bold tabular-nums text-sw-forest">{option.medicine.mrpPaise !== null ? formatINR(option.medicine.mrpPaise) : t('med.substitutes.priceUnknown')}</td>
                     <td className="px-5 py-3">
                       <span className={`inline-block rounded-full px-3 py-1.5 text-sm font-bold ${diffTone(option)}`}>{diffText(option)}</span>
                     </td>

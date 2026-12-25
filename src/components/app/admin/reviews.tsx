@@ -13,6 +13,7 @@ import { Star, RefreshCw, CheckCircle2, EyeOff, Ban, ShieldAlert } from 'lucide-
 import { ErrorState } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { AdminHero, HeroStat, SkeletonRows, AgePill } from './shared'
 import { Segmented } from '@/components/design/segmented'
 import { EmptyArt } from '@/components/design/empty-art'
@@ -46,6 +47,7 @@ const FILTERS = [
 
 export function AdminReviews() {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const [filter, setFilter] = React.useState<string>('PENDING_REVIEW')
   const [items, setItems] = React.useState<AdminReview[]>([])
   const [pendingCount, setPendingCount] = React.useState<number | null>(null)
@@ -73,11 +75,12 @@ export function AdminReviews() {
   }, [load])
 
   const act = async (id: string, action: 'APPROVE' | 'HIDE' | 'REJECT', who = '') => {
-    if (action !== 'APPROVE' && !window.confirm(`${action}: ${who}?`)) return
+    const actionLabel = action === 'APPROVE' ? t('admin.approve') : action === 'HIDE' ? t('review.hide') : t('admin.reject')
+    if (action !== 'APPROVE' && !(await confirm(`${actionLabel}: ${who}?`, { destructive: action === 'REJECT' }))) return
     setBusyId(id)
     try {
       await api.patch(`/admin/reviews/${id}`, { action })
-      toast.success(t('admin4.reviews.actionDone', { action }))
+      toast.success(t('admin4.reviews.actionDone', { action: actionLabel }))
       await load()
     } catch (e: any) {
       toast.error(friendlyError(e))
@@ -88,6 +91,7 @@ export function AdminReviews() {
 
   return (
     <div className="space-y-5 pb-8 text-sw-ink">
+      {confirmDialog}
       <AdminHero
         eyebrow={t('admin4.reviews.eyebrow')}
         title={t('review.admin.title')}
@@ -95,8 +99,8 @@ export function AdminReviews() {
         value={fmtNumber((pendingCount ?? 0))}
         valueLabel={t('admin6.reviews.pendingLabel')}
         action={(
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
-            <RefreshCw className="size-5" aria-hidden="true" /><span className="hidden sm:inline">{t('common.refresh')}</span>
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+            <RefreshCw className={loading ? 'size-5 motion-safe:animate-spin' : 'size-5'} aria-hidden="true" /><span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
         )}
       >
@@ -127,9 +131,17 @@ export function AdminReviews() {
         </div>
       </div>
 
+      {error && items.length > 0 ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3">
+          <p className="text-base font-semibold text-destructive">{error}</p>
+          <button type="button" onClick={() => void load()} className="min-h-12 rounded-full border border-input bg-sw-card px-5 text-base font-bold text-sw-forest outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+            {t('common.retry')}
+          </button>
+        </div>
+      ) : null}
       {loading && items.length === 0 ? (
         <SkeletonRows label={t('admin4.reviews.loadingReviews')} rows={4} />
-      ) : error ? (
+      ) : error && items.length === 0 ? (
         <ErrorState message={error} onRetry={load} />
       ) : items.length === 0 ? (
         <EmptyArt kind="shield" title={t('admin4.reviews.nothingHere')} sub={t('admin4.reviews.noReviewsInThisState')} />

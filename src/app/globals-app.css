@@ -28,19 +28,22 @@
    .parcha/.aangan-rule = common/states + list-tools (panels),
    .scrollbar-thin = app-shell main/chat/sidebar, .status-dot = states. */
 @layer utilities {
-  /* ✦ eyebrow label above headlines. */
+  /* Eyebrow label above headlines: 14px floor tier, 600, sentence
+     case (matches design/eyebrow.tsx; all-caps read as template). */
   .sw-eyebrow {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
     font-size: 0.875rem;
+    line-height: 1.45;
     font-weight: 600;
-    letter-spacing: 0.08em; /* cap: wider tracking hurts Indic + scan */
-    text-transform: uppercase;
+    letter-spacing: 0;
     color: var(--sw-forest); /* olive = 4.21:1 on mint, fails AA */
   }
   .sw-eyebrow::before { content: "✦"; font-size: 0.75em; letter-spacing: 0; }
-  .dark .sw-eyebrow { color: var(--sw-lime); }
+  /* Dark: lime on dark fields = 10.31:1 bg / 8.76:1 card / 5.58:1
+     mint-dark — AA at 14px (was the 3.8:1 footer-eyebrow fail). */
+  .dark .sw-eyebrow { color: #e8c476; }
   /* Indic scripts: no uppercase, no wide/tight tracking (conjuncts). */
   html:not(:lang(en)) .sw-eyebrow,
   html:not(:lang(en)) [data-slot="eyebrow"] {
@@ -49,7 +52,7 @@
   }
   /* Clean wordmark: "Swasth" + lime/olive dot, no badge, no box.
      Usage: <span class="sw-wordmark">Swasth<span class="sw-wordmark-dot">.</span></span> */
-  .sw-wordmark { font-weight: 600; letter-spacing: -0.03em; line-height: 1; white-space: nowrap; }
+  .sw-wordmark { font-family: var(--font-geist-sans); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; white-space: nowrap; }
   .sw-wordmark-dot { color: var(--sw-olive); }
   .dark .sw-wordmark-dot { color: var(--sw-lime); }
   /* Parcha card: now a plain white hairline card, no stitched outline. */
@@ -66,7 +69,7 @@
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.animate-slide-up-fade { animation: slide-up-fade 0.18s ease-out; }
+.animate-slide-up-fade { animation: slide-up-fade var(--sw-motion-fast) ease-out; }
 
 /* ---- One premium density for every panel (no mode switch) ---- */
 .dense-stack { gap: 0.75rem; }
@@ -94,7 +97,7 @@
   --neem: #0b3b36; --neem-deep: #072a26;
   --haldi: #e8c476; --haldi-ink: #8a6414;
   --mitti: #faf7f0; --raat: #072a26; --parcha: #ffffff; --rekha: #dce5da;
-  --radius: 1.25rem;
+  --radius: 1rem;
   --shadow-parcha: 0 1px 2px rgb(11 59 54 / 0.05), 0 10px 30px -18px rgb(11 59 54 / 0.22);
   --shadow-lift: 0 2px 6px rgb(11 59 54 / 0.06), 0 24px 48px -24px rgb(11 59 54 / 0.32);
   font-variant-numeric: tabular-nums;
@@ -171,10 +174,10 @@
   from { opacity: 0; transform: scaleY(0.3); }
   to { opacity: 1; transform: scaleY(1); }
 }
-.sw-page-enter { animation: sw-page-in 300ms var(--ease-premium) both; }
-.sw-nav-in { animation: sw-nav-in 300ms var(--ease-premium) both; transform-origin: center; }
+.sw-page-enter { animation: sw-page-in var(--sw-motion-base) var(--ease-premium) both; }
+.sw-nav-in { animation: sw-nav-in var(--sw-motion-base) var(--ease-premium) both; transform-origin: center; }
 /* Progress ring arc sweep (vars set inline by ProgressRing). */
-.sw-ring-arc { animation: sw-ring-in 300ms var(--ease-premium) both; }
+.sw-ring-arc { animation: sw-ring-in var(--sw-motion-base) var(--ease-premium) both; }
 .sw-skeleton-dark {
   background-color: rgb(250 247 240 / 0.14);
   background-image: linear-gradient(100deg, transparent 30%, rgb(250 247 240 / 0.22) 50%, transparent 70%);
@@ -203,8 +206,20 @@
   60% { transform: scale(1.12); }
   100% { transform: scale(1); }
 }
-.sw-fade-up { animation: sw-fade-up 300ms var(--ease-premium) both; }
-.sw-pop { animation: sw-pop 300ms var(--ease-spring) both; }
+.sw-fade-up { animation: sw-fade-up var(--sw-motion-base) var(--ease-premium) both; }
+.sw-pop { animation: sw-pop var(--sw-motion-base) var(--ease-spring) both; }
 /* Sparkline draw-in: path carries pathLength=1 + dasharray 1. */
-.sw-draw { stroke-dasharray: 1; animation: sw-draw 300ms var(--ease-premium) both; }
-.sw-area-in { animation: sw-fade-up 300ms ease-out both; }
+.sw-draw { stroke-dasharray: 1; animation: sw-draw var(--sw-motion-base) var(--ease-premium) both; }
+.sw-area-in { animation: sw-fade-up var(--sw-motion-base) ease-out both; }
+
+/* Bottom-nav label floor: 14px/500 minimum (guide nav-mobile tier).
+   The patient tab pill ships text-[0.8rem] in mobile-nav.tsx (outside
+   this slice) = 12.8px at the 16px root, under the floor; this
+   unlayered rule lifts the label span only, and scales with
+   large-text because it is rem. Coordinator: drop once mobile-nav
+   uses text-xs font-medium itself. */
+@media (max-width: 599px) {
+  nav.fixed button > span > span { font-size: 0.875rem; line-height: 1.3; }
+  nav.fixed button[aria-current="page"] > span { font-weight: 600; }
+  nav.fixed button:not([aria-current="page"]) > span { font-weight: 500; }
+}

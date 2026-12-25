@@ -10,6 +10,7 @@
 // falls back to the key).
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { fmtDate } from './kit'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
@@ -72,6 +73,7 @@ function AbhaHeader({ title, subtitle, alert = false }: {
 
 export function AbhaPanel() {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const [status, setStatus] = React.useState<AbhaStatus | null>(null)
   const [consents, setConsents] = React.useState<ConsentArtefact[]>([])
   const [loading, setLoading] = React.useState(true)
@@ -132,7 +134,7 @@ export function AbhaPanel() {
   }
 
   const unlink = async () => {
-    if (!window.confirm(t('abha.unlinkConfirm'))) return
+    if (!await confirm(t('abha.unlinkConfirm'), { destructive: true })) return
     setBusy('unlink')
     try {
       await api.del('/abha/link')
@@ -176,6 +178,7 @@ export function AbhaPanel() {
   if (loading) {
     return (
       <Card className="p-card p-rise">
+      {confirmDialog}
         <CardContent className="px-5 sm:px-6">
           <LoadingState label={t('abha.loading')} rows={1} showLabel />
         </CardContent>

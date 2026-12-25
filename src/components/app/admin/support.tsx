@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm, LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { AdminHero, HeroStat, RowList, SkeletonRows, KpiGrid, AgePill } from './shared'
 import { StatHero } from '@/components/design/stat-hero'
 import { Segmented } from '@/components/design/segmented'
@@ -69,6 +70,7 @@ function TicketDetailDialog({
   onStatusChanged: () => void
 }) {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const socket = useRealtimeSocket()
   const [ticket, setTicket] = React.useState<AdminTicket | null>(null)
   const [messages, setMessages] = React.useState<Message[]>([])
@@ -138,8 +140,8 @@ function TicketDetailDialog({
 
   const updateStatus = async (status: string) => {
     if (!ticketId || !ticket) return
-    if ((ticket.status === 'CLOSED' || ticket.status === 'RESOLVED') && status === 'OPEN' && !window.confirm(t(`support.status.${status}`))) return
-    if (status === 'CLOSED' && !window.confirm(t(`support.status.${status}`))) return
+    if ((ticket.status === 'CLOSED' || ticket.status === 'RESOLVED') && status === 'OPEN' && !await confirm(t(`support.status.${status}`))) return
+    if (status === 'CLOSED' && !await confirm(t(`support.status.${status}`))) return
     setUpdatingStatus(true)
     try {
       await api.patch(`/support/tickets/${ticketId}`, { status })
@@ -155,7 +157,9 @@ function TicketDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
+      {confirmDialog}
+      <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
+          <LocalizedDialogClose />
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
             <Headphones className="h-5 w-5 text-sw-olive" />
@@ -306,8 +310,8 @@ export function AdminSupportView() {
         value={fmtNumber(stats.open)}
         valueLabel={t('admin6.support.openLabel')}
         action={(
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
-            <RefreshCw className="h-4 w-4" />
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+            <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
         )}

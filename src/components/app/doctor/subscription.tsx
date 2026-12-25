@@ -165,7 +165,7 @@ export function DocSubscriptionView() {
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className={`text-sm font-extrabold ${isPro ? 'text-sw-lime' : 'text-sw-forest'}`}>
+            <p className={`text-sm font-bold ${isPro ? 'text-sw-lime' : 'text-sw-forest'}`}>
               ✦ {t('sub.current')}
             </p>
             <h2 className={`mt-2 flex items-center gap-2 text-[1.75rem] font-semibold leading-[1.2] tracking-[-0.015em] ${isPro ? 'text-sw-cream' : 'text-sw-forest'}`}>
@@ -277,7 +277,7 @@ export function DocSubscriptionView() {
                 </Sticker>
               )}
             </div>
-            <p className="mt-3 text-[28px] font-extrabold leading-[1.15] tracking-[-0.02em] text-sw-forest tabular-nums">
+            <p className="mt-3 text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-sw-forest tabular-nums">
               {formatINR(0)}
               <span className="text-lg font-normal text-sw-muted"> {t('sub.perMonth')}</span>
             </p>
@@ -309,7 +309,7 @@ export function DocSubscriptionView() {
                 <Sticker tone="lime">{t('pro3.doc.sub.recommended')}</Sticker>
               )}
             </div>
-            <p className="mt-3 text-[32px] font-extrabold leading-[1.15] tracking-[-0.02em] text-sw-cream tabular-nums">
+            <p className="mt-3 text-[32px] font-bold leading-[1.15] tracking-[-0.02em] text-sw-cream tabular-nums">
               <Currency amount={doctorPro.monthly} />
               <span className="text-lg font-normal text-sw-cream"> {t('sub.perMonth')}</span>
             </p>

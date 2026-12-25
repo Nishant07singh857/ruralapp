@@ -51,7 +51,7 @@ describe("2A criticals", () => {
 
   it("mobile header is two rows with language in the main row", () => {
     const chrome = read("src/app/(public)/public-chrome.tsx");
-    expect(chrome).toContain('className="ms-auto md:hidden');
+    expect(chrome).toContain('className="ms-auto shrink-0 xl:hidden');
     expect(chrome).not.toContain("controls compressed into their own row");
   });
 

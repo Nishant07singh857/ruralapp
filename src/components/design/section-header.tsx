@@ -4,9 +4,10 @@ import { cn } from "@/lib/utils"
 import { Eyebrow } from "./eyebrow"
 
 /**
- * Clevaro section header: ✦ eyebrow + medium-weight headline whose
+ * Section header: eyebrow + sans headline (h1 32/40 weight 700,
+ * h2 24/28 weight 600 per the type scale in globals-base.css) whose
  * closing phrase (`accent`) is set in olive (light surfaces) or lime
- * (dark surfaces), optional supporting copy and CTA/action slot.
+ * (dark surfaces) — colour only, never italic. Optional copy/CTA.
  * All strings arrive as props — resolve i18n keys in the caller.
  */
 export function SectionHeader({
@@ -52,10 +53,13 @@ export function SectionHeader({
       ) : null}
       <Heading
         className={cn(
-          "font-semibold tracking-[-0.015em] text-balance",
+          "tracking-[-0.02em] text-balance",
+          headingLevel === 1 ? "font-bold" : "font-semibold",
           size === "lg"
-            ? "text-[2rem] leading-[1.1] sm:text-[2.625rem]"
-            : "text-[1.75rem] leading-[1.14] sm:text-[2.25rem]"
+            ? "text-4xl sm:text-5xl"
+            : headingLevel === 3
+              ? "text-lg sm:text-xl"
+              : "text-2xl sm:text-3xl"
         )}
       >
         {title}
@@ -71,7 +75,7 @@ export function SectionHeader({
       {copy ? (
         <p
           className={cn(
-            "max-w-prose text-base leading-relaxed sm:text-lg",
+            "max-w-prose text-base sm:text-lg",
             tone === "dark" ? "text-sw-cream/80" : "text-sw-muted"
           )}
         >

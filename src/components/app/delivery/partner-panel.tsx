@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Currency } from '@/components/app/common/states'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
 import { ArrowButton } from '@/components/design/arrow-button'
@@ -50,6 +51,7 @@ interface EarningsView {
 
 export function PartnerPanel() {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const [availability, setAvailability] = React.useState<AvailabilityView | null>(null)
   const [earnings, setEarnings] = React.useState<EarningsView | null>(null)
   const [unavailable, setUnavailable] = React.useState(false)
@@ -83,7 +85,7 @@ export function PartnerPanel() {
   const toggleAvailability = async () => {
     const goingAvailable = !availability?.profile?.available
     if (!goingAvailable && (availability?.activeDeliveries ?? 0) > 0 &&
-      !window.confirm(`${t('delivery.activeDeliveries')}: ${availability?.activeDeliveries} — ${t('delivery.goOffline')}?`)) return
+      !await confirm(`${t('delivery.activeDeliveries')}: ${availability?.activeDeliveries} — ${t('delivery.goOffline')}?`)) return
     setBusy(true)
     try {
       let coords: { latitude: number; longitude: number } | undefined
@@ -117,7 +119,7 @@ export function PartnerPanel() {
       toast.error(t('pro3.del.enterDeposit'))
       return
     }
-    if (!window.confirm(`${formatINR(Math.round(rupees * 100))} — ${t('delivery.declareDeposit')}?`)) return
+    if (!await confirm(`${formatINR(Math.round(rupees * 100))} — ${t('delivery.declareDeposit')}?`)) return
     setBusy(true)
     try {
       const res = await api.post<{ codOutstandingPaise: number }>('/delivery/cod/deposit', {
@@ -186,6 +188,7 @@ export function PartnerPanel() {
 
   return (
     <div id="delivery-earnings" className="grid scroll-mt-24 gap-4 lg:grid-cols-2">
+      {confirmDialog}
       {/* Availability — second on phone (earnings focal first),
           left column again on laptop */}
       <section className={`${cardClass} order-2 flex flex-col lg:order-1`} aria-label={t('pro3.del.availability')}>

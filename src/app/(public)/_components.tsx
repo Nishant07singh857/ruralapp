@@ -92,7 +92,7 @@ export function CtaRow({
         <Link
           href={secondary.href}
           prefetch={false}
-          className={`pressable inline-flex min-h-14 items-center rounded-[14px] border px-6 py-3 text-base font-bold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${tone === 'dark' ? 'border-white/35 text-white hover:bg-white/10' : 'border-sw-hairline bg-sw-card text-sw-forest hover:border-sw-olive/50 hover:bg-sw-sage'}`}
+          className={`pressable inline-flex min-h-14 items-center rounded-[0.75rem] border px-6 py-3 text-base font-bold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${tone === 'dark' ? 'border-white/35 text-white hover:bg-white/10' : 'border-sw-hairline bg-sw-card text-sw-forest hover:border-sw-olive/50 hover:bg-sw-sage'}`}
         >
           {secondary.label}
         </Link>

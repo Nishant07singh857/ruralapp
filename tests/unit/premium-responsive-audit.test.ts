@@ -111,7 +111,7 @@ describe('premium responsive audit layer', () => {
     // rail (active label clipped mid-word) with a non-sticky
     // five-column icon+label grid under a compact sticky top row.
     expect(home).toContain('grid grid-cols-2 gap-3 sm:hidden')
-    expect(chrome).toContain('grid grid-cols-5')
+    expect(chrome).toContain('grid-cols-5')
     expect(chrome).not.toContain('sw-phone-rail')
     expect(home).toContain("t('pub2.hero.mobileSub')")
     // Login ke baad patient panel app hai: uska bottom nav preserve.

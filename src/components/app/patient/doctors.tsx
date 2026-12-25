@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { useCreateReview, useDoctors, useReviews } from '@/lib/query/hooks'
 import { api } from '@/lib/api-client'
 import { Button } from '@/components/ui/button'
@@ -126,7 +127,8 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-card sm:max-w-lg">
+      <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-card sm:max-w-lg">
+          <LocalizedDialogClose />
         <DialogHeader className="text-start">
           <Eyebrow>{t('review.reviewsTab')}</Eyebrow>
           <DialogTitle className="text-2xl font-medium tracking-tight text-sw-forest pe-12">
@@ -200,7 +202,8 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
 
         {/* Write review dialog */}
         <Dialog open={writeOpen} onOpenChange={setWriteOpen}>
-          <DialogContent className="rounded-card border-sw-hairline bg-sw-card sm:max-w-md max-h-[90dvh] overflow-y-auto">
+          <DialogContent showCloseButton={false} className="rounded-card border-sw-hairline bg-sw-card sm:max-w-md max-h-[90dvh] overflow-y-auto">
+          <LocalizedDialogClose />
             <DialogHeader className="text-start">
               <DialogTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest pe-12">
                 <Star className="size-6 fill-sw-olive text-sw-olive" aria-hidden />

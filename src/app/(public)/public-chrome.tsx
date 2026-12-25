@@ -23,7 +23,7 @@ import { LargeTextToggle } from '@/components/design/large-text-toggle'
 import { VoiceNavButton } from '@/components/app/common/voice-nav'
 import { useRegisterServiceWorker } from '@/lib/offline/register-sw'
 import { useTheme } from '@/components/app/theme-provider'
-import { legalEntityDetails } from '@/lib/legal-entity'
+import { legalEntityDetails, supportContact } from '@/lib/legal-entity'
 
 export function PublicHeader() {
   useRegisterServiceWorker()
@@ -74,7 +74,7 @@ export function PublicHeader() {
         scrolled ? 'border-sw-hairline shadow-[0_18px_36px_-28px_rgba(11,59,54,0.55)]' : 'border-sw-hairline/60'
       }`}
     >
-      <div className="mx-auto flex w-full max-w-7xl items-center gap-x-4 px-5 py-1 sm:gap-x-6 sm:px-6 sm:py-2.5 lg:px-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-5 py-1 sm:gap-x-4 sm:px-6 sm:py-2.5 lg:px-8">
         <Link
           href="/"
           prefetch={false}
@@ -83,7 +83,7 @@ export function PublicHeader() {
         >
           <Wordmark label={t('app.name')} size="lg" tone="dark" />
         </Link>
-        <nav aria-label={t('pub.aria.nav')} className="hidden flex-1 items-center justify-center gap-2 md:flex">
+        <nav aria-label={t('pub.aria.nav')} className="hidden min-w-0 flex-1 items-center justify-center gap-1 xl:flex">
           {nav.map((i, idx) => {
             const active = pathname === i.href || (i.href !== '/' && pathname?.startsWith(`${i.href}/`))
             return (
@@ -92,7 +92,7 @@ export function PublicHeader() {
                 href={i.href}
                 prefetch={false}
                 aria-current={active ? 'page' : undefined}
-                className={`relative inline-flex min-h-12 items-center rounded-full px-4 text-sm font-semibold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${
+                className={`relative inline-flex min-h-12 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-sm font-semibold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${
                   active ? 'bg-sw-forest text-white shadow-[0_12px_24px_-14px_rgba(11,59,54,0.7)] dark:bg-sw-lime dark:text-sw-forest' : 'text-sw-muted hover:bg-sw-mint hover:text-sw-forest'
                 }`}
               >
@@ -102,24 +102,24 @@ export function PublicHeader() {
             )
           })}
         </nav>
-        <LanguageMenu className="ms-auto hidden md:block" />
-        <LargeTextToggle label={t('a11y.largeText')} className="ms-auto hidden md:flex" />
+        <LanguageMenu className="ms-auto hidden shrink-0 xl:block" />
+        <LargeTextToggle label={t('a11y.largeText')} className="hidden shrink-0 xl:flex" />
         {/* Voice navigation (patient section): say a page, it opens.
             Desktop in the main row; phones get it in the rail row below
             so the main row never overflows. */}
-        <VoiceNavButton surface="public" className="ms-auto hidden md:block" />
+        <VoiceNavButton surface="public" className="hidden shrink-0 xl:block" />
         <button
           type="button"
           onClick={toggleTheme}
           aria-label={t('pubv2.toggleTheme')}
           aria-pressed={theme === 'dark'}
-          className="pressable ms-auto hidden h-12 w-12 shrink-0 items-center justify-center rounded-full border border-input bg-sw-card text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 md:ms-0 md:flex"
+          className="pressable hidden h-12 w-12 shrink-0 items-center justify-center rounded-full border border-input bg-sw-card text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 xl:flex"
         >
           {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
         </button>
         {/* Phone: language stays visible in the main row (compact
             header, re-audit: the old 3-row sticky bar ate ~190px). */}
-        <LanguageMenu align="center" className="ms-auto md:hidden [&>button]:min-h-11 [&>button]:px-2.5 max-[380px]:[&_svg:first-child]:hidden" />
+        <LanguageMenu align="center" className="ms-auto shrink-0 xl:hidden [&>button]:min-h-11 [&>button]:max-w-[9.5rem] [&>button]:px-2.5 max-[380px]:[&_svg:first-child]:hidden" />
         {/* prefetch off: /login pulls the whole AppShell chunk set;
             prefetching it from every public page competed with LCP
             on Slow 4G (~64 KB unused JS in Lighthouse). */}
@@ -144,7 +144,7 @@ export function PublicHeader() {
         label always visible; the old scrolling rail showed ~1.3
         chips and clipped the active label mid-word. Voice / large
         text / theme sit in a quiet toolbar under the grid. */}
-    <div className="border-b border-sw-hairline/70 bg-sw-cream text-sw-ink dark:bg-[#071f1b] md:hidden">
+    <div className="border-b border-sw-hairline/70 bg-sw-cream text-sw-ink dark:bg-[#071f1b] xl:hidden">
       {/* Fix round 5: the active state is a pill behind the ICON only
           (Material-style indicator), never a tall oval behind icon +
           label — "Medicines"/"Pharmacy" spilled across that oval's
@@ -152,12 +152,9 @@ export function PublicHeader() {
           cell is shorter; voice / large-text / theme share one compact
           labelled row instead of a floating unlabelled toolbar, so
           pre-hero chrome drops from ~194px to ~165px. */}
-      {/* Home phones skip this nav grid: the hero task grid directly
-          below repeats the same four destinations (re-audit 7
-          duplication) and acts as the home navigation; the labelled
-          voice/large/theme toolbar below stays. */}
-      {pathname === '/' ? null : (
-      <nav aria-label={t('pub.aria.nav')} className="grid grid-cols-5 px-2 pt-1">
+      {/* Same nav grid on EVERY page incl. home (report §4: mobile
+          header consistency) — home no longer drops navigation. */}
+      <nav aria-label={t('pub.aria.nav')} className="mx-auto grid max-w-2xl grid-cols-5 px-2 pt-1">
         {nav.map((i) => {
           const active = pathname === i.href || (i.href !== '/' && pathname?.startsWith(`${i.href}/`))
           return (
@@ -178,13 +175,12 @@ export function PublicHeader() {
               >
                 <i.icon className="h-[1.125rem] w-[1.125rem] shrink-0" />
               </span>
-              <span className={`max-w-full whitespace-nowrap text-[0.6875rem] leading-tight ${active ? 'font-extrabold' : 'font-semibold'}`}>{i.label}</span>
+              <span className={`max-w-full whitespace-nowrap text-[0.6875rem] leading-tight ${active ? 'font-bold' : 'font-semibold'}`}>{i.label}</span>
             </Link>
           )
         })}
       </nav>
-      )}
-      <div className="flex items-center justify-center gap-2 px-4 pb-1">
+      <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0 px-4 pb-1">
         <span className="flex items-center gap-1.5">
           <VoiceNavButton surface="public" align="end" className="[&_button]:h-11 [&_button]:min-h-11 [&_button]:min-w-11" />
           <span aria-hidden className="text-xs font-semibold text-sw-muted">{t('pubv2.voiceLabel')}</span>
@@ -251,6 +247,7 @@ export function PublicFooter() {
     { href: '/login', label: t('pub.foot.login') },
   ]
   const entity = legalEntityDetails()
+  const support = supportContact()
   return (
     <footer className="relative mt-4 overflow-hidden rounded-t-[2.5rem] border-t-2 border-sw-lime/60 bg-[linear-gradient(180deg,#0b3b36,#06231f)] px-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-8 text-white sm:px-6 sm:pb-12 sm:pt-14 lg:px-8">
       <div className="relative mx-auto max-w-7xl">
@@ -302,6 +299,29 @@ export function PublicFooter() {
             </nav>
           </details>
           {col(t('pub6.legal.eyebrow'), legalLinks, true, 'hidden md:block')}
+        </div>
+        {/* Emergency + public support (report §3.6/§4): 112 always
+            reachable from the footer; support email/phone render
+            only when the owner publishes them (legal-entity config)
+            — otherwise the honest no-public-contact line, never an
+            invented mailbox or number. */}
+        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/15 pt-5 sm:mt-12">
+          <a href="tel:112" className="pressable inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-4 font-bold text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-lime/70">
+            {t('pub.doc.em.t')}: 112
+          </a>
+          {support.published ? (
+            <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-sw-cream/85">
+              {support.email ? (
+                <a href={`mailto:${support.email}`} className="pressable inline-flex min-h-12 items-center break-all rounded-full font-bold text-sw-lime underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-sw-lime/70">{support.email}</a>
+              ) : null}
+              {support.phone ? (
+                <a href={`tel:${support.phoneHref}`} className="pressable inline-flex min-h-12 items-center whitespace-nowrap rounded-full font-bold text-sw-lime underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-sw-lime/70">{support.phone}</a>
+              ) : null}
+              {support.hours ? <span>{support.hours}</span> : null}
+            </span>
+          ) : (
+            <span className="max-w-xl text-base leading-relaxed text-sw-cream/85">{t('pub6.contact.noPublic')}</span>
+          )}
         </div>
         <div className="mt-5 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-4 sm:mt-14 sm:pt-7">
           {/* Honest entity line: the registered name appears only

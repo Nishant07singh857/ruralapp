@@ -18,7 +18,8 @@ import { RichRow } from '@/components/design/rich-row'
 import { Timeline } from '@/components/design/timeline'
 import { CtaRow, FaqList } from './_components'
 import { PublicDirectoryLazy } from './directory-lazy'
-import { legalEntityDetails } from '@/lib/legal-entity'
+import { supportContact } from '@/lib/legal-entity'
+import { HelpFaqSearch } from './help-faq-search'
 
 type T = TFunc
 const faqs = (t: T, prefix: string, indices: number[]) =>
@@ -114,7 +115,7 @@ function Features({ t, prefix, icons, heading, layout = 'bento', eyebrow }: {
           {icons.map((Icon, i) => (
             <li key={i} className={`flex items-start gap-4 px-5 py-5 sm:px-7 ${i > 0 ? 'border-t border-sw-hairline' : ''}`}>
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
-                {layout === 'steps' ? <span className="text-base font-extrabold">{i + 1}</span> : <Icon className="h-6 w-6" aria-hidden />}
+                {layout === 'steps' ? <span className="text-base font-bold">{i + 1}</span> : <Icon className="h-6 w-6" aria-hidden />}
               </span>
               <span className="min-w-0">
                 <span className="block text-lg font-bold tracking-[-0.01em] text-sw-ink">{t(`${prefix}.f${i + 1}t`)}</span>
@@ -138,7 +139,7 @@ function Features({ t, prefix, icons, heading, layout = 'bento', eyebrow }: {
           return (
             <article
               key={i}
-              className={`relative overflow-hidden rounded-card p-6 transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,59,54,0.55)] sm:p-7 ${c.tone} ${layout === 'bento' && (i === 0 || i === icons.length - 1) ? 'sm:col-span-2' : ''}`}
+              className={`relative overflow-hidden rounded-card p-6 sm:p-7 ${c.tone} ${layout === 'bento' && (i === 0 || i === icons.length - 1) ? 'sm:col-span-2' : ''}`}
             >
               <span className={`relative flex h-14 w-14 items-center justify-center rounded-full ${c.chip}`}>
                 <Icon className="h-7 w-7" aria-hidden />
@@ -253,14 +254,19 @@ function CrossLink({ text, href, label }: { text: string; href: string; label: s
  *  email when legal config has one, else a plain statement that no
  *  public email/phone exists yet and support is in-app after login. */
 function ContactHonesty({ t, tone = 'light' }: { t: T; tone?: 'light' | 'dark' }) {
-  const email = legalEntityDetails().supportEmail
+  const support = supportContact()
   const cls = tone === 'dark' ? 'text-sw-cream/85' : 'text-sw-muted'
   const linkCls = tone === 'dark' ? 'text-sw-lime' : 'text-sw-forest'
-  if (email) {
+  if (support.published) {
     return (
-      <p className={`text-base leading-relaxed ${cls}`}>
-        {t('pub.a11y.report.email')}{' '}
-        <a href={`mailto:${email}`} className={`pressable inline-flex min-h-12 items-center break-all rounded-full font-bold underline underline-offset-4 ${linkCls}`}>{email}</a>
+      <p className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-base leading-relaxed ${cls}`}>
+        {support.email ? (
+          <a href={`mailto:${support.email}`} className={`pressable inline-flex min-h-12 items-center break-all rounded-full font-bold underline underline-offset-4 ${linkCls}`}>{support.email}</a>
+        ) : null}
+        {support.phone ? (
+          <a href={`tel:${support.phoneHref}`} className={`pressable inline-flex min-h-12 items-center whitespace-nowrap rounded-full font-bold underline underline-offset-4 ${linkCls}`}>{support.phone}</a>
+        ) : null}
+        {support.hours ? <span>{support.hours}</span> : null}
       </p>
     )
   }
@@ -283,7 +289,7 @@ export function MedicinesSectionView({ t }: { t: TFunc }) {
             <div className="mt-7"><CtaRow primary={{ href: '/app/medicines', label: t('pub.med.cta1') }} secondary={{ href: '/app/requests/new', label: t('pub.med.cta2') }} /></div>
             <ul className="mt-6 flex flex-wrap gap-2">
               {[t('pub6.hero.sentChip'), t('pub6.hero.replyChip'), t('pub2.check2')].map((c) => (
-                <li key={c} className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-3.5 py-2 text-sm font-bold text-sw-forest">
+                <li key={c} className="inline-flex items-center gap-1.5 text-sm font-bold text-sw-forest">
                   <Check className="h-4 w-4 shrink-0" aria-hidden /> {c}
                 </li>
               ))}
@@ -320,7 +326,7 @@ export function PharmaciesSectionView({ t }: { t: TFunc }) {
         chips={[t('pub2.check2'), t('pub2.check3')]}
       >
         <div className="mt-7">{/* One hero CTA here: the directory below is the browse path (CTA count varies per page, re-audit 6). */}
-          <CtaRow primary={{ href: '/partner-apply?role=PHARMACY', label: t('pub.pharm.cta1') }} /></div>
+          <CtaRow primary={{ href: '/partner-apply?role=PHARMACY', label: t('pub.pharm.cta1') }} secondary={{ href: '/medicines', label: t('pub.pharm.cross.l') }} /></div>
       </PageHero>
       <div className="mt-10 grid gap-4 sm:mt-14 lg:grid-cols-[1.4fr_1fr]">
         <div className="rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-8">
@@ -337,6 +343,10 @@ export function PharmaciesSectionView({ t }: { t: TFunc }) {
           <p className="relative mt-2 text-base leading-relaxed text-sw-muted">{t('pub.pharm.ver.d')}</p>
         </div>
       </div>
+      {/* Patient/partner clarity (report §4): this list is the
+          verified network, not live stock — patients send a request
+          and pharmacies reply; partners register above. */}
+      <p className="mt-10 max-w-3xl text-base leading-relaxed text-sw-muted sm:mt-14">{t('pub.pharm.faq5.a')}</p>
       <Directory t={t} kind="pharmacies" heading={t('pub.dir.pharmacies')} />
       <Features t={t} prefix="pub.pharm" layout="ledger" icons={[BellRing, Boxes, ClipboardList, Wallet]} heading={t('pub.pharm.ben.title')} />
       <FaqBlock t={t} prefix="pub.pharm" indices={[1, 2, 3]} layout="stack" headingKey="pub7.faq.pharm" />
@@ -415,10 +425,20 @@ export function HelpSectionView({ t }: { t: TFunc }) {
             <div className="mt-7"><CtaRow primary={{ href: '/app/support', label: t('pub.help.cta1') }} secondary={{ href: '/login', label: t('pub.help.cta2') }} /></div>
           </PageHero>
         </div>
-        <aside className="rounded-sheet bg-sw-mint p-6 dark:bg-white/5 sm:p-7 lg:col-span-5">
+        <aside className="space-y-4 lg:col-span-5">
+          {/* Emergency first (report §4): help must not bury 112. */}
+          <div className="rounded-sheet border border-sw-olive/40 bg-sw-mint/70 p-6 dark:bg-white/5 sm:p-7">
+            <h2 className="text-xl font-semibold tracking-[-0.01em] text-sw-forest">{t('pub.help.em.t')}</h2>
+            <p className="mt-2 text-base leading-relaxed text-sw-ink">{t('pub.help.em.d', { number: '112' })}</p>
+            <a href="tel:112" className="pressable mt-4 inline-flex min-h-12 items-center gap-2 whitespace-nowrap rounded-full bg-sw-forest px-5 font-bold text-white outline-none transition hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">
+              <PhoneCall className="h-5 w-5" aria-hidden /> 112
+            </a>
+          </div>
+          <div className="rounded-sheet bg-sw-mint p-6 dark:bg-white/5 sm:p-7">
           <h2 className="text-xl font-semibold tracking-[-0.01em] text-sw-forest">{t('pub6.help.still')}</h2>
           <p className="mt-2 text-base leading-relaxed text-sw-muted">{t('pub6.help.stillD')}</p>
           <div className="mt-3"><ContactHonesty t={t} /></div>
+          </div>
         </aside>
       </div>
 
@@ -447,7 +467,18 @@ export function HelpSectionView({ t }: { t: TFunc }) {
         <div className="lg:col-span-4">
           <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{t('pub.help.faq.title')}</h2>
         </div>
-        <div className="lg:col-span-8"><FaqList items={faqs(t, 'pub.help', [1, 2, 3, 4, 5, 6, 7, 8, 9])} /></div>
+        <div className="min-w-0 lg:col-span-8">
+          <HelpFaqSearch
+            items={faqs(t, 'pub.help', [1, 2, 3, 4, 5, 6, 7, 8, 9])}
+            searchLabel={t('common.search')}
+            clearLabel={t('v6.doc.common.clearSearch')}
+            noResultsLabel={t('pub.dir.empty')}
+            showingLabel={(shown, total) => {
+              const v = t('pub.dir.showing', { shown, total })
+              return v === 'pub.dir.showing' ? `Showing ${shown} of ${total}` : v
+            }}
+          />
+        </div>
       </div>
     </section>
   )

@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { useCreateReview, usePharmacies, usePharmacy, useReviews } from '@/lib/query/hooks'
 import { Button } from '@/components/ui/button'
 import { Eyebrow } from '@/components/design/eyebrow'
@@ -198,7 +199,8 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
 
       {/* Write dialog */}
       <Dialog open={writeOpen} onOpenChange={setWriteOpen}>
-        <DialogContent className="rounded-card border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-md max-h-[90dvh] overflow-y-auto">
+        <DialogContent showCloseButton={false} className="rounded-card border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-md max-h-[90dvh] overflow-y-auto">
+          <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 pe-12">
               <Star className="h-6 w-6 fill-sw-olive text-sw-olive" aria-hidden />
@@ -419,7 +421,8 @@ export function PharmaciesView() {
 
       {/* Pharmacy inventory dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-2xl">
+        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-2xl">
+          <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-2xl font-medium text-sw-forest pe-12">
               <Store className="h-6 w-6 text-sw-olive" aria-hidden />

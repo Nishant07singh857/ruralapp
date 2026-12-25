@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { formatPhoneIN } from '@/components/app/common/format-phone'
 import { api } from '@/lib/api-client'
 import {
@@ -98,9 +99,11 @@ const BUCKET_STATUSES: Record<Exclude<QueueBucket, 'all'>, string[]> = {
 // dashboard ki hi copy render karta tha (re-audit 2026-12-21).
 export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' | 'orders' } = {}) {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const setView = useAppStore((s) => s.setView)
   const [orders, setOrders] = React.useState<Order[]>([])
   const [loading, setLoading] = React.useState(true)
+  const [refreshing, setRefreshing] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [refreshedAt, setRefreshedAt] = React.useState<string>(new Date().toISOString())
   const [busyOrderId, setBusyOrderId] = React.useState<string | null>(null)
@@ -111,10 +114,11 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
   const [, setMinuteTick] = React.useState(0)
 
 
-  const load = React.useCallback(async (initial = false) => {
+  const load = React.useCallback(async (initial = false, manual = false) => {
     // Poll/refresh kabhi poori screen skeleton nahi banayega (audit P0):
     // sirf pehla load skeleton, baad me purani list wahi rehti hai.
     if (initial) setLoading(true)
+    if (manual) setRefreshing(true)
     try {
       const data = await api.get<{ items: Order[]; total: number }>('/delivery/orders')
       setOrders(data.items || [])
@@ -125,6 +129,7 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
       if (initial) toast.error(friendlyError(e))
     } finally {
       setLoading(false)
+      setRefreshing(false)
     }
   }, [])
 
@@ -159,7 +164,7 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
     const current = order.delivery?.status || 'ASSIGNED'
     const next = DELIVERY_NEXT[current]
     if (!next) return
-    if (next !== 'DELIVERED' && !window.confirm(`${order.orderCode} — ${t(`delivery.action.${next}`) || next}?`)) return
+    if (next !== 'DELIVERED' && !await confirm(`${order.orderCode} — ${t(`delivery.action.${next}`) || next}?`)) return
     setBusyOrderId(order.id)
     try {
       // For DELIVERED the partner must enter OTP — route them to the detail screen.
@@ -225,17 +230,20 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
     // parked above the bottom nav) as well as the nav itself; the
     // shell already pads for the nav, this covers the FAB.
     <div className="space-y-5 pb-20 text-sw-ink min-[600px]:space-y-8 min-[600px]:pb-8">
+      {confirmDialog}
       {mode === 'orders' ? (
         <section className="rounded-sheet bg-sw-mint p-4 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <Eyebrow className="text-sw-forest">{t('delivery.dashboard')}</Eyebrow>
             <button
               type="button"
-              onClick={() => void load()}
+              onClick={() => void load(false, true)}
+              disabled={refreshing}
+              aria-busy={refreshing || undefined}
               aria-label={t('common.refresh')}
               className={refreshPillClass}
             >
-              <RefreshCw className="h-5 w-5 motion-safe:transition-transform motion-safe:group-active:rotate-180" aria-hidden />
+              <RefreshCw className={refreshing ? 'h-5 w-5 motion-safe:animate-spin' : 'h-5 w-5 motion-safe:transition-transform motion-safe:group-active:rotate-180'} aria-hidden />
               <span className="hidden sm:inline">{t('common.refresh')}</span>
             </button>
           </div>
@@ -256,11 +264,13 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
           <Eyebrow className="text-sw-forest">{t('delivery.dashboard')}</Eyebrow>
           <button
             type="button"
-            onClick={() => void load()}
+            onClick={() => void load(false, true)}
+            disabled={refreshing}
+            aria-busy={refreshing || undefined}
             aria-label={t('common.refresh')}
             className={refreshPillClass}
           >
-            <RefreshCw className="h-5 w-5 motion-safe:transition-transform motion-safe:group-active:rotate-180" aria-hidden />
+            <RefreshCw className={refreshing ? 'h-5 w-5 motion-safe:animate-spin' : 'h-5 w-5 motion-safe:transition-transform motion-safe:group-active:rotate-180'} aria-hidden />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </button>
         </div>

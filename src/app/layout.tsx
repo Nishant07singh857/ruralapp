@@ -11,19 +11,23 @@ import { bcp47ForLang, dirForLang, isEnabledLang, renderedLangForChoice } from "
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-// Fonts: self-hosted Inter variable (Latin) + Noto Sans Indic subsets
+// Fonts: ONE sans everywhere (hero/headings/login/logo/UI) —
+// self-hosted Inter variable (Latin) + Noto Sans Indic subsets
 // (public/fonts/*.woff2, scripts/fetch-fonts.mjs) as one "Swasth Sans"
-// family with per-script unicode-range + font-display: swap in
-// globals.css — no Google Fonts at build or runtime, consistent Indic
-// rendering even on OEM Android builds with missing scripts, and the
-// browser downloads only the scripts on screen (latin preloaded below
-// when present). Files are fetched at build time by
-// scripts/fetch-fonts.mjs, not committed. System stack remains fallback.
+// family, real weights 400-700, per-script unicode-range +
+// font-display: swap in globals-base.css. No serif/display face
+// (removed 2026-12-25), no Google Fonts at build or runtime,
+// consistent Indic rendering even on OEM Android builds with missing
+// scripts, and the browser downloads only the scripts on screen
+// (latin preloaded below when present). Files are fetched at build
+// time by scripts/fetch-fonts.mjs, not committed. System stack is
+// the fallback.
 const fontVars = {
   "--font-geist-sans":
     "'Swasth Sans', 'Swasth Sans Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', Arial, sans-serif",
+  // Legacy alias: display resolves to the same sans, never a serif.
   "--font-display":
-    "'Swasth Display', 'Swasth Display Fallback', 'Fraunces', Georgia, 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', serif",
+    "'Swasth Sans', 'Swasth Sans Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', Arial, sans-serif",
   "--font-geist-mono":
     "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace",
 } as React.CSSProperties;
@@ -97,9 +101,7 @@ export const viewport: Viewport = { themeColor: "#0b3b36", width: "device-width"
 // baked into the pre-paint preload script below.
 const FONT_FILES = [
   "inter-latin-var",
-  "fraunces-latin-var",
   "noto-devanagari-400",
-  "tiro-devanagari-400",
   "noto-bengali-400",
   "noto-tamil-400",
   "noto-telugu-400",
@@ -127,8 +129,8 @@ function fontPreloadScript(): string {
     // cookie too — re-audit 6 found lang="en-IN" under full Hindi UI.
     "if(!l){var cm=document.cookie.match(/(?:^|; )swasth-lang=([^;]*)/);if(cm){try{l=decodeURIComponent(cm[1])}catch(_){}}if(l&&l!=='en'){document.documentElement.lang='hi-IN';document.documentElement.dir='ltr'}}" +
     "if(!l){l='en'}" +
-    "var m={hi:['noto-devanagari-400','tiro-devanagari-400'],mr:['noto-devanagari-400','tiro-devanagari-400'],bn:['noto-bengali-400'],ta:['noto-tamil-400'],te:['noto-telugu-400'],kn:['noto-kannada-400'],ml:['noto-malayalam-400'],gu:['noto-gujarati-400'],pa:['noto-gurmukhi-400'],or:['noto-oriya-400']};" +
-    "var f=['inter-latin-var'];if(l!=='hi'&&l!=='mr')f.push('fraunces-latin-var');if(m[l])f=f.concat(m[l]);if(l!=='en'&&l!=='hi'&&l!=='mr')f.push('noto-devanagari-400');" +
+    "var m={hi:['noto-devanagari-400'],mr:['noto-devanagari-400'],bn:['noto-bengali-400'],ta:['noto-tamil-400'],te:['noto-telugu-400'],kn:['noto-kannada-400'],ml:['noto-malayalam-400'],gu:['noto-gujarati-400'],pa:['noto-gurmukhi-400'],or:['noto-oriya-400']};" +
+    "var f=['inter-latin-var'];if(m[l])f=f.concat(m[l]);if(l!=='en'&&l!=='hi'&&l!=='mr')f.push('noto-devanagari-400');" +
     "for(var i=0;i<f.length;i++){if(avail.indexOf(f[i])<0)continue;var href='/fonts/'+f[i]+'.woff2';" +
     "if(document.querySelector('link[rel=\"preload\"][href=\"'+href+'\"]'))continue;" +
     "var e=document.createElement('link');e.rel='preload';e.as='font';e.type='font/woff2';e.crossOrigin='anonymous';e.href=href;document.head.appendChild(e)}}catch(_){}})()"
@@ -157,20 +159,17 @@ export default async function RootLayout({
         {/* Font preloads — ONE pre-paint script is the only source
             (audit P2 perf). The old JSX <link rel="preload"> pair was
             emitted TWICE in the prerendered HTML (React hoisting +
-            explicit <head>), and Fraunces Latin (67 KB) was preloaded
-            even for Hindi readers whose display serif is Tiro
-            Devanagari. This script mirrors the language resolution
+            explicit <head>). This script mirrors the language resolution
             in src/store/app-store.ts (explicit choice in swasth-store
             wins; otherwise English — owner rule 2026-12-24, the
             browser language never auto-switches) and preloads:
               - Inter Latin always (brand, digits, Latin UI text);
-              - Fraunces Latin only when the resolved language is
-                NOT hi/mr (Devanagari display = Tiro, below);
-              - the Indic body font for bn/ta/te/kn/ml/gu/pa/or,
-                plus Noto Devanagari + Tiro for hi/mr.
+              - the Indic font for bn/ta/te/kn/ml/gu/pa/or, plus
+                Noto Devanagari for hi/mr (headings included — one
+                sans, real 400-700 weights, no faux bold).
             English users pay nothing extra on metered data; Hindi
-            users no longer swap LCP text from a fallback face, nor
-            download Fraunces they will not read. Only files that
+            users no longer swap LCP text from a fallback face.
+            Only files that
             exist on disk are listed (fetched at build time by
             scripts/fetch-fonts.mjs, not committed — preloading a
             missing file would waste a request), and the script

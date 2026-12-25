@@ -87,6 +87,51 @@ export function legalEntityDetails(
  * a consent recorded today can never be misread as consent to a notice
  * version that did not exist.
  */
+/**
+ * Public support contact (report §3.6: a user stuck at login had no
+ * public support path). Structure only — values are owner-published
+ * env vars, never invented here:
+ *   NEXT_PUBLIC_LEGAL_SUPPORT_EMAIL  (shared with legal pages above)
+ *   NEXT_PUBLIC_LEGAL_SUPPORT_PHONE  (optional, e.g. a helpline)
+ *   NEXT_PUBLIC_LEGAL_SUPPORT_HOURS  (optional, free text as published)
+ * Deliberately NOT part of `configured`/`missing`: a support phone is
+ * optional (email-only support is legitimate), so it must not block
+ * the legal-entity completeness signal. Malformed values are dropped
+ * to null rather than rendered as a broken mailto:/tel: link.
+ */
+export interface SupportContact {
+  email: string | null
+  phone: string | null
+  /** tel: href value (digits/+ only), null when phone is null. */
+  phoneHref: string | null
+  hours: string | null
+  /** True when at least one real contact channel is published. */
+  published: boolean
+}
+
+export const SUPPORT_ENV_VARS = {
+  email: 'NEXT_PUBLIC_LEGAL_SUPPORT_EMAIL',
+  phone: 'NEXT_PUBLIC_LEGAL_SUPPORT_PHONE',
+  hours: 'NEXT_PUBLIC_LEGAL_SUPPORT_HOURS',
+} as const
+
+export function supportContact(
+  env: Record<string, string | undefined> = process.env,
+): SupportContact {
+  const rawEmail = clean(env[SUPPORT_ENV_VARS.email])
+  const email = rawEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail) ? rawEmail : null
+  const rawPhone = clean(env[SUPPORT_ENV_VARS.phone])
+  const digits = rawPhone?.replace(/[^\d+]/g, '') ?? ''
+  const phone = rawPhone && /^\+?\d{10,15}$/.test(digits) ? rawPhone : null
+  return {
+    email,
+    phone,
+    phoneHref: phone ? digits : null,
+    hours: clean(env[SUPPORT_ENV_VARS.hours]),
+    published: Boolean(email || phone),
+  }
+}
+
 export function legalNoticeStamp(
   env: Record<string, string | undefined> = process.env,
 ): { noticeVersion: string | null; noticeEffectiveDate: string | null; noticePending: boolean } {

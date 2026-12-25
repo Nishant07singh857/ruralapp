@@ -80,7 +80,7 @@ describe('fix round 7', () => {
     expect(legal).not.toContain('max-w-3xl px-5')
   })
 
-  it('voice mic is smaller and the typed shell is 14px', () => {
+  it('voice mic is smaller and the typed shell is 12px', () => {
     for (const f of [
       'src/components/app/patient/voice-first-entry.tsx',
       'src/components/app/patient/voice-hero.tsx',
@@ -88,10 +88,10 @@ describe('fix round 7', () => {
       const src = read(f)
       expect(src, f).toContain('size-32')
       expect(src, f).not.toContain('size-44')
-      expect(src, f).toContain('rounded-[14px] border border-input bg-sw-card p-1.5')
+      expect(src, f).toContain('rounded-[0.75rem] border border-input bg-sw-card p-1.5')
       expect(src, f).not.toContain('rounded-2xl border border-input')
     }
-    expect(read('src/components/app/common/voice-nav-panel.tsx')).toContain('rounded-[14px] border border-input')
+    expect(read('src/components/app/common/voice-nav-panel.tsx')).toContain('rounded-[0.75rem] border border-input')
   })
 
   it('gold eyebrow token passes AA on light fields', () => {

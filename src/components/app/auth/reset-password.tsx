@@ -48,6 +48,8 @@ export function ResetPasswordScreen() {
       // Token must not live on in history/screenshots/shared links.
       url.searchParams.delete('token')
       window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+      // Link carried the code: go straight to the new password.
+      window.setTimeout(() => document.getElementById('reset-newpw')?.focus(), 50)
     }
   }, [])
 
@@ -130,14 +132,17 @@ export function ResetPasswordScreen() {
                     type="password"
                     value={token}
                     onChange={(e) => { const v = e.target.value.trim(); const m = v.match(/[?&]token=([^&\s]+)/); setToken(m ? decodeURIComponent(m[1]) : v); if (invalidField === 'token') { setInvalidField(null); setError(null) } }}
-                    placeholder="••••••••"
+                    placeholder={(() => { const v = t('auth.reset.tokenPlaceholder'); return v === 'auth.reset.tokenPlaceholder' ? 'Paste reset link or code' : v })()}
                     className={`${authInputCls} font-mono text-base`}
                     autoComplete="off"
                     required
                     aria-invalid={invalidField === 'token' ? true : undefined}
                     aria-describedby={`reset-token-hint${invalidField === 'token' ? ' reset-error' : ''}`}
                   />
-                  <p id="reset-token-hint" className="text-sm leading-relaxed text-sw-muted">{t('auth.reset.tokenHint')}</p>
+                  <p id="reset-token-hint" className="text-sm leading-relaxed text-sw-muted">
+                    {t('auth.reset.tokenHint')}{' '}
+                    {(() => { const v = t('auth.reset.tokenPaste'); return v === 'auth.reset.tokenPaste' ? 'You can paste the whole reset link from your email here — we will pick the code out of it. The link works only once and expires, so request a new one below if it fails.' : v })()}
+                  </p>
                   <button type="button" onClick={() => setAuthView('forgot')} className="pressable inline-flex min-h-12 items-center rounded-full px-2 text-base font-semibold text-sw-forest underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
                     {t('auth.reset.newLink')}
                   </button>

@@ -334,7 +334,7 @@ export function AiOpsPanel({ variant }: { variant: Variant }) {
             {mainText && <p className="whitespace-pre-wrap leading-relaxed">{mainText}</p>}
             {detailEntries.length > 0 && (
               <div className="rounded-card bg-sw-sage/70 p-3.5 dark:bg-white/5">
-                <p className="mb-2 text-sm font-extrabold uppercase tracking-[0.08em] text-sw-olive dark:text-sw-lime">
+                <p className="mb-2 text-sm font-bold uppercase tracking-[0.08em] text-sw-olive dark:text-sw-lime">
                   {t('aiOps.details')}
                 </p>
                 <dl className="space-y-2">

@@ -46,8 +46,13 @@ export function DocClinicSetup() {
   const [languages, setLanguages] = React.useState('')
   const [experienceYears, setExperienceYears] = React.useState('')
   const [savingSettings, setSavingSettings] = React.useState(false)
+  const [settingsError, setSettingsError] = React.useState<string | null>(null)
+  const [savedSettings, setSavedSettings] = React.useState('')
+  const [partialError, setPartialError] = React.useState(false)
+  const [reloadNonce, setReloadNonce] = React.useState(0)
 
   React.useEffect(() => {
+    setPartialError(false)
     Promise.allSettled([
       api.get<{ clinics: any[]; doctor?: any }>('/doctor/clinic'),
       api.get<{ items: any[] }>('/doctor/labs'),
@@ -62,26 +67,55 @@ export function DocClinicSetup() {
             setFeeRupees(d.consultationFee != null ? String(Math.round(Number(d.consultationFee) / 100)) : '')
             setLanguages(d.languages || '')
             setExperienceYears(d.experienceYears != null ? String(d.experienceYears) : '')
+            setSavedSettings(JSON.stringify([
+              d.specialty || '', d.qualification || '',
+              d.consultationFee != null ? String(Math.round(Number(d.consultationFee) / 100)) : '',
+              d.languages || '', d.experienceYears != null ? String(d.experienceYears) : '',
+            ]))
           }
         }
         if (labRes.status === 'fulfilled') setLabs(labRes.value.items || [])
-        if (clinicRes.status === 'rejected' && labRes.status === 'rejected') {
-          toast.error(t('pro3.doc.clinic.loadError'))
+        // Partial failure chup nahi: ek hissa fail = "koi nahi hai" jhooth hoga.
+        if (clinicRes.status === 'rejected' || labRes.status === 'rejected') {
+          setPartialError(true)
+          if (clinicRes.status === 'rejected' && labRes.status === 'rejected') {
+            toast.error(t('pro3.doc.clinic.loadError'))
+          }
         }
       })
       .finally(() => setLoading(false))
-  }, [])
+  }, [reloadNonce])
+
+  const settingsDirty =
+    savedSettings === ''
+      ? Boolean(specialty || qualification || feeRupees || languages || experienceYears)
+      : savedSettings !== JSON.stringify([specialty, qualification, feeRupees, languages, experienceYears])
 
   const saveSettings = async () => {
+    // Khaali/galat fee chup-chaap ₹0 ban jati thi — ab saaf error + focus.
+    const fee = feeRupees.trim() === '' ? NaN : Number(feeRupees)
+    if (!Number.isFinite(fee) || fee < 0 || fee > 100_000) {
+      setSettingsError(t('pro3.lab.validPrice'))
+      document.getElementById('set-fee')?.focus()
+      return
+    }
+    const exp = experienceYears.trim() === '' ? 0 : Number(experienceYears)
+    if (!Number.isInteger(exp) || exp < 0 || exp > 80) {
+      setSettingsError(t('common.error'))
+      document.getElementById('set-exp')?.focus()
+      return
+    }
+    setSettingsError(null)
     setSavingSettings(true)
     try {
       await api.patch('/doctor/clinic', {
         specialty: specialty.trim(),
         qualification: qualification.trim(),
-        consultationFeePaise: Math.max(0, Math.round((parseFloat(feeRupees) || 0) * 100)),
+        consultationFeePaise: Math.round(fee * 100),
         languages: languages.trim(),
-        experienceYears: Math.max(0, parseInt(experienceYears) || 0),
+        experienceYears: exp,
       })
+      setSavedSettings(JSON.stringify([specialty, qualification, feeRupees, languages, experienceYears]))
       toast.success(t('fix3.settingsSaved'))
     } catch (e: any) {
       toast.error(friendlyError(e))
@@ -149,13 +183,23 @@ export function DocClinicSetup() {
           sub={t('pro3.doc.clinic.sub')}
         />
 
+        {partialError ? (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3">
+            <p className="text-base font-semibold text-destructive">{t('pro3.doc.clinic.loadError')}</p>
+            <button type="button" onClick={() => { setLoading(true); setReloadNonce((n) => n + 1) }} className="min-h-12 rounded-full border border-input bg-sw-card px-5 text-base font-bold text-sw-forest outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+              {t('common.retry')}
+            </button>
+          </div>
+        ) : null}
+
         <details className="rounded-card border border-sw-hairline bg-sw-card px-4 py-3">
-          <summary className="min-h-12 cursor-pointer text-base font-extrabold text-sw-forest">{t('fix3.licenceDetails')}</summary>
+          <summary className="min-h-12 cursor-pointer text-base font-bold text-sw-forest">{t('fix3.licenceDetails')}</summary>
           <div className="pt-3"><LicencePanel entityType="doctor" /></div>
         </details>
 
         <div className={cardClass}>
           <SectionHead title={t('fix3.clinicSettings')} caption={t('fix3.clinicSettingsHint')} />
+          <form onSubmit={(e) => { e.preventDefault(); void saveSettings() }} noValidate>
           <div className="grid gap-5 min-[600px]:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="set-specialty">{t('fix3.specialty')}</Label>
@@ -167,7 +211,7 @@ export function DocClinicSetup() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="set-fee">{t('fix3.consultFee')}</Label>
-              <Input id="set-fee" type="number" min={0} inputMode="numeric" value={feeRupees} onChange={(e) => setFeeRupees(e.target.value)} />
+              <Input id="set-fee" type="number" min={0} inputMode="numeric" value={feeRupees} onChange={(e) => { setFeeRupees(e.target.value); setSettingsError(null) }} aria-invalid={settingsError ? true : undefined} aria-describedby={settingsError ? 'settings-error' : undefined} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="set-exp">{t('fix3.experienceYears')}</Label>
@@ -179,12 +223,15 @@ export function DocClinicSetup() {
             </div>
           </div>
           <p className="mt-4 rounded-card bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-ink">{t('fix3.slotsNote')}</p>
+          {settingsError ? <p id="settings-error" role="alert" className="mt-4 text-base font-bold text-destructive">{settingsError}</p> : null}
           <div className="mt-5 border-t border-sw-hairline pt-5">
-            <ArrowButton className="w-full justify-between font-extrabold sm:w-auto" onClick={saveSettings} disabled={savingSettings}>
+            <ArrowButton type="submit" className="w-full justify-between font-bold sm:w-auto" disabled={savingSettings || !settingsDirty} aria-busy={savingSettings || undefined}>
               {savingSettings ? <Loader2 className="size-5 animate-spin" aria-hidden /> : null}
               {t('common.save')}
+              {settingsDirty ? <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-sw-lime ring-2 ring-sw-forest/20" /> : null}
             </ArrowButton>
           </div>
+          </form>
         </div>
 
         {clinics.length > 0 ? (
@@ -222,6 +269,7 @@ export function DocClinicSetup() {
               : t('pro3.doc.clinic.createPharmacy')}
             caption={t('pro3.doc.clinic.createPharmacyCaption')}
           />
+          <form onSubmit={(e) => { e.preventDefault(); void handleCreatePharmacy() }} noValidate>
           <div className="grid gap-5 min-[600px]:grid-cols-2">
             <div className="space-y-2 min-[600px]:col-span-2">
               <Label htmlFor="clinicName">
@@ -268,17 +316,18 @@ export function DocClinicSetup() {
             </p>
           )}
           <div className="mt-6 border-t border-sw-hairline pt-5">
-            <ArrowButton className="w-full justify-between font-extrabold sm:w-auto" onClick={handleCreatePharmacy} disabled={saving}>
+            <ArrowButton type="submit" className="w-full justify-between font-bold sm:w-auto" disabled={saving} aria-busy={saving || undefined}>
               {saving ? <Loader2 className="size-5 animate-spin" aria-hidden /> : null}
               {t('pro3.doc.clinic.createPharmacyButton')}
             </ArrowButton>
           </div>
+          </form>
         </div>
       </section>
 
       <section className="space-y-5 border-t border-sw-hairline pt-8">
         <div>
-          <Eyebrow className="text-sm font-extrabold">{t('prov2.doc.clinicLabsEyebrow')}</Eyebrow>
+          <Eyebrow className="text-sm font-bold">{t('prov2.doc.clinicLabsEyebrow')}</Eyebrow>
           <h2 className="mt-2 flex items-center gap-2 text-[1.75rem] font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">
             <FlaskConical className="size-7 shrink-0 text-sw-olive" aria-hidden />
             {t('pro3.doc.clinic.myLabs')}
@@ -307,6 +356,7 @@ export function DocClinicSetup() {
             title={t('pro3.doc.clinic.createLab')}
             caption={t('pro3.doc.clinic.createLabCaption')}
           />
+          <form onSubmit={(e) => { e.preventDefault(); void handleCreateLab() }} noValidate>
           <div className="space-y-2">
             <Label htmlFor="labName">{t('pro3.doc.clinic.labName')}</Label>
             <Input
@@ -321,13 +371,15 @@ export function DocClinicSetup() {
               variant="outline"
               size="sm"
               className="min-h-14 w-full px-6 sm:w-auto"
-              onClick={handleCreateLab}
+              type="submit"
               disabled={savingLab}
+              aria-busy={savingLab || undefined}
             >
               {savingLab ? <Loader2 className="size-5 animate-spin" aria-hidden /> : null}
               {t('pro3.doc.clinic.createLabButton')}
             </Button>
           </div>
+          </form>
         </div>
       </section>
     </div>

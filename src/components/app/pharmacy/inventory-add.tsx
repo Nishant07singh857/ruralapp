@@ -306,7 +306,7 @@ export function PhInventoryAdd() {
                         <Pill className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
                         <span className="min-w-0 break-words">{selectedMed.name}</span>
                         {selectedMed.prescriptionRequired && (
-                          <span className="rounded-full border border-destructive/40 bg-destructive/10 px-3 py-1 text-sm font-extrabold text-destructive">Rx</span>
+                          <span className="rounded-full border border-destructive/40 bg-destructive/10 px-3 py-1 text-sm font-bold text-destructive">Rx</span>
                         )}
                       </p>
                       <p className="mt-1 text-sm text-sw-muted">
@@ -317,11 +317,11 @@ export function PhInventoryAdd() {
                       </p>
                     </div>
                     <div className="text-end">
-                      <p className="text-[28px] font-extrabold leading-[1.15] tabular-nums text-sw-forest">
+                      <p className="text-[28px] font-bold leading-[1.15] tabular-nums text-sw-forest">
                         {sellNum > 0 ? formatINR(Number(toPaise(sellNum))) : '—'}
                       </p>
                       {offPct > 0 && (
-                        <p className="text-sm font-extrabold text-sw-olive">{t('pharmv6.inventoryAdd.offMrp', { n: offPct })}</p>
+                        <p className="text-sm font-bold text-sw-olive">{t('pharmv6.inventoryAdd.offMrp', { n: offPct })}</p>
                       )}
                     </div>
                   </div>
@@ -329,7 +329,7 @@ export function PhInventoryAdd() {
                     <div className="min-w-0 flex-1">
                       <StockBar quantity={qty} label={t('pro3.pharm.leftCount', { n: qty })} />
                     </div>
-                    <span className="shrink-0 text-sm font-extrabold tabular-nums text-sw-forest">
+                    <span className="shrink-0 text-sm font-bold tabular-nums text-sw-forest">
                       {t('pro3.pharm.leftCount', { n: qty })}
                     </span>
                   </div>

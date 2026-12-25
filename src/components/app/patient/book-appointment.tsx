@@ -348,7 +348,7 @@ export function BookAppointmentView() {
       </section>
 
       {/* Sticky summary + the one primary action (bottom-sheet feel on phone) */}
-      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 min-[600px]:bottom-4 flex flex-col gap-3 rounded-card border border-sw-hairline bg-sw-card/95 p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 ms-14 min-[600px]:ms-0 min-[600px]:bottom-4 flex flex-col gap-3 rounded-card border border-sw-hairline bg-sw-card/95 p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="min-w-0">
           {selectedIso ? (
             <p className="inline-flex items-center gap-2 text-base font-semibold text-sw-forest">

@@ -179,7 +179,7 @@ export function PhRequestDetail() {
         <CardHeader className="pb-2">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <Eyebrow className="text-sm font-extrabold">{t('pro3.pharm.requestEyebrow')}</Eyebrow>
+              <Eyebrow className="text-sm font-bold">{t('pro3.pharm.requestEyebrow')}</Eyebrow>
               <CardTitle className="mt-1 flex items-start gap-2 text-[1.75rem] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
                 <Megaphone className="mt-1 h-7 w-7 shrink-0 text-sw-olive" aria-hidden />
                 <span className="min-w-0 break-words">{request.medicineName}</span>
@@ -201,13 +201,13 @@ export function PhRequestDetail() {
             </span>
             <AgePill t={t} iso={request.createdAt} open={!myResponse} />
             {request.expiresAt && new Date(request.expiresAt).getTime() > Date.now() && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-sw-lime px-3 py-1 text-sm font-extrabold tabular-nums text-sw-forest">
+              <span className="inline-flex items-center gap-1 rounded-full bg-sw-lime px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">
                 <Clock className="h-4 w-4" aria-hidden />
                 {t('pharmv6.requests.expiresIn', { age: durationLabel(t, (new Date(request.expiresAt).getTime() - Date.now()) / 60000) })}
               </span>
             )}
             {request.prescriptionId && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-sw-card px-2.5 py-0.5 font-extrabold text-sw-forest">
+              <span className="inline-flex items-center gap-1 rounded-full bg-sw-card px-2.5 py-0.5 font-bold text-sw-forest">
                 <FileText className="h-4 w-4" aria-hidden /> {t('pro3.pharm.rxAttached')}
               </span>
             )}
@@ -242,19 +242,19 @@ export function PhRequestDetail() {
             </div>
             <div className="grid grid-cols-2 gap-3 text-base sm:grid-cols-4">
               <div className="rounded-card bg-sw-card px-4 py-3">
-                <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.quantity')}</div>
-                <div className="text-xl font-extrabold tabular-nums text-sw-forest">{myResponse.quantity ?? '—'}</div>
+                <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.quantity')}</div>
+                <div className="text-xl font-bold tabular-nums text-sw-forest">{myResponse.quantity ?? '—'}</div>
               </div>
               <div className="rounded-card bg-sw-card px-4 py-3">
-                <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.price')}</div>
-                <div className="text-xl font-extrabold tabular-nums text-sw-forest"><Currency amount={myResponse.price} /></div>
+                <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.price')}</div>
+                <div className="text-xl font-bold tabular-nums text-sw-forest"><Currency amount={myResponse.price} /></div>
               </div>
               <div className="rounded-card bg-sw-card px-4 py-3">
-                <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.pickup')}</div>
+                <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.pickup')}</div>
                 <div className="font-bold">{myResponse.pickupTime || '—'}</div>
               </div>
               <div className="rounded-card bg-sw-card px-4 py-3">
-                <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.delivery')}</div>
+                <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.delivery')}</div>
                 <div className="font-bold">{myResponse.deliveryTime || '—'}</div>
               </div>
             </div>

@@ -226,7 +226,7 @@ export function PhForecastView() {
                 <li key={f.medicineId || f.medicineName} style={rise(idx).style} className={`motion-safe:animate-slide-up-fade rounded-card border border-sw-hairline p-5 ${style.cell}`}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 text-lg font-bold text-sw-forest">{f.medicineName}</div>
-                    <Badge variant="outline" className={`rounded-full px-3 py-1 text-sm font-extrabold ${style.color}`}>
+                    <Badge variant="outline" className={`rounded-full px-3 py-1 text-sm font-bold ${style.color}`}>
                       {t(style.label)}
                     </Badge>
                   </div>
@@ -238,17 +238,17 @@ export function PhForecastView() {
                       sub={t('pharmv6.forecast.coverage')}
                     />
                     <div>
-                      <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('ai.forecast.stock')}</div>
-                      <div className="text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">{f.currentStock}</div>
+                      <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('ai.forecast.stock')}</div>
+                      <div className="text-[28px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">{f.currentStock}</div>
                     </div>
                     <div>
-                      <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('ai.forecast.predicted')}</div>
-                      <div className="text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">{f.predictedDemand}</div>
+                      <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('ai.forecast.predicted')}</div>
+                      <div className="text-[28px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">{f.predictedDemand}</div>
                     </div>
                     {f.predictedDemand > f.currentStock && (
                       <div>
-                        <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pharmv6.forecast.gap')}</div>
-                        <div className="text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em] text-destructive">
+                        <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pharmv6.forecast.gap')}</div>
+                        <div className="text-[28px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em] text-destructive">
                           {t('pharmv6.forecast.shortBy', { n: f.predictedDemand - f.currentStock })}
                         </div>
                       </div>

@@ -32,10 +32,10 @@ describe('fix round 9 (re-audit 8 lows)', () => {
     expect(g).not.toContain('min-h-[5.25rem]')
     expect(g).toContain('role="note"')
   })
-  it('primary pill kept, secondary buttons 14px rounded-rect', () => {
+  it('primary pill kept, secondary buttons 12px rounded-rect', () => {
     const b = read('src/components/ui/button.tsx')
     expect(b).toContain('default: "rounded-full')
-    expect(b).toContain('gap-2 rounded-[14px] text-base')
+    expect(b).toContain('gap-2 rounded-[0.75rem] text-sm')
     expect(read('src/app/not-found.tsx')).toContain('borderRadius: 14')
   })
 })

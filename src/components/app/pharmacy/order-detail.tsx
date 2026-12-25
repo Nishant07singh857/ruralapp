@@ -243,7 +243,7 @@ export function PhOrderDetail() {
       <section className="rounded-card bg-sw-forest p-5 text-sw-cream sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <Eyebrow tone="lime" className="text-sm font-extrabold">{t('order.code')}</Eyebrow>
+            <Eyebrow tone="lime" className="text-sm font-bold">{t('order.code')}</Eyebrow>
             <h1 className="mt-1 break-words text-[2.125rem] font-semibold leading-[1.1] tracking-[-0.015em]">{order.orderCode}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-base text-sw-cream">
               <span className="inline-flex items-center gap-1">
@@ -267,7 +267,7 @@ export function PhOrderDetail() {
           <div className="flex flex-col items-end gap-2">
             <StatusBadge status={order.status} label={t(`order.status.${order.status}`) || order.status} />
             <AgePill t={t} iso={order.createdAt} open={['REQUESTED', 'PHARMACY_RESPONDED', 'PRESCRIPTION_VERIFICATION'].includes(order.status)} dark />
-            <p className="text-[28px] font-extrabold leading-none tabular-nums">{formatINR(order.totalAmount)}</p>
+            <p className="text-[28px] font-bold leading-none tabular-nums">{formatINR(order.totalAmount)}</p>
           </div>
         </div>
       </section>
@@ -319,7 +319,7 @@ export function PhOrderDetail() {
                     sub={`${t('pro3.pharm.qtyLabel', { n: it.quantity })} · ${formatINR(it.price)}`}
                     status={it.medicine?.prescriptionRequired ? 'Rx' : undefined}
                     statusTone="danger"
-                    right={<span className="text-lg font-extrabold tabular-nums text-sw-forest">{formatINR(it.price * it.quantity)}</span>}
+                    right={<span className="text-lg font-bold tabular-nums text-sw-forest">{formatINR(it.price * it.quantity)}</span>}
                   />
                 </div>
               ))}
@@ -348,7 +348,7 @@ export function PhOrderDetail() {
                   <span>-<Currency amount={order.discountAmount} /></span>
                 </div>
               )}
-              <div className="flex items-baseline justify-between gap-4 border-t border-sw-hairline pt-3 text-[24px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">
+              <div className="flex items-baseline justify-between gap-4 border-t border-sw-hairline pt-3 text-[24px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">
                 <span>{t('cart.total')}</span>
                 <span><Currency amount={order.totalAmount} /></span>
               </div>
@@ -456,7 +456,7 @@ export function PhOrderDetail() {
                       <button
                         type="button"
                         aria-label={t('fix3.copyTxn')}
-                        className="inline-flex min-h-12 shrink-0 items-center rounded-full bg-sw-sage px-3 text-sm font-extrabold text-sw-forest"
+                        className="inline-flex min-h-12 shrink-0 items-center rounded-full bg-sw-sage px-3 text-sm font-bold text-sw-forest"
                         onClick={() => { void navigator.clipboard?.writeText(order.payment?.transactionId || ''); toast.success(t('fix3.copied')) }}
                       >
                         {t('fix3.copyTxn')}
@@ -663,12 +663,12 @@ export function PhOrderDetail() {
                 {t('delivery.otpRequired')} {t('fix3.deliveryStuckHint')}
               </span>
               {order.delivery?.partnerPhone && (
-                <a href={`tel:${order.delivery.partnerPhone.replace(/[^+0-9]/g, '')}`} className="inline-flex min-h-12 items-center rounded-full bg-sw-forest px-5 text-base font-extrabold text-sw-cream">
+                <a href={`tel:${order.delivery.partnerPhone.replace(/[^+0-9]/g, '')}`} className="inline-flex min-h-12 items-center rounded-full bg-sw-forest px-5 text-base font-bold text-sw-cream">
                   {t('fix3.callPartner')}
                 </a>
               )}
               {order.patient?.user?.phone && (
-                <a href={`tel:${order.patient.user.phone.replace(/[^+0-9]/g, '')}`} className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline px-5 text-base font-extrabold text-sw-forest">
+                <a href={`tel:${order.patient.user.phone.replace(/[^+0-9]/g, '')}`} className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline px-5 text-base font-bold text-sw-forest">
                   {t('fix3.callPatient')}
                 </a>
               )}

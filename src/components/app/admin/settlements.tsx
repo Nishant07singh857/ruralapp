@@ -8,6 +8,7 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { AdminHero, HeroStat, BarRow, SkeletonRows, KpiGrid } from './shared'
 import { StatHero } from '@/components/design/stat-hero'
 import { SectionCard } from '@/components/design/section-card'
@@ -40,6 +41,7 @@ interface Reconciliation {
 
 export function AdminSettlementsView() {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const [items, setItems] = React.useState<SettlementRow[]>([])
   const [recon, setRecon] = React.useState<Reconciliation | null>(null)
   const [loading, setLoading] = React.useState(true)
@@ -52,15 +54,22 @@ export function AdminSettlementsView() {
   const [statusFilter, setStatusFilter] = React.useState('all')
   const idemRef = React.useRef<Record<string,string>>({})
   const [reconVisible, setReconVisible] = React.useState(10)
+  const [total, setTotal] = React.useState(0)
+  const [page, setPage] = React.useState(1)
+  const [loadingMore, setLoadingMore] = React.useState(false)
 
   const load = React.useCallback(async () => {
     setLoading(true); setError(null)
     try {
       const [settlements, reconciliation] = await Promise.allSettled([
-        api.get<{ items: SettlementRow[] }>('/admin/settlements?limit=100'),
+        api.get<{ items: SettlementRow[]; total: number }>('/admin/settlements?limit=100&page=1'),
         api.get<Reconciliation>('/admin/reconciliation'),
       ])
-      if (settlements.status === 'fulfilled') setItems(settlements.value.items || [])
+      if (settlements.status === 'fulfilled') {
+        setItems(settlements.value.items || [])
+        setTotal(settlements.value.total ?? (settlements.value.items || []).length)
+        setPage(1)
+      }
       if (reconciliation.status === 'fulfilled') setRecon(reconciliation.value)
       if (settlements.status === 'rejected') throw settlements.reason
     } catch (e: any) {
@@ -71,8 +80,27 @@ export function AdminSettlementsView() {
   }, [])
   React.useEffect(() => { load() }, [load])
 
+  const loadMore = async () => {
+    if (loadingMore || items.length >= total) return
+    setLoadingMore(true)
+    try {
+      const next = page + 1
+      const data = await api.get<{ items: SettlementRow[]; total: number }>(`/admin/settlements?limit=100&page=${next}`)
+      setItems((prev) => {
+        const seen = new Set(prev.map((x) => x.id))
+        return [...prev, ...(data.items || []).filter((x) => !seen.has(x.id))]
+      })
+      setTotal(data.total ?? total)
+      setPage(next)
+    } catch (e) {
+      toast.error(friendlyError(e))
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
   const generate = async () => {
-    if (!window.confirm(t('admin4.settlements.generate'))) return
+    if (!await confirm(t('admin4.settlements.generate'))) return
     setBusy('generate')
     try {
       const result = await api.post<{ cycleKey: string; results: Array<{ created: boolean }> }>(
@@ -96,7 +124,7 @@ export function AdminSettlementsView() {
         { confirmText: confirmText.trim(), reason: reason.trim(), idempotencyKey: (idemRef.current[id] ??= `payout-approve:${id}:${crypto.randomUUID()}`) },
       )
       setConfirming(null); setConfirmText(''); setReason('')
-      toast.success(t('admin4.settlements.approvedStatus', { status: result.settlement.status, payout: result.payout?.status ?? '—' }))
+      toast.success(t('admin4.settlements.approvedStatus', { status: t(`adm.status.${result.settlement.status}`), payout: result.payout ? t(`adm.status.${result.payout.status}`) : '—' }))
       await load()
     } catch (e: any) {
       // Fail-closed payout errors surface here verbatim; nothing is marked paid.
@@ -109,6 +137,7 @@ export function AdminSettlementsView() {
 
   return (
     <div className="space-y-5 pb-8 text-sw-ink">
+      {confirmDialog}
       <AdminHero
         eyebrow={t('admin4.settlements.eyebrow')}
         title={t('admin4.settlements.title')}
@@ -117,8 +146,8 @@ export function AdminSettlementsView() {
         valueLabel={t('admin6.settlements.awaitingPayout')}
         action={(
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
-              <RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">{t('common.refresh')}</span>
+            <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+              <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden /><span className="hidden sm:inline">{t('common.refresh')}</span>
             </Button>
             <Button arrowChip onClick={generate} disabled={busy !== null}>
               {busy === 'generate' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
@@ -183,6 +212,14 @@ export function AdminSettlementsView() {
                 ]}
               />
             </div>
+              {error && items.length > 0 ? (
+                <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3">
+                  <p className="text-base font-semibold text-destructive">{error}</p>
+                  <button type="button" onClick={() => void load()} className="min-h-12 rounded-full border border-input bg-sw-card px-5 text-base font-bold text-sw-forest outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+                    {t('common.retry')}
+                  </button>
+                </div>
+              ) : null}
               {items.length === 0 ? (
                 <EmptyArt kind="box" title={t('admin4.settlements.emptyTitle')} sub={t('admin4.settlements.emptyMessage')} />
               ) : items.filter((x) => statusFilter === 'all' || x.status === statusFilter).length === 0 ? (
@@ -260,6 +297,15 @@ export function AdminSettlementsView() {
                   ))}
                 </div>
               )}
+              <p className="mt-4 text-center text-sm font-semibold tabular-nums text-sw-muted" aria-live="polite">
+                {items.length} / {total}
+              </p>
+              {items.length < total ? (
+                <button type="button" onClick={() => void loadMore()} disabled={loadingMore} aria-busy={loadingMore || undefined} className="mx-auto mt-2 flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest disabled:opacity-60">
+                  {loadingMore ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+                  {t('common.viewAll')} ({items.length}/{total})
+                </button>
+              ) : null}
           </SectionCard>
         </>
       )}

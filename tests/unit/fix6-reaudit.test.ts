@@ -11,11 +11,11 @@ const root = join(__dirname, '..', '..')
 const read = (p: string) => readFileSync(join(root, p), 'utf8')
 
 describe('fix round 6', () => {
-  it('field radius is decided by the global rule at 14px, not 999px', () => {
+  it('field radius is decided by the global rule at 12px, not 999px', () => {
     const css = read('src/app/globals-base.css')
     // The unlayered element rule beats layered rounded-* utilities;
     // it must carry the rounded-rect value itself.
-    expect(css).toContain('select, textarea, [data-slot="select-trigger"] { border-radius: 14px; }')
+    expect(css).toContain('select, textarea, [data-slot="select-trigger"] { border-radius: 0.75rem; }')
     expect(css).not.toMatch(/input:not\([^)]*\)[^}]*border-radius: 999px/)
     for (const f of [
       'src/components/ui/input.tsx',
@@ -28,7 +28,7 @@ describe('fix round 6', () => {
       'src/app/(public)/public-directory.tsx',
       'src/app/(public)/directory-shell.tsx',
     ]) {
-      expect(read(f), f).toContain('rounded-[14px]')
+      expect(read(f), f).toContain('rounded-[0.75rem]')
       expect(read(f), f).not.toContain('rounded-2xl border border-input')
     }
   })
@@ -43,7 +43,7 @@ describe('fix round 6', () => {
 
   it('home services merge into the hero grid on phones', () => {
     const home = read('src/app/(public)/home-sections-view.tsx')
-    expect(home).toContain('hidden pb-14 sm:block sm:pb-24')
+    expect(home).toContain('hidden pb-12 sm:block sm:pb-16')
     // Care-plan destination survives the merge as a phone-only row.
     expect(home).toContain("t('pub2.svc.plan.t')")
     expect(home).toContain('sm:hidden')
@@ -106,7 +106,7 @@ describe('fix round 6', () => {
 
   it('placeholder room and asterisk cannot orphan', () => {
     const reg = read('src/components/app/register-request.tsx')
-    expect(reg).toContain('min-w-0 rounded-[14px] border border-input bg-white px-4')
+    expect(reg).toContain('min-w-0 rounded-[0.75rem] border border-input bg-white px-4')
     expect(reg).toContain("{'\\u00a0'}*")
   })
 
@@ -126,8 +126,8 @@ describe('fix round 6', () => {
     expect(css).toContain('inset 0 1px 0 rgb(255 255 255 / 0.10)')
   })
 
-  it('listing settles inside 2.5s with a visible loading label', () => {
-    expect(read('src/app/(public)/public-directory.tsx')).toContain('}, 2500)')
+  it('listing settles inside 10s (rural network) with a visible loading label', () => {
+    expect(read('src/app/(public)/public-directory.tsx')).toContain('}, 10000)')
     const lazy = read('src/app/(public)/directory-lazy.tsx')
     expect(lazy).toContain('rootMargin="1200px"')
     expect(lazy).toContain('fallbackMs={300}')

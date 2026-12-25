@@ -401,7 +401,7 @@ export function MedicineDetail() {
       </section>
 
       {/* Sticky primary CTA with amount */}
-      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 min-[600px]:bottom-6">
+      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 ms-14 min-[600px]:ms-0 min-[600px]:bottom-6">
         <FrostedCard padding="sm" className="flex flex-wrap items-center justify-between gap-3 rounded-full py-2 pe-2 ps-6">
           {cheapest ? (
             <>

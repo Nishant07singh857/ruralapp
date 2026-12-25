@@ -33,7 +33,7 @@ const ROLES = [
 ] as const
 type RoleId = (typeof ROLES)[number]['id']
 
-const INPUT_CLS = 'min-h-12 w-full min-w-0 rounded-[14px] border border-input bg-white px-4 dark:bg-[#0d2f2a] dark:text-[#faf7f0] py-2.5 text-base text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus:border-sw-olive focus:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)]'
+const INPUT_CLS = 'min-h-12 w-full min-w-0 rounded-[0.75rem] border border-input bg-white px-4 dark:bg-[#0d2f2a] dark:text-[#faf7f0] py-2.5 text-base text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus:border-sw-olive focus:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)]'
 
 const AUTOCOMPLETE: Record<string, string> = {
   name: 'name', phone: 'tel', email: 'email', password: 'new-password',
@@ -63,7 +63,7 @@ function Field({ k, label, type = 'text', required = false, value, onChange, onB
         {multiline ? (
           <textarea
             id={`partner-${k}`}
-            className={`${INPUT_CLS} min-h-[5.5rem] resize-y rounded-[14px] font-normal leading-relaxed`}
+            className={`${INPUT_CLS} min-h-[5.5rem] resize-y rounded-[0.75rem] font-normal leading-relaxed`}
             required={required}
             rows={3}
             aria-invalid={error ? true : undefined}
@@ -86,7 +86,8 @@ function Field({ k, label, type = 'text', required = false, value, onChange, onB
           onChange={onChange}
           onBlur={onBlur}
           autoComplete={AUTOCOMPLETE[k] ?? 'off'}
-          inputMode={INPUT_MODE[k]}
+          min={type === 'date' ? new Date(Date.now() + 86400000).toISOString().slice(0, 10) : undefined}
+          inputMode={type === 'date' ? undefined : INPUT_MODE[k]}
           pattern={pattern}
           placeholder={placeholder}
         />
@@ -134,6 +135,11 @@ function parseDdMmYyyy(value: string): string | null {
 
 export function RegisterRequestScreen({ initialRole }: { initialRole?: string | null } = {}) {
   const t = useT()
+  // New strings pending i18n packs: English fallback, never raw key.
+  const tx = (key: string, fallback: string) => {
+    const v = t(key)
+    return v === key ? fallback : v
+  }
   const lang = useAppStore((s) => s.lang) as string
   // Generic entry preselects nothing (re-audit): a doctor landing on
   // /partner-apply should not find Pharmacy already chosen. Only an
@@ -172,7 +178,9 @@ export function RegisterRequestScreen({ initialRole }: { initialRole?: string | 
     // Licence expiry is typed DD/MM/YYYY (Indian order, never the
     // browser-locale mm/dd/yyyy of a native date input): auto-slash
     // while typing, converted to ISO only in the submit payload.
-    const value = k === 'licenceExpiryDate' ? formatDdMmYyyy(e.target.value) : e.target.value
+    const raw = e.target.value
+    const iso = k === 'licenceExpiryDate' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw) : null
+    const value = iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : k === 'licenceExpiryDate' ? formatDdMmYyyy(raw) : raw
     setF((prev) => ({ ...prev, [k]: value }))
     setErrors((prev) => (prev[k] ? { ...prev, [k]: '' } : prev))
   }
@@ -185,7 +193,7 @@ export function RegisterRequestScreen({ initialRole }: { initialRole?: string | 
     if (k === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) msg = t('login.emailInvalid')
     if (k === 'pincode' && !/^[1-9]\d{5}$/.test(v)) msg = t('auth.pinInvalid')
     if (k === 'password' && !isPasswordPolicyOk(e.target.value)) msg = t('auth.pwRule')
-    if (k === 'licenceExpiryDate' && !parseDdMmYyyy(v)) msg = t('reg.expiryInvalid')
+    if (k === 'licenceExpiryDate' && !parseDdMmYyyy(f.licenceExpiryDate || '') && !/^\d{4}-\d{2}-\d{2}$/.test(v)) msg = t('reg.expiryInvalid')
     if (msg) setErrors((prev) => ({ ...prev, [k]: msg }))
   }
   const PLACEHOLDERS: Record<string, string> = {
@@ -196,15 +204,52 @@ export function RegisterRequestScreen({ initialRole }: { initialRole?: string | 
     village: t('auth.ph.village'), city: t('auth.ph.city'),
     pincode: t('auth.ph.pincode'), address: t('auth.ph.address'),
   }
-  const field = (k: string, label: string, opts: { type?: string; required?: boolean; hint?: string; pattern?: string; multiline?: boolean } = {}) => (
-    <Field key={k} k={k} label={label} type={opts.type} required={opts.required} hint={opts.hint} pattern={opts.pattern} multiline={opts.multiline} placeholder={PLACEHOLDERS[k]} value={f[k] || ''} onChange={set(k)} onBlur={blurValidate(k)} error={errors[k] || undefined} showLabel={t('pubv2.showPassword')} hideLabel={t('pubv2.hidePassword')} />
-  )
+  const field = (k: string, label: string, opts: { type?: string; required?: boolean; hint?: string; pattern?: string; multiline?: boolean } = {}) => {
+    // Licence expiry uses the native date picker (report §4: no
+    // hand-typing DD/MM/YYYY); state stays DD/MM/YYYY so validation
+    // and the ISO payload conversion are unchanged.
+    const isExpiry = k === 'licenceExpiryDate'
+    const expiryIso = isExpiry ? parseDdMmYyyy(f[k] || '') ?? '' : ''
+    return (
+      <Field key={k} k={k} label={label} type={isExpiry ? 'date' : opts.type} required={opts.required} hint={opts.hint} pattern={opts.pattern} multiline={opts.multiline} placeholder={PLACEHOLDERS[k]} value={isExpiry ? expiryIso : f[k] || ''} onChange={set(k)} onBlur={blurValidate(k)} error={errors[k] || undefined} showLabel={t('pubv2.showPassword')} hideLabel={t('pubv2.hidePassword')} />
+    )
+  }
   const requiredKeys = role ? ROLE_FIELDS[role] : []
   const filledCount = requiredKeys.filter((k) => (f[k] || '').trim()).length
+  const [declared, setDeclared] = React.useState(false)
+  const [draftRestored, setDraftRestored] = React.useState(false)
+  // Draft on this device only (report §4): a half-filled partner
+  // form survives an accidental refresh. Password is NEVER saved.
+  React.useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('swasth-partner-draft')
+      if (!raw) return
+      const draft = JSON.parse(raw) as { role?: string; f?: Record<string, string> }
+      if (draft.f && Object.keys(draft.f).length > 0) {
+        setF((prev) => ({ ...draft.f, ...prev }))
+        setDraftRestored(true)
+      }
+      if (!initialRole && draft.role && ROLES.some((x) => x.id === draft.role)) {
+        setRole((prev) => prev ?? (draft.role as RoleId))
+      }
+    } catch { /* storage unavailable: form still works */ }
+  }, [])
+  React.useEffect(() => {
+    try {
+      const { password: _pw, licenceDocumentUrl: _doc, ...safe } = f
+      if (Object.values(safe).some((v) => v?.trim())) {
+        sessionStorage.setItem('swasth-partner-draft', JSON.stringify({ role, f: safe }))
+      }
+    } catch { /* ignore */ }
+  }, [f, role])
   const [licenceFileName, setLicenceFileName] = React.useState('')
   const [uploadingLicence, setUploadingLicence] = React.useState(false)
   const uploadLicence = async (file: File | undefined) => {
     if (!file) return
+    if (file.size > 10 * 1024 * 1024 || !(file.type === 'application/pdf' || file.type.startsWith('image/'))) {
+      setErrors((prev) => ({ ...prev, licenceDocument: t('reg.licenceUploadFailed') }))
+      return
+    }
     setUploadingLicence(true)
     try {
       const body = new FormData()
@@ -251,10 +296,11 @@ export function RegisterRequestScreen({ initialRole }: { initialRole?: string | 
     if ((role === 'PHARMACY' || role === 'DOCTOR' || role === 'LAB') && !f.licenceDocumentUrl) {
       next.licenceDocument = t('reg.licenceUpload')
     }
+    if (!declared) next.declared = tx('reg.declarationRequired', 'Please confirm the declaration to continue.')
     setErrors(next)
     if (Object.keys(next).length > 0) {
       const first = Object.keys(next)[0]
-      document.getElementById(first === 'licenceDocument' ? 'partner-licence-file' : `partner-${first}`)?.focus()
+      document.getElementById(first === 'licenceDocument' ? 'partner-licence-file' : first === 'declared' ? 'partner-declaration' : `partner-${first}`)?.focus()
       return
     }
     setLoading(true)
@@ -269,7 +315,7 @@ export function RegisterRequestScreen({ initialRole }: { initialRole?: string | 
     // ASHA works her own village: send it as village AND city so the
     // admin queue and older city-based views both show where she is.
     if (role === 'ASHA') { payload.village = (f.village || '').trim(); payload.city = payload.village }
-    try { await api.post('/auth/register-request', payload); setDone(true) }
+    try { await api.post('/auth/register-request', payload); try { sessionStorage.removeItem('swasth-partner-draft') } catch { /* ignore */ } setDone(true) }
     catch (err: any) { setFormError(friendlyError(err, t('panel.failed'))) } finally { setLoading(false) }
   }
   const steps = t('reg.steps').split('·').map((s) => s.trim()).filter(Boolean)
@@ -290,7 +336,7 @@ export function RegisterRequestScreen({ initialRole }: { initialRole?: string | 
               <h1 className="sw-home-title mt-3 text-[1.375rem] font-semibold tracking-[-0.015em] text-sw-ink sm:text-2xl">{t('reg.done.t')}</h1>
               <p className="mx-auto mt-2.5 max-w-md text-base leading-relaxed text-sw-muted">{role === 'ASHA' || role === 'DELIVERY' ? t('reg.done.asha') : t('reg.done.d')}</p>
               <div className="mx-auto mt-6 max-w-md rounded-sheet bg-white/70 dark:bg-white/10 p-5 text-start sm:p-6">
-                <p className="text-sm font-extrabold uppercase tracking-[0.14em] text-sw-olive">✦ {t('auth6.reg.next')}</p>
+                <p className="text-sm font-bold uppercase tracking-[0.14em] text-sw-olive">✦ {t('auth6.reg.next')}</p>
                 <div className="mt-4">
                   <Timeline steps={steps.map((label, i) => ({ label: label.replace(/^\d+\.\s*/, ''), state: i === 0 ? 'done' : i === 1 ? 'current' : 'todo' }))} />
                 </div>
@@ -318,7 +364,7 @@ export function RegisterRequestScreen({ initialRole }: { initialRole?: string | 
                   <ol className="flex flex-col gap-2.5">
                     {steps.map((stepLabel, i) => (
                       <li key={stepLabel} className="flex items-center gap-2.5">
-                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${i === 0 ? 'bg-sw-forest text-sw-lime' : 'bg-sw-lime text-sw-forest'}`} aria-hidden>{i + 1}</span>
+                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${i === 0 ? 'bg-sw-forest text-sw-lime' : 'bg-sw-lime text-sw-forest'}`} aria-hidden>{i + 1}</span>
                         <span className="text-sm font-semibold leading-snug text-sw-ink">{stepLabel.replace(/^\d+\.\s*/, '')}</span>
                       </li>
                     ))}
@@ -375,10 +421,15 @@ export function RegisterRequestScreen({ initialRole }: { initialRole?: string | 
                   <div className="h-full rounded-full bg-sw-olive transition-[width] duration-300 ease-out" style={{ width: `${Math.round((filledCount / requiredKeys.length) * 100)}%` }} />
                 </div>
               </div>
+              {draftRestored ? (
+                <p role="status" className="text-sm font-semibold leading-relaxed text-sw-muted">
+                  {tx('reg.draftRestored', 'Your earlier answers were restored from this device. Your password is never saved — please type it again.')}
+                </p>
+              ) : null}
 
               <fieldset className="space-y-3">
-                <legend className="flex items-center gap-2 text-base font-extrabold text-sw-forest">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-sw-forest text-sm font-extrabold text-sw-lime" aria-hidden>1</span>
+                <legend className="flex items-center gap-2 text-base font-bold text-sw-forest">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-sw-forest text-sm font-bold text-sw-lime" aria-hidden>1</span>
                   {t('reg.section.account')}
                 </legend>
                 <div className="grid gap-3 pt-1 sm:grid-cols-2">
@@ -390,15 +441,15 @@ export function RegisterRequestScreen({ initialRole }: { initialRole?: string | 
               </fieldset>
 
               <fieldset className="space-y-3">
-                <legend className="flex items-center gap-2 text-base font-extrabold text-sw-forest">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-sw-forest text-sm font-extrabold text-sw-lime" aria-hidden>2</span>
+                <legend className="flex items-center gap-2 text-base font-bold text-sw-forest">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-sw-forest text-sm font-bold text-sw-lime" aria-hidden>2</span>
                   {t('reg.section.work')}
                 </legend>
                 <div className="grid gap-3 pt-1 sm:grid-cols-2">
                   {(role === 'PHARMACY' || role === 'LAB') && field('orgName', t('reg.org'), { required: true })}
                   {role === 'DOCTOR' && <>{field('specialty', t('reg.specialty'), { required: true })}{field('qualification', t('reg.qualification'), { required: true })}</>}
                   {(role === 'PHARMACY' || role === 'DOCTOR' || role === 'LAB') && field('licenceNumber', t('reg.licence'), { required: true })}
-                  {(role === 'PHARMACY' || role === 'DOCTOR' || role === 'LAB') && field('licenceExpiryDate', t('reg.licenceExpiry'), { required: true, hint: t('reg.expiryHint') })}
+                  {(role === 'PHARMACY' || role === 'DOCTOR' || role === 'LAB') && field('licenceExpiryDate', t('reg.licenceExpiry'), { required: true, hint: tx('reg.expiryPickerHint', 'Pick the expiry date printed on your licence — it must be a future date.') })}
                   {role === 'DELIVERY' && field('vehicleType', t('reg.vehicle'), { required: true })}
                   {role === 'ASHA' ? field('village', t('reg.village'), { required: true }) : field('city', t('reg.city'), { required: true })}
                   {field('pincode', t('reg.pincode'), { required: true, pattern: '[1-9][0-9]{5}' })}
@@ -407,8 +458,8 @@ export function RegisterRequestScreen({ initialRole }: { initialRole?: string | 
 
               {(role === 'PHARMACY' || role === 'LAB' || role === 'DOCTOR') && (
                 <fieldset className="space-y-3">
-                  <legend className="flex items-center gap-2 text-base font-extrabold text-sw-forest">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-sw-forest text-sm font-extrabold text-sw-lime" aria-hidden>3</span>
+                  <legend className="flex items-center gap-2 text-base font-bold text-sw-forest">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-sw-forest text-sm font-bold text-sw-lime" aria-hidden>3</span>
                     {t('reg.section.finish')}
                   </legend>
                   <div className="space-y-3 pt-1">
@@ -416,7 +467,7 @@ export function RegisterRequestScreen({ initialRole }: { initialRole?: string | 
                     {(role === 'PHARMACY' || role === 'DOCTOR' || role === 'LAB') && (
                   <div className="text-sm font-bold text-sw-ink">
                     <span>{t('reg.licenceDocument')}<span aria-hidden className="text-sw-olive">{'\u00a0'}*</span></span>
-                    <label className="pressable mt-1.5 flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-[14px] border border-dashed border-sw-olive/60 bg-white px-4 py-2.5 text-base font-semibold text-sw-forest outline-none transition hover:bg-sw-mint focus-within:ring-[3px] focus-within:ring-sw-olive/50 dark:bg-white/10 dark:hover:bg-white/20">
+                    <label className="pressable mt-1.5 flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-[0.75rem] border border-dashed border-sw-olive/60 bg-white px-4 py-2.5 text-base font-semibold text-sw-forest outline-none transition hover:bg-sw-mint focus-within:ring-[3px] focus-within:ring-sw-olive/50 dark:bg-white/10 dark:hover:bg-white/20">
                       {uploadingLicence ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <ShieldCheck className="h-5 w-5" aria-hidden />}
                       <span className={`min-w-0 text-center leading-snug ${licenceFileName ? 'break-all' : 'break-words'}`}>
                         {uploadingLicence ? t('reg.licenceUploading') : licenceFileName ? `${t('reg.licenceUploaded')}: ${licenceFileName}` : t('reg.licenceUpload')}
@@ -432,13 +483,28 @@ export function RegisterRequestScreen({ initialRole }: { initialRole?: string | 
                         onChange={(e) => void uploadLicence(e.target.files?.[0])}
                       />
                     </label>
-                    <span className="mt-2 block text-sm font-normal leading-relaxed text-sw-muted">{t('reg.licenceDocumentHint')}</span>
+                    <span className="mt-2 block text-sm font-normal leading-relaxed text-sw-muted">{t('reg.licenceDocumentHint')} {tx('reg.licenceUploadGuide', 'PDF or a clear photo, up to 10 MB. Make sure the licence number and expiry date are readable.')}</span>
                     {errors.licenceDocument ? <span id="partner-licenceDocument-error" role="alert" className="mt-2 block text-base font-semibold text-destructive">{errors.licenceDocument}</span> : null}
                   </div>
                 )}
                   </div>
                 </fieldset>
               )}
+              <div className="rounded-sheet border border-sw-hairline bg-white/60 p-4 dark:bg-white/5">
+                <label htmlFor="partner-declaration" className="flex min-h-12 cursor-pointer items-start gap-3 text-base leading-relaxed text-sw-ink">
+                  <input
+                    id="partner-declaration"
+                    type="checkbox"
+                    checked={declared}
+                    onChange={(e) => { setDeclared(e.target.checked); setErrors((prev) => ({ ...prev, declared: '' })) }}
+                    aria-invalid={errors.declared ? true : undefined}
+                    aria-describedby={errors.declared ? 'partner-declared-error' : undefined}
+                    className="mt-1 h-6 w-6 shrink-0 accent-[#0b3b36]"
+                  />
+                  <span>{tx('reg.declaration', 'I confirm that the details above are true and the licence/registration is mine (or my organisation\'s). I understand my account opens only after verification and approval.')}</span>
+                </label>
+                {errors.declared ? <p id="partner-declared-error" role="alert" className="mt-2 text-base font-semibold text-destructive">{errors.declared}</p> : null}
+              </div>
               {formError ? <p role="alert" className="rounded-3xl border border-destructive/30 bg-white/90 p-4 dark:bg-[#0d2f2a] text-base font-semibold leading-relaxed text-destructive">{formError}</p> : null}
               <AuthLegalLine />
               <button disabled={loading} className={authPrimaryCls}>

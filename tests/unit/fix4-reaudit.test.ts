@@ -13,10 +13,10 @@ const read = (p: string) => readFileSync(join(root, p), 'utf8')
 describe('fix round 4', () => {
   it('mobile nav is a full-label grid, only the top row sticks', () => {
     const chrome = read('src/app/(public)/public-chrome.tsx')
-    expect(chrome).toContain('grid grid-cols-5')
+    expect(chrome).toContain('grid-cols-5')
     expect(chrome).not.toContain('overflow-x-auto')
     // Language selector stays in the sticky top row on phones.
-    expect(chrome).toContain('md:hidden [&>button]:min-h-11')
+    expect(chrome).toContain('xl:hidden [&>button]:min-h-11')
   })
 
   it('Hindi choice server-renders via cookie, English stays default', () => {
@@ -39,7 +39,7 @@ describe('fix round 4', () => {
   it('listing skeleton settles itself within the bound', () => {
     const dir = read('src/app/(public)/public-directory.tsx')
     expect(dir).toContain('setFailed(true)')
-    expect(dir).toContain('}, 2500)') // tightened fix round 6
+    expect(dir).toContain('}, 10000)') // rural slow-network bound, font/report round
   })
 
   it('labs page is lab-specific, doctors hero has an aside', () => {
@@ -60,9 +60,9 @@ describe('fix round 4', () => {
     expect(read('src/components/app/register-request.tsx')).not.toContain('<AuthSidePanel title=')
   })
 
-  it('gold italic only in the home hero', () => {
+  it('no italic in the home hero (sans system)', () => {
     const home = read('src/app/(public)/home-sections-view.tsx')
-    expect(home.match(/italic/g)).toHaveLength(1)
+    expect(home).not.toContain('italic')
     expect(home).not.toContain('accent={')
   })
 

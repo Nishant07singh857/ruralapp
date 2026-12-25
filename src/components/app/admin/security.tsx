@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { RowList, AgePill } from './shared'
 import { SectionCard } from '@/components/design/section-card'
 import { RichRow } from '@/components/design/rich-row'
@@ -38,6 +39,7 @@ interface Device {
 
 export function AdminSecurity() {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const [mfa, setMfa] = React.useState<MfaStatus | null>(null)
   const [devices, setDevices] = React.useState<Device[]>([])
   const [secret, setSecret] = React.useState<string | null>(null)
@@ -45,6 +47,7 @@ export function AdminSecurity() {
   const [code, setCode] = React.useState('')
   const [currentPassword, setCurrentPassword] = React.useState('')
   const [loadError, setLoadError] = React.useState(false)
+  const [devicesError, setDevicesError] = React.useState(false)
   const [savedCodes, setSavedCodes] = React.useState(false)
 
   const load = React.useCallback(async () => {
@@ -56,8 +59,10 @@ export function AdminSecurity() {
     try {
       const data = await api.get<{ devices: Device[] }>('/auth/sessions')
       setDevices(data.devices ?? [])
+      setDevicesError(false)
     } catch {
-      setDevices([])
+      // Fetch fail != "koi device nahi" — purani list + saaf error.
+      setDevicesError(true)
     }
   }, [])
 
@@ -97,7 +102,7 @@ export function AdminSecurity() {
   }
 
   async function disable() {
-    if (!window.confirm(t('admin4.security.mfaDisabled'))) return
+    if (!await confirm(t('admin4.security.mfaDisabled'), { destructive: true })) return
     try {
       await api.post('/auth/mfa/disable', { code })
       setCode('')
@@ -109,7 +114,7 @@ export function AdminSecurity() {
   }
 
   async function revokeAll() {
-    if (!window.confirm(t('admin.security.revokeAll'))) return
+    if (!await confirm(t('admin.security.revokeAll'), { destructive: true })) return
     try {
       await api.post('/auth/sessions/revoke-all')
       toast.success(t('admin4.security.allSessionsRevokedLogInAgain'))
@@ -122,7 +127,7 @@ export function AdminSecurity() {
   }
 
   async function revokeDevice(id: string) {
-    if (!window.confirm(t('admin.security.revokeDevice'))) return
+    if (!await confirm(t('admin.security.revokeDevice'), { destructive: true })) return
     try {
       const res = await fetch(`/api/v1/auth/sessions/${id}`, { method: 'DELETE', credentials: 'include' })
       if (!res.ok) throw new Error(String(res.status))
@@ -134,6 +139,7 @@ export function AdminSecurity() {
 
   return (
     <div className="space-y-5 text-sw-ink">
+      {confirmDialog}
       <SectionCard
         eyebrow={t('admin4.security.eyebrow')}
         title={t('admin.security.mfaTitle')}
@@ -252,7 +258,14 @@ export function AdminSecurity() {
               />
             ))}
           </RowList>
-          {devices.length === 0 ? (
+          {devicesError ? (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3">
+              <p className="text-base font-semibold text-destructive">{t('common.error')}</p>
+              <button type="button" onClick={() => void load()} className="min-h-12 rounded-full border border-input bg-sw-card px-5 text-base font-bold text-sw-forest outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+                {t('common.retry')}
+              </button>
+            </div>
+          ) : devices.length === 0 ? (
             <p className="flex min-h-12 items-center rounded-full bg-sw-sage px-4 text-base font-medium text-sw-forest">{t('admin.security.noDevices')}</p>
           ) : null}
           <Button variant="destructive" onClick={revokeAll} className="min-h-12">{t('admin.security.revokeAll')}</Button>
