@@ -230,7 +230,7 @@ export function PhOrderDetail() {
   const rxBlocksAccept = !!order.prescriptionId && (!prescription || !!rxError)
 
   return (
-    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
+    <div className="min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <BackButton onClick={() => setView('ph-orders')}>{t('common.back')}</BackButton>
         <Button variant="outline" size="sm" onClick={load}>
@@ -240,7 +240,7 @@ export function PhOrderDetail() {
       </div>
 
       {/* Header — forest hero, waiting age earned by the real timestamp */}
-      <section className="rounded-card bg-sw-forest p-5 text-sw-cream sm:p-6">
+      <section className="rounded-[20px] bg-sw-forest p-5 text-sw-cream sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <Eyebrow tone="lime" className="text-sm font-bold">{t('order.code')}</Eyebrow>
@@ -274,8 +274,8 @@ export function PhOrderDetail() {
 
       <GateStatusBanner gateStatus={order.gateStatus} />
       {order.gateStatus === 'PENDING' && (
-        <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
-          <CardContent className="p-4 flex flex-wrap items-center gap-3">
+        <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
+          <CardContent className="p-5 sm:p-6 flex flex-wrap items-center gap-3">
             <div className="flex-1 min-w-[200px] text-base">{t('gate.pendingNote')}</div>
             <div className="min-w-[220px] flex-1">
               <input
@@ -300,13 +300,15 @@ export function PhOrderDetail() {
         </Card>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
         {/* Items + pricing */}
-        <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
               <Package className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               {t('order.items')}
+              <span aria-hidden className="size-2.5 rounded-full bg-sw-forest" />
+              <span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">{order.items.length}</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -357,7 +359,7 @@ export function PhOrderDetail() {
         </Card>
 
         {/* Status timeline */}
-        <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
               <Clock className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
@@ -380,9 +382,9 @@ export function PhOrderDetail() {
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
         {/* Patient info */}
-        <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
               <User className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
@@ -426,7 +428,7 @@ export function PhOrderDetail() {
         </Card>
 
         {/* Payment info */}
-        <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
               <CreditCard className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
@@ -474,7 +476,7 @@ export function PhOrderDetail() {
 
       {/* Delivery info */}
       {order.fulfilmentType === 'DELIVERY' && order.delivery && (
-        <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
               <Truck className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
@@ -510,14 +512,14 @@ export function PhOrderDetail() {
 
       {/* Prescription load failure — visible, and Accept stays blocked */}
       {order.prescriptionId && rxError && (
-        <Card className="rounded-card border-destructive/50 bg-destructive/10 shadow-none" role="alert">
+        <Card className="rounded-[20px] border-destructive/50 bg-destructive/10 shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]" role="alert">
           <CardContent className="flex flex-wrap items-center gap-3 p-4">
             <div className="min-w-0 flex-1">
               <p className="text-lg font-bold text-destructive">{t('pro3.pharm.rxLoadErrorTitle')}</p>
               <p className="mt-1 text-base leading-relaxed text-sw-ink">{rxError}</p>
               <p className="mt-1 text-base font-semibold text-sw-ink">{t('pro3.pharm.rxBlocksAccept')}</p>
             </div>
-            <Button variant="outline" className="min-h-12 px-5" onClick={load}>
+            <Button variant="outline" className="rounded-full min-h-12 px-5" onClick={load}>
               <RefreshCw className="h-4 w-4" aria-hidden /> {t('common.retry')}
             </Button>
           </CardContent>
@@ -526,7 +528,7 @@ export function PhOrderDetail() {
 
       {/* Prescription verification card */}
       {order.prescriptionId && prescription && (
-        <Card className={`rounded-card border-sw-hairline bg-sw-card shadow-none ${rxPending ? 'border-sw-lime' : ''}`}>
+        <Card className={`rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)] ${rxPending ? 'border-sw-lime' : ''}`}>
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
               <FileText className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
@@ -551,14 +553,14 @@ export function PhOrderDetail() {
                 href={prescription.documentUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="pressable flex min-h-14 items-center rounded-full border border-dashed border-sw-olive/60 px-5 text-base font-semibold text-sw-forest transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                className="pressable flex min-h-14 items-center rounded-full border border-dashed border-sw-olive/60 px-5 text-base font-semibold text-sw-forest transition-[color,background-color,border-color,transform] duration-150 ease-out hover:bg-sw-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
               >
                 {t('pro3.pharm.viewRxDocument')} ↗
               </a>
             )}
 
             {prescription.items?.length > 0 && (
-              <ul className="divide-y divide-sw-hairline rounded-card border border-sw-hairline bg-sw-card px-4">
+              <ul className="divide-y divide-sw-hairline rounded-[20px] border border-sw-hairline bg-sw-card px-4">
                 {prescription.items.map((it) => (
                   <li key={it.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
                     <span className="text-lg font-bold text-sw-forest">
@@ -572,7 +574,7 @@ export function PhOrderDetail() {
             )}
 
             {prescription.notes && (
-              <div className="rounded-card bg-sw-sage px-4 py-3 text-base">
+              <div className="rounded-[20px] bg-sw-sage px-4 py-3 text-base">
                 <span className="text-sm text-sw-muted">{t('rx.notes')}: </span>
                 {prescription.notes}
               </div>
@@ -600,7 +602,7 @@ export function PhOrderDetail() {
 
       {/* Status action buttons */}
       {isMine && (
-        <div className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 flex flex-wrap items-center gap-2 rounded-card border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6">
+        <div className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 flex flex-wrap items-center gap-2 rounded-[20px] border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6">
 
           {order.status === 'REQUESTED' && (
             <>

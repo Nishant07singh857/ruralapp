@@ -1,25 +1,26 @@
 'use client'
 
-// Swasth v6 pharmacy presentation layer. The shared design components
-// (sparkline/stat-hero/…) are built in parallel to an exact prop API;
-// they are wrapped here behind typed adapters so every pharmacy
-// screen speaks one vocabulary and a tone/kind enum tweak in the design
-// layer is a one-line fix here, not a 13-screen sweep. Everything else
-// in this file is pharmacy-only presentation: age/urgency from REAL
-// timestamps, stock bars from REAL quantities, shimmer skeletons.
+// Swasth pharmacy presentation layer — Dribbble-style SaaS board
+// language (Ronas IT shot) in the house emerald/ivory/gold/mint
+// palette: pale canvas, white cards radius 16–20px, pill controls,
+// pastel tag pills, status dot + label + count columns, grey progress
+// track with dark fill, overlapping avatars, soft/no shadows,
+// hierarchy by weight, gradient only for the waiting-queue hero.
+// Same prop APIs as before, so every pharmacy screen picks the new
+// language up without a sweep. Age/urgency/stock bars are computed
+// from REAL timestamps/quantities only. Floor: nothing under 14px
+// (text-xs token), body 17px (text-base), targets ≥48px.
 
 import * as React from 'react'
+import { ChevronRight } from 'lucide-react'
 import { Sparkline as SparklineBase } from '@/components/design/sparkline'
-import { StatHero as StatHeroBase } from '@/components/design/stat-hero'
 import { ProgressRing as ProgressRingBase } from '@/components/design/progress-ring'
-import { Segmented as SegmentedBase } from '@/components/design/segmented'
-import { RichRow as RichRowBase } from '@/components/design/rich-row'
 import { ActivityFeed as ActivityFeedBase } from '@/components/design/activity-feed'
 import { Timeline as TimelineBase } from '@/components/design/timeline'
 import { EmptyArt as EmptyArtBase } from '@/components/design/empty-art'
-import { SectionCard as SectionCardBase } from '@/components/design/section-card'
-import { PageHead as SharedPageHead, SkeletonRows as SharedSkeletonRows } from '@/components/design/panel-primitives'
+import { SkeletonRows as SharedSkeletonRows } from '@/components/design/panel-primitives'
 import { useAppStore } from '@/store/app-store'
+import { cn } from '@/lib/utils'
 
 export type Tone = 'forest' | 'lime' | 'mint' | 'olive' | 'amber' | 'danger' | 'muted' | 'cream'
 
@@ -30,10 +31,129 @@ const statusTone = (tone?: Tone) =>
   : tone === 'muted' ? 'muted' as const
   : 'ok' as const
 
+/** Pastel tag pill (shot language): soft wash, dark AA text, dot. */
+export function TagPill({ tone = 'sage', dot = true, children, className }: {
+  tone?: 'mint' | 'gold' | 'rose' | 'sky' | 'sage'
+  dot?: boolean
+  children: React.ReactNode
+  className?: string
+}) {
+  return (
+    <span className={cn('ph-tag', `ph-tag-${tone}`, className)}>
+      {dot ? <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" /> : null}
+      <span className="[overflow-wrap:anywhere]">{children}</span>
+    </span>
+  )
+}
+
+export function toneToTag(tone?: Tone): 'mint' | 'gold' | 'rose' | 'sky' | 'sage' {
+  return tone === 'danger' ? 'rose'
+    : tone === 'amber' || tone === 'lime' ? 'gold'
+    : tone === 'mint' ? 'sky'
+    : tone === 'muted' ? 'sage'
+    : 'mint'
+}
+
+/** Grey track, dark fill — value is a real 0–100 share, labelled. */
+export function ProgressTrack({ value, label, tone }: {
+  value: number
+  label: string
+  tone?: 'warn' | 'bad'
+}) {
+  const pct = Math.max(0, Math.min(100, value))
+  return (
+    <div role="img" aria-label={label} className="ph-track">
+      <div
+        className={cn('ph-fill', tone === 'warn' && 'ph-fill-warn', tone === 'bad' && 'ph-fill-bad')}
+        style={{ width: `${pct}%` }}
+      />
+    </div>
+  )
+}
+
+const AVATAR_WASHES = [
+  'bg-sw-mint text-sw-forest',
+  'bg-[#f6ead0] text-[#6e4f0e]',
+  'bg-[#deebf4] text-[#1d5c8a]',
+  'bg-[#f9e1da] text-[#7a1f16]',
+] as const
+
+/** Overlapping initials avatars from real names (shot language). */
+export function AvatarStack({ names, max = 4, onDark = false, label }: {
+  names: string[]
+  max?: number
+  onDark?: boolean
+  label?: string
+}) {
+  if (names.length === 0) return null
+  const shown = names.slice(0, max)
+  const extra = names.length - shown.length
+  return (
+    <span className="inline-flex items-center" role="img" aria-label={label ?? names.join(', ')}>
+      {shown.map((name, i) => (
+        <span
+          key={`${name}-${i}`}
+          aria-hidden
+          className={cn(
+            'ph-avatar size-9 text-xs',
+            onDark && 'ph-avatar-on-dark',
+            AVATAR_WASHES[i % AVATAR_WASHES.length],
+            i > 0 && '-ms-2.5',
+          )}
+        >
+          {initials(name)}
+        </span>
+      ))}
+      {extra > 0 ? (
+        <span
+          aria-hidden
+          className={cn(
+            'ph-avatar -ms-2.5 size-9 bg-sw-forest text-xs text-sw-lime',
+            onDark && 'ph-avatar-on-dark bg-sw-lime text-sw-forest',
+          )}
+        >
+          +{extra}
+        </span>
+      ) : null}
+    </span>
+  )
+}
+
+/** Kanban column: status dot + label + count header over white cards. */
+export function BoardColumn({ label, count, dotClass, children, footer }: {
+  label: React.ReactNode
+  count: React.ReactNode
+  dotClass: string
+  children: React.ReactNode
+  footer?: React.ReactNode
+}) {
+  return (
+    <section aria-label={typeof label === 'string' ? label : undefined} className="ph-col min-w-0 p-3 sm:p-4">
+      <header className="mb-3 flex min-h-8 items-center gap-2 px-1">
+        <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', dotClass)} />
+        <h3 className="min-w-0 flex-1 truncate text-base font-semibold text-sw-forest dark:text-sw-cream">
+          {label}
+        </h3>
+        <span className="inline-flex min-h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-white px-2 text-xs font-bold tabular-nums text-sw-forest ring-1 ring-sw-hairline dark:bg-white/10 dark:text-sw-cream dark:ring-white/15">
+          {count}
+        </span>
+      </header>
+      <div className="space-y-3">{children}</div>
+      {footer ? <div className="mt-3 px-1">{footer}</div> : null}
+    </section>
+  )
+}
+
 export function Sparkline({ data, height, tone }: { data: number[]; height?: number; tone?: Tone }) {
   return <SparklineBase data={data} height={height} tone={tone === 'lime' ? 'lime' : tone === 'olive' ? 'olive' : 'forest'} />
 }
 
+/**
+ * KPI card in board language: white radius-20 card, pastel icon chip,
+ * label 14/600 muted, numeral by weight, pastel delta pill. Tone
+ * 'forest' is the one gradient moment (waiting queue); every other
+ * tone stays white so the board reads calm.
+ */
 export function StatHero({ label, value, sub, delta, deltaLabel, spark, tone, icon, action }: {
   label: React.ReactNode
   value: React.ReactNode
@@ -46,24 +166,71 @@ export function StatHero({ label, value, sub, delta, deltaLabel, spark, tone, ic
   icon?: React.ReactNode
   action?: React.ReactNode
 }) {
+  const dark = tone === 'forest' || tone === 'danger'
   const numeric = typeof delta === 'number' ? delta
     : typeof delta === 'string' ? (Number.parseFloat(delta) || (delta.trim().startsWith('-') ? -1 : 1))
     : undefined
   const pill = typeof delta === 'string'
     ? (deltaLabel ? <>{delta} {deltaLabel}</> : delta)
     : deltaLabel
+  const showDelta = numeric != null && Number.isFinite(numeric)
   return (
-    <StatHeroBase
-      label={label}
-      value={value}
-      sub={sub}
-      delta={numeric}
-      deltaLabel={pill}
-      spark={spark}
-      tone={tone === 'forest' || tone === 'danger' ? 'forest' : tone === 'mint' || tone === 'olive' ? 'mint' : 'cream'}
-      icon={icon}
-      action={action}
-    />
+    <section className={cn('min-w-0 p-5', dark ? 'ph-hero' : 'ph-card')}>
+      <div className="flex flex-wrap items-start gap-3">
+        {icon ? (
+          <span
+            aria-hidden
+            className={cn(
+              'flex size-11 shrink-0 items-center justify-center rounded-full [&>svg]:size-5',
+              dark ? 'bg-white/12 text-sw-lime' : 'bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-lime',
+            )}
+          >
+            {icon}
+          </span>
+        ) : null}
+        <p className={cn(
+          'min-w-[6.5rem] flex-1 break-words pt-2 text-xs font-semibold leading-snug',
+          dark ? 'text-sw-cream/80' : 'text-sw-muted',
+        )}>
+          {label}
+        </p>
+        {action ? <div className="shrink-0">{action}</div> : null}
+      </div>
+      <p className={cn(
+        'mt-3 text-[clamp(1.875rem,6vw,2.375rem)] font-semibold leading-[1.05] tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]',
+        dark ? 'text-sw-cream' : 'text-sw-forest dark:text-sw-cream',
+      )}>
+        {value}
+      </p>
+      {showDelta || sub ? (
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+          {showDelta ? (
+            <span className={cn(
+              'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums leading-tight',
+              numeric > 0
+                ? dark ? 'bg-sw-lime text-sw-forest' : 'ph-tag ph-tag-mint'
+                : numeric < 0
+                  ? 'ph-tag ph-tag-rose'
+                  : dark ? 'bg-white/15 text-sw-cream' : 'ph-tag ph-tag-sage',
+            )}>
+              <span aria-hidden>{numeric > 0 ? '▲' : numeric < 0 ? '▼' : '●'}</span>
+              {pill ?? numeric}
+            </span>
+          ) : null}
+          {sub ? (
+            <span className={cn(
+              'min-w-0 text-sm leading-relaxed [overflow-wrap:anywhere]',
+              dark ? 'text-sw-cream/85' : 'text-sw-muted',
+            )}>
+              {sub}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+      {spark && spark.length > 0 ? (
+        <div className="mt-4"><Sparkline data={spark} tone={dark ? 'lime' : 'forest'} height={40} /></div>
+      ) : null}
+    </section>
   )
 }
 
@@ -85,17 +252,91 @@ export function ProgressRing({ value, size, label, sub, tone }: {
   )
 }
 
-export function Segmented(props: {
+/**
+ * Pill filter (shot toolbar): white pill track, emerald selected pill
+ * (gold in night mode), pastel count badge. Radiogroup semantics with
+ * arrow-key travel; 48px targets; label never under 14px.
+ */
+export function Segmented({ options, value, onChange, className, ariaLabel }: {
   options: { value: string; label: React.ReactNode; badge?: React.ReactNode }[]
   value: string
   onChange: (value: string) => void
   className?: string
   ariaLabel?: string
 }) {
-  return <SegmentedBase {...props} />
+  const index = Math.max(0, options.findIndex((o) => o.value === value))
+  const refs = React.useRef<Array<HTMLButtonElement | null>>([])
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return
+    e.preventDefault()
+    const rtl = typeof document !== 'undefined' && document.dir === 'rtl'
+    let next = index
+    if (e.key === 'Home') next = 0
+    else if (e.key === 'End') next = options.length - 1
+    else {
+      const dir = e.key === 'ArrowRight' ? 1 : -1
+      next = (index + (rtl ? -dir : dir) + options.length) % options.length
+    }
+    onChange(options[next].value)
+    refs.current[next]?.focus()
+  }
+
+  if (options.length === 0) return null
+
+  return (
+    <div
+      role="radiogroup"
+      aria-label={ariaLabel}
+      onKeyDown={onKeyDown}
+      className={cn(
+        'grid min-w-0 rounded-full border border-sw-hairline bg-white p-1 dark:border-[#1d453c] dark:bg-[#0e2f28]',
+        className,
+      )}
+      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+    >
+      {options.map((option, i) => {
+        const selected = option.value === value
+        return (
+          <button
+            key={option.value}
+            ref={(el) => { refs.current[i] = el }}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              'flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-full px-1.5 py-2 text-center text-xs leading-tight min-[600px]:text-sm outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 min-[600px]:px-4',
+              selected
+                ? 'bg-sw-forest font-semibold text-white dark:bg-sw-lime dark:text-sw-forest'
+                : 'font-medium text-sw-muted hover:bg-sw-sage hover:text-sw-forest dark:hover:bg-white/10 dark:hover:text-sw-cream',
+            )}
+          >
+            <span className="min-w-0 whitespace-nowrap">{option.label}</span>
+            {option.badge != null ? (
+              <span className={cn(
+                'inline-flex min-h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums leading-none',
+                selected
+                  ? 'bg-sw-lime text-sw-forest dark:bg-sw-forest dark:text-sw-lime'
+                  : 'bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-cream',
+              )}>
+                {option.badge}
+              </span>
+            ) : null}
+          </button>
+        )
+      })}
+    </div>
+  )
 }
 
-export function RichRow({ statusTone: tone, ...props }: {
+/**
+ * Board card row: white radius-20, pastel avatar/icon chip, title by
+ * weight, pastel status tag with dot, chevron. Whole row is the tap
+ * target (≥64px) when onClick is set; text wraps, never clips.
+ */
+export function RichRow({ avatarText, icon, title, sub, meta, status, statusTone: tone, onClick, chevron, right }: {
   avatarText?: string
   icon?: React.ReactNode
   title: React.ReactNode
@@ -107,7 +348,51 @@ export function RichRow({ statusTone: tone, ...props }: {
   chevron?: boolean
   right?: React.ReactNode
 }) {
-  return <RichRowBase {...props} statusTone={statusTone(tone)} />
+  const showChevron = chevron ?? Boolean(onClick)
+  const inner = (
+    <>
+      {avatarText ? (
+        <span aria-hidden className="ph-avatar size-12 shrink-0 bg-sw-mint text-sm text-sw-forest dark:bg-white/10 dark:text-sw-lime">
+          {avatarText}
+        </span>
+      ) : icon ? (
+        <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-lime [&>svg]:size-5">
+          {icon}
+        </span>
+      ) : null}
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-semibold leading-snug text-sw-ink [overflow-wrap:anywhere] dark:text-sw-cream">
+          {title}
+        </span>
+        {sub ? (
+          <span className="mt-0.5 block text-sm leading-relaxed text-sw-muted [overflow-wrap:anywhere]">{sub}</span>
+        ) : null}
+      </span>
+      {right ?? (
+        <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-1.5 text-end">
+          {status ? <TagPill tone={toneToTag(tone)}>{status}</TagPill> : null}
+          {meta ? (
+            <span className="text-xs leading-snug text-sw-muted tabular-nums [overflow-wrap:anywhere]">{meta}</span>
+          ) : null}
+        </span>
+      )}
+      {showChevron ? (
+        <ChevronRight aria-hidden className="size-5 shrink-0 text-sw-muted rtl:-scale-x-100" />
+      ) : null}
+    </>
+  )
+  const classes = cn(
+    'ph-card flex min-h-16 w-full min-w-0 items-center gap-3.5 p-4 text-start',
+    onClick && 'cursor-pointer outline-none transition-colors duration-150 hover:border-[#c9d8c6] hover:bg-[#fbfdf9] focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 motion-safe:active:scale-[0.99] dark:hover:bg-[#123a31]',
+  )
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={classes}>
+        {inner}
+      </button>
+    )
+  }
+  return <div className={classes}>{inner}</div>
 }
 
 export function ActivityFeed({ items }: {
@@ -153,6 +438,7 @@ export function EmptyArt({ kind, title, sub, action }: {
   return <EmptyArtBase kind={EMPTY_KIND[kind] ?? 'box'} title={title} sub={sub} action={action} />
 }
 
+/** White board card section: title by weight, action pill on the end. */
 export function SectionCard({ title, eyebrow, action, children, tone }: {
   title?: React.ReactNode
   eyebrow?: React.ReactNode
@@ -160,15 +446,47 @@ export function SectionCard({ title, eyebrow, action, children, tone }: {
   children: React.ReactNode
   tone?: Tone
 }) {
+  const dark = tone === 'forest' || tone === 'danger'
+  const hasHeader = Boolean(title || eyebrow || action)
   return (
-    <SectionCardBase
-      title={title}
-      eyebrow={eyebrow}
-      action={action}
-      tone={tone === 'forest' ? 'forest' : tone === 'mint' || tone === 'olive' ? 'mint' : tone === 'cream' ? 'cream' : 'white'}
+    <section
+      className={cn(
+        'min-w-0 p-5 sm:p-6',
+        dark
+          ? 'ph-hero'
+          : tone === 'mint' || tone === 'olive'
+            ? 'rounded-[1.25rem] border border-transparent bg-sw-mint text-sw-ink dark:bg-[#175040] dark:text-sw-cream'
+            : tone === 'cream' || tone === 'lime'
+              ? 'rounded-[1.25rem] border border-sw-hairline bg-sw-cream text-sw-ink dark:border-[#1d453c] dark:bg-[#0a2620] dark:text-sw-cream'
+              : 'ph-card',
+      )}
     >
+      {hasHeader ? (
+        <header className="mb-4 flex flex-wrap items-start gap-x-3 gap-y-2">
+          <div className="min-w-0 flex-1">
+            {eyebrow ? (
+              <p className={cn(
+                'text-xs font-semibold leading-snug',
+                dark ? 'text-sw-lime' : 'text-sw-olive dark:text-sw-lime',
+              )}>
+                {eyebrow}
+              </p>
+            ) : null}
+            {title ? (
+              <h2 className={cn(
+                'text-xl font-semibold leading-snug tracking-[-0.01em] [overflow-wrap:anywhere]',
+                eyebrow && 'mt-1',
+                dark ? 'text-sw-cream' : 'text-sw-forest dark:text-sw-cream',
+              )}>
+                {title}
+              </h2>
+            ) : null}
+          </div>
+          {action ? <div className="shrink-0">{action}</div> : null}
+        </header>
+      ) : null}
       {children}
-    </SectionCardBase>
+    </section>
   )
 }
 
@@ -182,16 +500,41 @@ export function rise(i = 0): { className: string; style: React.CSSProperties } {
   }
 }
 
-// PanelHead: shared PageHead primitive (design/panel-primitives, A-27).
-export function PanelHead(props: {
+/**
+ * Page head in board language: pastel eyebrow pill, title by weight
+ * with a gold-dark accent phrase, sub copy, pill actions on the end.
+ */
+export function PanelHead({ eyebrow, title, accent, sub, actions }: {
   eyebrow: React.ReactNode
   title: React.ReactNode
   accent?: React.ReactNode
   sub?: React.ReactNode
   actions?: React.ReactNode
 }) {
-  return <SharedPageHead variant="panel" {...props} />
+  return (
+    <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+      <div className="min-w-0 flex-1">
+        {eyebrow ? <TagPill tone="mint">{eyebrow}</TagPill> : null}
+        <h1 className="mt-2.5 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-balance text-sw-forest dark:text-sw-cream sm:text-[2rem]">
+          {title}
+          {accent ? (
+            <>
+              {' '}
+              <span className="text-sw-olive dark:text-sw-lime">{accent}</span>
+            </>
+          ) : null}
+        </h1>
+        {sub ? (
+          <div className="mt-2 text-base leading-relaxed text-sw-muted [overflow-wrap:anywhere]">{sub}</div>
+        ) : null}
+      </div>
+      {actions ? (
+        <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+      ) : null}
+    </header>
+  )
 }
+
 /** Minutes since a real timestamp; NaN-safe. */
 export function ageMinutes(iso: string | null | undefined): number {
   if (!iso) return NaN
@@ -237,36 +580,33 @@ export function AgePill({
   const label = ageLabel(t, iso)
   if (!label) return null
   const tone = urgencyTone(iso, open)
-  const cls = dark
-    ? tone === 'danger'
-      ? 'bg-destructive text-destructive-foreground'
-      : tone === 'amber'
-        ? 'bg-sw-lime text-sw-forest'
-        : 'bg-sw-cream/10 text-sw-cream'
-    : tone === 'danger'
-      ? 'bg-destructive/10 text-destructive'
-      : tone === 'amber'
-        ? 'bg-sw-lime text-sw-forest'
-        : tone === 'olive'
-          ? 'bg-sw-mint text-sw-forest'
-          : 'bg-sw-sage text-sw-muted'
   const word =
     open && tone === 'danger'
       ? t('pharmv6.urgency.urgent')
       : open && tone === 'amber'
         ? t('pharmv6.urgency.waiting')
         : null
+  if (dark) {
+    return (
+      <span className={cn(
+        'ph-tag',
+        tone === 'danger'
+          ? 'bg-destructive text-destructive-foreground'
+          : tone === 'amber'
+            ? 'bg-sw-lime text-sw-forest'
+            : 'bg-white/12 text-sw-cream',
+      )}>
+        <span aria-hidden className={cn('size-1.5 rounded-full bg-current', tone === 'danger' && open && 'motion-safe:animate-pulse')} />
+        {word ? `${word} · ` : ''}
+        {label}
+      </span>
+    )
+  }
   return (
-    <span
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold tabular-nums ${cls}`}
-    >
-      <span
-        aria-hidden
-        className={`size-2 rounded-full bg-current ${tone === 'danger' && open ? 'motion-safe:animate-pulse' : ''}`}
-      />
+    <TagPill tone={toneToTag(tone)} className="tabular-nums">
       {word ? `${word} · ` : ''}
       {label}
-    </span>
+    </TagPill>
   )
 }
 
@@ -285,9 +625,11 @@ export function initials(name: string): string {
 export function SkeletonRows({ label, rows = 4 }: { label: string; rows?: number }) {
   return <SharedSkeletonRows label={label} rows={rows} variant="hero" />
 }
+
 /**
  * Stock level bar. Scale is honest and labelled by the caller: full =
- * 4× the low-stock threshold, so a low bar really means low.
+ * 4× the low-stock threshold, so a low bar really means low. Grey
+ * track, dark fill (shot progress language).
  */
 export function StockBar({
   quantity,
@@ -299,18 +641,16 @@ export function StockBar({
   label: string
 }) {
   const pct = Math.max(quantity > 0 ? 4 : 0, Math.min(100, (quantity / (threshold * 4)) * 100))
-  const cls = quantity === 0 ? 'bg-destructive' : quantity <= threshold ? 'bg-warning' : 'bg-sw-olive'
   return (
-    <div role="img" aria-label={label} className="h-2 overflow-hidden rounded-full bg-sw-mint">
-      <div
-        className={`h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none ${cls}`}
-        style={{ width: `${pct}%` }}
-      />
-    </div>
+    <ProgressTrack
+      value={pct}
+      label={label}
+      tone={quantity === 0 ? 'bad' : quantity <= threshold ? 'warn' : undefined}
+    />
   )
 }
 
-/** Labelled mini bar chart from real values; max bar is lime, rest olive/mint. */
+/** Labelled mini bar chart from real values; max bar gold, rest emerald. */
 export function MiniBars({
   data,
   labels,
@@ -331,17 +671,18 @@ export function MiniBars({
     <div className="flex h-28 items-end gap-2" role="img" aria-label={ariaLabel}>
       {rows.map((v, i) => (
         <div key={i} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5 self-stretch">
-          <span className="max-w-full truncate text-sm font-bold tabular-nums text-sw-forest">
+          <span className="max-w-full truncate text-xs font-bold tabular-nums text-sw-forest dark:text-sw-cream">
             {format ? format(v) : v}
           </span>
           <div
-            className={`w-full rounded-t-lg rounded-b transition-[height] duration-300 ease-out motion-reduce:transition-none ${
-              v === max && v > 0 ? 'bg-sw-lime ring-1 ring-inset ring-sw-olive/50' : 'bg-sw-olive'
-            }`}
+            className={cn(
+              'w-full rounded-t-lg rounded-b transition-[height] duration-200 ease-out motion-reduce:transition-none',
+              v === max && v > 0 ? 'bg-[#c6922a]' : 'bg-sw-forest dark:bg-[#3f7a68]',
+            )}
             style={{ height: `${Math.max(v > 0 ? 8 : 3, (v / max) * 68)}%` }}
           />
           {rowLabels?.[i] ? (
-            <span className="max-w-full truncate text-sm font-semibold text-sw-muted">{rowLabels[i]}</span>
+            <span className="max-w-full truncate text-xs font-semibold text-sw-muted">{rowLabels[i]}</span>
           ) : null}
         </div>
       ))}
@@ -367,7 +708,6 @@ export function dailyBuckets<T extends { createdAt: string }>(
   }
   return out
 }
-
 
 /** Date locale follows the app language (Hindi mode = Hindi month names). */
 export function dateLocale(): string {

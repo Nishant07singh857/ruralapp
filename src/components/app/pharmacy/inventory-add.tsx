@@ -139,7 +139,7 @@ export function PhInventoryAdd() {
   }
 
   return (
-    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
+    <div className="min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <BackButton onClick={() => setView('ph-inventory')}>{t('common.back')}</BackButton>
 
       <PanelHead
@@ -150,7 +150,7 @@ export function PhInventoryAdd() {
       />
 
       {/* Compliance banner */}
-      <div className="flex items-start gap-3 rounded-card border border-sw-lime bg-sw-mint p-5 text-sw-forest">
+      <div className="flex items-start gap-3 rounded-[20px] border border-sw-lime bg-sw-mint p-5 text-sw-forest">
         <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-sw-forest" aria-hidden="true" />
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-lg font-bold">
@@ -161,7 +161,7 @@ export function PhInventoryAdd() {
         </div>
       </div>
 
-      <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
+      <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
         <CardHeader className="pb-2">
           <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
             <Pill className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
@@ -169,7 +169,7 @@ export function PhInventoryAdd() {
           </CardTitle>
           <CardDescription>{t('pro3.pharm.medicineDetailsHint')}</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="min-w-0 space-y-6">
           <div className="space-y-1.5">
             <Label htmlFor="med-select" className="text-base font-bold text-sw-forest">
               {t('pro3.pharm.medicine')} <span className="text-destructive">*</span>
@@ -187,7 +187,7 @@ export function PhInventoryAdd() {
             {loadingMeds ? (
               <SkeletonRows label={t('pro3.pharm.loadingMedicines')} rows={1} />
             ) : medicines.length === 0 ? (
-              <p className="rounded-card bg-sw-sage px-4 py-3 text-base text-sw-muted">{t('fix3.noMedicineFound')}</p>
+              <p className="rounded-[20px] bg-sw-sage px-4 py-3 text-base text-sw-muted">{t('fix3.noMedicineFound')}</p>
             ) : (
               <Select value={medicineId} onValueChange={(v) => { setMedicineId(v); setSelectedMedCache(medicines.find((m) => m.id === v) || null); setFormError(null) }}>
                 <SelectTrigger id="med-select" className="min-h-14 rounded-full text-base">
@@ -211,7 +211,7 @@ export function PhInventoryAdd() {
             )}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:gap-6 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="inv-qty" className="text-base font-bold text-sw-forest">{t('phdash.qty')} <span className="text-destructive">*</span></Label>
               <Input
@@ -220,12 +220,12 @@ export function PhInventoryAdd() {
                 min={0}
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                placeholder={t('pro3.pharm.qtyExample')} inputMode="numeric" className="tabular-nums"
+                placeholder={t('pro3.pharm.qtyExample')} inputMode="numeric" className="min-h-14 rounded-full bg-sw-card px-5 text-base tabular-nums"
               />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="inv-mrp" className="text-base font-bold text-sw-forest">{t('phdash.mrp')} (₹) <span className="text-destructive">*</span></Label>
-              <Input
+              <Input className="min-h-14 rounded-full bg-sw-card px-5 text-base"
                 id="inv-mrp"
                 type="number"
                 min={0}
@@ -237,10 +237,10 @@ export function PhInventoryAdd() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:gap-6 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="inv-sell" className="text-base font-bold text-sw-forest">{t('phdash.sellingPrice')} (₹)</Label>
-              <Input
+              <Input className="min-h-14 rounded-full bg-sw-card px-5 text-base"
                 id="inv-sell"
                 type="number"
                 min={0}
@@ -265,10 +265,10 @@ export function PhInventoryAdd() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:gap-6 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="inv-batch" className="text-base font-bold text-sw-forest">{t('phdash.batch')}</Label>
-              <Input
+              <Input className="min-h-14 rounded-full bg-sw-card px-5 text-base"
                 id="inv-batch"
                 value={batchNumber}
                 onChange={(e) => setBatchNumber(e.target.value)}
@@ -277,7 +277,7 @@ export function PhInventoryAdd() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="inv-expiry" className="text-base font-bold text-sw-forest">{t('phdash.expiry')}</Label>
-              <Input
+              <Input className="min-h-14 rounded-full bg-sw-card px-5 text-base"
                 id="inv-expiry"
                 type="date"
                 min={new Date().toISOString().slice(0, 10)}
@@ -339,9 +339,9 @@ export function PhInventoryAdd() {
           })()}
 
           {formError && (
-            <p role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{formError}</p>
+            <p role="alert" className="rounded-[20px] border border-destructive/40 bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{formError}</p>
           )}
-          <div className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 flex flex-wrap items-center gap-2 rounded-card border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6 justify-end">
+          <div className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 flex flex-wrap items-center gap-2 rounded-[20px] border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6 justify-end">
             <Button variant="outline" onClick={() => setView('ph-inventory')} disabled={submitting}>
               {t('common.cancel')}
             </Button>

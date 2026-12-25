@@ -4108,6 +4108,7 @@ export const dict: Record<string, string> = {
   "pharmv6.subscription.daysLeftHint": "{n} days left in this cycle before renewal.",
   "pharmv6.urgency.urgent": "Urgent",
   "pharmv6.urgency.waiting": "Waiting",
+  "pharmv7.list.cappedLatest": "Showing the latest {n}. Older items are not loaded here.",
   "pub6.cat.doc.d": "Book a time that suits you",
   "pub6.cat.lab.d": "Tests at a nearby lab",
   "pub6.cat.med.d": "Catalogue, then one request",

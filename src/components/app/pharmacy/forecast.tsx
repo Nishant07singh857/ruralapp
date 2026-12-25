@@ -114,7 +114,7 @@ export function PhForecastView() {
   }, [result])
 
   return (
-    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
+    <div className="min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.forecastEyebrow')}
         title={t('ai.forecast.title')}
@@ -131,7 +131,7 @@ export function PhForecastView() {
         }
       />
 
-      <Alert className="rounded-card border-sw-lime bg-sw-mint p-5 text-sw-forest">
+      <Alert className="rounded-[20px] border-sw-lime bg-sw-mint p-5 text-sw-forest">
         <AlertTriangle className="h-4 w-4" />
         <AlertTitle className="line-clamp-none text-lg font-bold leading-snug">{t('ai.disclaimer')}</AlertTitle>
         <AlertDescription className="text-base leading-relaxed">{t('ai.forecast.disclaimer')}</AlertDescription>
@@ -158,8 +158,8 @@ export function PhForecastView() {
       )}
 
       {result && result.forecasts.length > 0 && (
-        <div className="space-y-4">
-          <div className="grid gap-4 lg:grid-cols-3">
+        <div className="min-w-0 space-y-6">
+          <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
             <div {...rise(0)}>
               <StatHero
                 tone={counts.RESTOCK_URGENT > 0 ? 'danger' : 'mint'}
@@ -170,7 +170,7 @@ export function PhForecastView() {
                 delta={counts.RESTOCK_SOON > 0 ? t('pharmv6.forecast.soonCount', { n: counts.RESTOCK_SOON }) : undefined}
               />
             </div>
-            <div {...rise(1)} className="flex items-center rounded-card border border-sw-hairline bg-sw-card p-4 lg:col-span-2">
+            <div {...rise(1)} className="flex items-center rounded-[20px] border border-sw-hairline bg-sw-card p-4 lg:col-span-2">
               <Segmented
                 value={recoFilter}
                 onChange={(v) => setRecoFilter(v as typeof recoFilter)}
@@ -188,8 +188,8 @@ export function PhForecastView() {
 
           {/* AI narrative */}
           {result.narrative && (
-            <Card className="rounded-card border-sw-lime bg-sw-mint shadow-none">
-              <CardContent className="p-4 space-y-1">
+            <Card className="rounded-[20px] border-sw-lime bg-sw-mint shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
+              <CardContent className="p-5 sm:p-6 space-y-1">
                 <div className="flex items-center gap-2 text-base font-semibold text-sw-forest">
                   <Sparkles className="h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
                   {t('ai.forecast.narrative')}
@@ -219,11 +219,16 @@ export function PhForecastView() {
           )}
 
           {/* Ledger rows — same list on phone, tablet and laptop */}
-          <ul className="grid gap-3 lg:grid-cols-2">
+          <div className="flex flex-wrap items-center gap-2 px-1" aria-live="polite">
+            <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-sw-forest" />
+            <span className="text-base font-bold text-sw-forest">{t('ai.forecast.title')}</span>
+            <span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">{result.forecasts.filter((f) => recoFilter === 'all' || f.recommendation === recoFilter).length}</span>
+          </div>
+          <ul className="grid gap-4 sm:gap-6 lg:grid-cols-2">
             {result.forecasts.filter((f) => recoFilter === 'all' || f.recommendation === recoFilter).map((f, idx) => {
               const style = RECO_STYLE[f.recommendation]
               return (
-                <li key={f.medicineId || f.medicineName} style={rise(idx).style} className={`motion-safe:animate-slide-up-fade rounded-card border border-sw-hairline p-5 ${style.cell}`}>
+                <li key={f.medicineId || f.medicineName} style={rise(idx).style} className={`motion-safe:animate-slide-up-fade rounded-[20px] border border-sw-hairline p-5 ${style.cell}`}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 text-lg font-bold text-sw-forest">{f.medicineName}</div>
                     <Badge variant="outline" className={`rounded-full px-3 py-1 text-sm font-bold ${style.color}`}>
@@ -253,6 +258,9 @@ export function PhForecastView() {
                         </div>
                       </div>
                     )}
+                  </div>
+                  <div role="img" aria-label={`${t('pharmv6.forecast.coverage')} ${f.predictedDemand > 0 ? Math.min(100, Math.round((f.currentStock / f.predictedDemand) * 100)) : 100}%`} className="mt-4 h-2 overflow-hidden rounded-full bg-sw-mint">
+                    <div className="h-full rounded-full bg-sw-forest transition-[width] duration-250 ease-out motion-reduce:transition-none" style={{ width: `${f.predictedDemand > 0 ? Math.min(100, Math.round((f.currentStock / f.predictedDemand) * 100)) : 100}%` }} />
                   </div>
                   {f.reason && <p className="mt-3 text-base leading-relaxed text-sw-muted">{f.reason}</p>}
                 </li>

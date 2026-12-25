@@ -55,6 +55,8 @@ export function PhRequests() {
   const [filter, setFilter] = React.useState<Filter>('all')
   const [listQuery, setListQuery] = React.useState('')
   const [listSort, setListSort] = React.useState<ListSort>('newest')
+  const [visible, setVisible] = React.useState(24)
+  React.useEffect(() => { setVisible(24) }, [filter, listQuery, listSort])
 
 
   const firstLoad = React.useRef(true)
@@ -98,7 +100,7 @@ export function PhRequests() {
         statusOf: (r) => r.status, dateOf: (r) => r.createdAt, nameOf: (r) => r.medicineName })
 
   return (
-    <div className="dense-stack space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
+    <div className="dense-stack min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('phdash.requests')}
         title={openCount === 0 ? t('pro3.pharm.requestsClear') : <span className="tabular-nums">{openCount}</span>}
@@ -114,8 +116,8 @@ export function PhRequests() {
           </>
         }
         actions={
-          <Button variant="outline" size="sm" className="font-bold" onClick={load} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined}>
-            <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden /><span className="hidden sm:inline">{t('common.refresh')}</span>
+          <Button variant="outline" size="sm" className="rounded-full font-bold" onClick={load} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined}>
+            <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden /><span className="rounded-full hidden sm:inline">{t('common.refresh')}</span>
           </Button>
         }
       />
@@ -141,21 +143,28 @@ export function PhRequests() {
       ) : filtered.length === 0 ? (
         <EmptyArt kind="requests" title={t('pro3.pharm.noRequests')} sub={t('pro3.pharm.noRequestsHint')} />
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
-          {filtered.map((r, idx) => {
+<div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2 px-1" aria-live="polite">
+          <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-sw-forest" />
+          <span className="text-base font-bold text-sw-forest">{t('phdash.requests')}</span>
+          <span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">{filtered.length}</span>
+          {requests.length >= 50 && <span className="text-sm font-semibold text-sw-muted">{t('pharmv7.list.cappedLatest', { n: requests.length })}</span>}
+        </div>
+        <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+          {filtered.slice(0, visible).map((r, idx) => {
             const respCount = (r.responses || []).length
             const alreadyResponded = (r.responses || []).some((x) => x.pharmacyId === pharmacyId)
             return (
               <Card
                 key={r.id}
                 style={rise(idx).style}
-                className={`pressable relative motion-safe:animate-slide-up-fade rounded-card bg-sw-card shadow-none transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-sage ${!alreadyResponded && urgencyTone(r.createdAt, true) === 'danger' ? 'border-destructive/60 shadow-[inset_0_0_0_1px_var(--destructive)]' : 'border-sw-hairline hover:border-sw-olive/50'}`}
+                className={`pressable relative motion-safe:animate-slide-up-fade rounded-[20px] bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)] transition-[color,background-color,border-color,transform] duration-150 ease-out hover:bg-sw-sage ${!alreadyResponded && urgencyTone(r.createdAt, true) === 'danger' ? 'border-destructive/60 shadow-[inset_0_0_0_1px_var(--destructive)]' : 'border-sw-hairline hover:border-sw-olive/50'}`}
               >
-                <CardContent className="space-y-3 p-4 sm:p-5">
+                <CardContent className="space-y-3 p-5 sm:p-6">
           <div className="flex items-start justify-between gap-2">
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2 text-lg font-bold text-sw-forest">
-                        <button type="button" onClick={() => setView('ph-request-detail', { id: r.id })} aria-label={`${t('common.viewDetails')} ${r.medicineName} — ${t(`req.status.${r.status}`)}`} className="min-w-0 break-words cursor-pointer text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-[3px] focus-visible:after:ring-sw-olive/50">{r.medicineName}</button>
+                        <button type="button" onClick={() => setView('ph-request-detail', { id: r.id })} aria-label={`${t('common.viewDetails')} ${r.medicineName} — ${t(`req.status.${r.status}`)}`} className="min-w-0 break-words cursor-pointer text-start outline-none after:absolute after:inset-0 after:rounded-[20px] focus-visible:after:ring-[3px] focus-visible:after:ring-sw-olive/50">{r.medicineName}</button>
                         {r.prescriptionId && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-sw-mint px-2.5 py-0.5 text-sm font-bold text-sw-forest">
                             <FileText className="h-4 w-4" aria-hidden /> {t('pro3.pharm.rxAttached')}
@@ -192,7 +201,7 @@ export function PhRequests() {
                   </div>
 
                   {r.notes && (
-            <div className="line-clamp-2 rounded-card bg-sw-sage px-4 py-3 text-base text-sw-muted">
+            <div className="line-clamp-2 rounded-[20px] bg-sw-sage px-4 py-3 text-base text-sw-muted">
                       {r.notes}
                     </div>
                   )}
@@ -210,7 +219,7 @@ export function PhRequests() {
                     <Button
                       size="sm"
                       variant={alreadyResponded ? 'outline' : 'default'}
-                      className="font-bold"
+                      className="rounded-full font-bold"
                       onClick={(e) => {
                         e.stopPropagation()
                         setView('ph-request-detail', { id: r.id })
@@ -224,6 +233,13 @@ export function PhRequests() {
               </Card>
             )
           })}
+        </div>
+        {visible < filtered.length && (
+          <div className="flex flex-col items-center gap-2 pt-2">
+            <p className="text-sm font-semibold tabular-nums text-sw-muted">{t('pub.dir.showing', { shown: visible, total: filtered.length })}</p>
+            <Button variant="outline" className="rounded-full min-h-12 px-6 font-bold" onClick={() => setVisible((v) => v + 24)}>{t('pub.dir.loadMore')}</Button>
+          </div>
+        )}
         </div>
       )}
     </div>

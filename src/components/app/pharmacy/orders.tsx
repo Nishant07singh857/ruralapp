@@ -76,6 +76,8 @@ export function PhOrders() {
   const [rejectConfirm, setRejectConfirm] = React.useState<Order | null>(null)
   const [rejectReason, setRejectReason] = React.useState('')
   const [search, setSearch] = React.useState('')
+  const [visible, setVisible] = React.useState(24)
+  React.useEffect(() => { setVisible(24) }, [filter, search])
 
   const load = React.useCallback(() => { void ordersQuery.refetch() }, [ordersQuery])
 
@@ -113,14 +115,14 @@ export function PhOrders() {
   })
 
   return (
-    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
+    <div className="min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.ordersEyebrow')}
         title={t('pro3.pharm.ordersTitle')}
         accent={t('pro3.pharm.ordersAccent')}
         sub={t('pro3.pharm.ordersHint')}
         actions={
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading || ordersQuery.isFetching} aria-busy={loading || ordersQuery.isFetching || undefined}>
+          <Button className="rounded-full" variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading || ordersQuery.isFetching} aria-busy={loading || ordersQuery.isFetching || undefined}>
             <RefreshCw className={loading || ordersQuery.isFetching ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
@@ -128,14 +130,14 @@ export function PhOrders() {
       />
 
       {gateQueue.length > 0 && (
-        <div className="space-y-3 rounded-card border border-sw-lime bg-sw-mint p-5 text-sw-forest" role="alert">
+        <div className="space-y-3 rounded-[20px] border border-sw-lime bg-sw-mint p-5 text-sw-forest" role="alert">
           <div className="text-lg font-bold">{t('gate.queueTitle')} ({gateQueue.length})</div>
           <div className="flex flex-wrap gap-2">
             {gateQueue.map((o) => (
               <Button
                 key={o.id}
                 variant="outline"
-                className="min-h-12 bg-sw-card"
+                className="rounded-full min-h-12 bg-sw-card"
                 onClick={() => setView('ph-order-detail', { id: o.id })}
               >
                 {o.orderCode} • {t('gate.PENDING')}
@@ -173,21 +175,28 @@ export function PhOrders() {
       ) : filtered.length === 0 ? (
         <EmptyArt kind="orders" title={t('pro3.pharm.noOrders')} sub={t('pro3.pharm.noOrdersHint')} />
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
-          {filtered.map((o, idx) => {
+<div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2 px-1" aria-live="polite">
+          <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-sw-forest" />
+          <span className="text-base font-bold text-sw-forest">{t('pro3.pharm.ordersTitle')}</span>
+          <span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">{filtered.length}</span>
+          {orders.length >= 100 && <span className="text-sm font-semibold text-sw-muted">{t('pharmv7.list.cappedLatest', { n: orders.length })}</span>}
+        </div>
+        <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+          {filtered.slice(0, visible).map((o, idx) => {
             const itemsCount = (o.items || []).length
             const isNew = o.status === 'REQUESTED'
             return (
               <Card
                 key={o.id}
                 style={rise(idx).style}
-                className={`pressable relative motion-safe:animate-slide-up-fade min-w-0 rounded-card bg-sw-card shadow-none transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-sage motion-safe:active:scale-[0.99] ${isNew && urgencyTone(o.createdAt, true) === 'danger' ? 'border-destructive/60 shadow-[inset_0_0_0_1px_var(--destructive)]' : isNew ? 'border-sw-olive shadow-[inset_0_0_0_1px_var(--sw-olive)]' : 'border-sw-hairline hover:border-sw-olive/50'}`}
+                className={`pressable relative motion-safe:animate-slide-up-fade min-w-0 rounded-[20px] bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)] transition-[color,background-color,border-color,transform] duration-150 ease-out hover:bg-sw-sage motion-safe:active:scale-[0.99] ${isNew && urgencyTone(o.createdAt, true) === 'danger' ? 'border-destructive/60 shadow-[inset_0_0_0_1px_var(--destructive)]' : isNew ? 'border-sw-olive shadow-[inset_0_0_0_1px_var(--sw-olive)]' : 'border-sw-hairline hover:border-sw-olive/50'}`}
               >
-                <CardContent className="space-y-3 p-4 sm:p-5">
+                <CardContent className="space-y-3 p-5 sm:p-6">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2 text-lg font-bold text-sw-forest">
-                        <button type="button" onClick={() => setView('ph-order-detail', { id: o.id })} aria-label={`${t('common.viewDetails')} ${o.orderCode} — ${t(`order.status.${o.status}`)}`} className="min-w-0 break-words cursor-pointer text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-[3px] focus-visible:after:ring-sw-olive/50">{o.orderCode}</button>
+                        <button type="button" onClick={() => setView('ph-order-detail', { id: o.id })} aria-label={`${t('common.viewDetails')} ${o.orderCode} — ${t(`order.status.${o.status}`)}`} className="min-w-0 break-words cursor-pointer text-start outline-none after:absolute after:inset-0 after:rounded-[20px] focus-visible:after:ring-[3px] focus-visible:after:ring-sw-olive/50">{o.orderCode}</button>
                         {isNew && (
                           <span className="rounded-full bg-sw-lime px-3 py-1 text-sm font-semibold text-sw-forest">
                             {t('pro3.pharm.filterNew')}
@@ -235,7 +244,7 @@ export function PhOrders() {
                   <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-sw-hairline pt-3">
                     <span className="text-xl font-bold tabular-nums tracking-[-0.02em] text-sw-forest"><Currency amount={o.totalAmount} /></span>
                     {!isNew && (
-                      <Button variant="outline" size="sm" className="font-bold" onClick={(e) => { e.stopPropagation(); setView('ph-order-detail', { id: o.id }) }} aria-label={`${t('common.viewDetails')} ${o.orderCode}`}>
+                      <Button variant="outline" size="sm" className="rounded-full font-bold" onClick={(e) => { e.stopPropagation(); setView('ph-order-detail', { id: o.id }) }} aria-label={`${t('common.viewDetails')} ${o.orderCode}`}>
                         {t('common.viewDetails')}
                       </Button>
                     )}
@@ -243,7 +252,7 @@ export function PhOrders() {
                       <div className="flex w-full flex-wrap justify-end gap-2 sm:w-auto" onClick={(e) => e.stopPropagation()}>
                         <Button
                           variant="outline"
-                          className="font-bold text-destructive hover:bg-destructive/10"
+                          className="rounded-full font-bold text-destructive hover:bg-destructive/10"
                           onClick={(e) => { e.stopPropagation(); setRejectConfirm(o) }}
                           disabled={acting === o.id}
                           aria-label={t('pro3.pharm.rejectOrderAria', { code: o.orderCode })}
@@ -253,7 +262,7 @@ export function PhOrders() {
                         </Button>
                         <Button
                           arrowChip
-                          className="flex-1 justify-between font-bold sm:flex-none"
+                          className="rounded-full flex-1 justify-between font-bold sm:flex-none"
                           onClick={(e) => { e.stopPropagation(); changeStatus(o, 'CONFIRMED') }}
                           disabled={acting === o.id}
                           aria-label={t('pro3.pharm.acceptOrderAria', { code: o.orderCode })}
@@ -268,6 +277,13 @@ export function PhOrders() {
               </Card>
             )
           })}
+        </div>
+        {visible < filtered.length && (
+          <div className="flex flex-col items-center gap-2 pt-2">
+            <p className="text-sm font-semibold tabular-nums text-sw-muted">{t('pub.dir.showing', { shown: visible, total: filtered.length })}</p>
+            <Button variant="outline" className="rounded-full min-h-12 px-6 font-bold" onClick={() => setVisible((v) => v + 24)}>{t('pub.dir.loadMore')}</Button>
+          </div>
+        )}
         </div>
       )}
 
