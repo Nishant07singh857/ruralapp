@@ -3183,6 +3183,7 @@ pharmv6.subscription.daysLeft
 pharmv6.subscription.daysLeftHint
 pharmv6.urgency.urgent
 pharmv6.urgency.waiting
+pharmv7.list.cappedLatest
 v6.doc.appt.todayTimeline
 v6.doc.appt.todayTimelineSub
 v6.doc.clinic.labSub

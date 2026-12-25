@@ -10,6 +10,7 @@ import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { SkeletonRows } from './ui'
 import { PhDashboard } from './dashboard'
+import './pharmacy.css'
 
 function ViewSkeleton() {
   const t = useT()

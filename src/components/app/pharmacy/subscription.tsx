@@ -130,7 +130,7 @@ export function PhSubscriptionView() {
   const price = cycle === 'YEARLY' ? pharmacyPro.yearly : pharmacyPro.monthly
 
   return (
-    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
+    <div className="min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.subscriptionEyebrow')}
         title={t('sub.title')}
@@ -139,8 +139,8 @@ export function PhSubscriptionView() {
       />
 
       {/* Current plan card */}
-      <Card className={`rounded-card shadow-none ${isPro ? 'border-sw-lime bg-sw-mint' : 'border-sw-hairline bg-sw-card'}`}>
-        <CardContent className="p-4 sm:p-5 space-y-3">
+      <Card className={`rounded-[20px] shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)] ${isPro ? 'border-sw-lime bg-sw-mint' : 'border-sw-hairline bg-sw-card'}`}>
+        <CardContent className="p-5 sm:p-6 space-y-3">
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div>
               <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('sub.current')}</div>
@@ -181,19 +181,24 @@ export function PhSubscriptionView() {
                   label={String(left)}
                   sub={t('pharmv6.subscription.daysLeft')}
                 />
-                <p className="text-base leading-relaxed text-sw-muted">
-                  {t('pharmv6.subscription.daysLeftHint', { n: left })}
-                </p>
+                <div className="min-w-0 flex-1 space-y-3">
+                  <p className="text-base leading-relaxed text-sw-muted">
+                    {t('pharmv6.subscription.daysLeftHint', { n: left })}
+                  </p>
+                  <div role="img" aria-label={t('pharmv6.subscription.daysLeftHint', { n: left })} className="h-2 overflow-hidden rounded-full bg-sw-card">
+                    <div className="h-full rounded-full bg-sw-forest transition-[width] duration-250 ease-out motion-reduce:transition-none" style={{ width: `${Math.min(100, Math.round((left / total) * 100))}%` }} />
+                  </div>
+                </div>
               </div>
             )
           })()}
           {isPro && current && (
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-card bg-sw-card px-4 py-3">
+              <div className="rounded-[20px] bg-sw-card px-4 py-3">
                 <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('sub.startedLabel')}</div>
                 <div className="text-lg font-bold tabular-nums text-sw-forest">{fmtDate(current.startedAt)}</div>
               </div>
-              <div className="rounded-card bg-sw-card px-4 py-3">
+              <div className="rounded-[20px] bg-sw-card px-4 py-3">
                 <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('sub.renewsLabel')}</div>
                 <div className="text-lg font-bold tabular-nums text-sw-forest">
                   {current.expiresAt ? fmtDate(current.expiresAt) : '—'}
@@ -209,7 +214,7 @@ export function PhSubscriptionView() {
             </Button>
           )}
           {isPro && current?.status === 'CANCELLED' && (
-            <div className="rounded-card border border-sw-lime bg-sw-card px-4 py-3 text-base text-sw-forest">
+            <div className="rounded-[20px] border border-sw-lime bg-sw-card px-4 py-3 text-base text-sw-forest">
               {t('pro3.pharm.cancelledUntil', { date: current.expiresAt ? fmtDate(current.expiresAt) : t('pro3.pharm.endOfCycle') })}
             </div>
           )}
@@ -221,7 +226,7 @@ export function PhSubscriptionView() {
         const pending = data.history.find((h) => h.plan === 'PHARMACY_PRO' && h.status === 'PAST_DUE')
         if (!pending || isPro) return null
         return (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-sw-lime bg-sw-mint px-4 py-3 text-base font-semibold text-sw-forest">
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-sw-lime bg-sw-mint px-4 py-3 text-base font-semibold text-sw-forest">
             <span>{t('sub.paymentPending')}</span>
             <Button size="sm" disabled={subscribing} onClick={subscribe}>{t('fix3.payNow')}</Button>
           </div>
@@ -229,9 +234,9 @@ export function PhSubscriptionView() {
       })()}
 
       {data.history.length > 0 && (
-        <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest">{t('pharmv2.history')}</CardTitle>
+            <CardTitle className="flex flex-wrap items-center gap-2 text-xl font-bold tracking-[-0.02em] text-sw-forest">{t('pharmv2.history')}<span aria-hidden className="size-2.5 rounded-full bg-sw-forest" /><span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">{data.history.length}</span></CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
@@ -255,9 +260,9 @@ export function PhSubscriptionView() {
       {/* Plan comparison */}
       <div>
         <h2 className="mb-4 text-xl font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">{t('sub.comparison')}</h2>
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
           {/* Free plan */}
-          <Card className={`rounded-card border-sw-hairline bg-sw-card shadow-none ${isPro ? '' : 'border-sw-olive/50'}`}>
+          <Card className={`rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)] ${isPro ? '' : 'border-sw-olive/50'}`}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
                 <Package className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
@@ -288,7 +293,7 @@ export function PhSubscriptionView() {
           </Card>
 
           {/* Pharmacy Pro plan */}
-          <Card className={`rounded-card shadow-none ${isPro ? 'border-sw-hairline bg-sw-card' : 'border-sw-lime bg-sw-mint'}`}>
+          <Card className={`rounded-[20px] shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)] ${isPro ? 'border-sw-hairline bg-sw-card' : 'border-sw-lime bg-sw-mint'}`}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
                 <Sparkles className="h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
