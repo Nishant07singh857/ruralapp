@@ -138,8 +138,8 @@ export function PhInventory() {
 
   const searched = applyListFilter(items, {
     query: search, status: 'all', sort: listSort,
-    text: (i) => `${i.medicine.name} ${i.medicine.genericName ?? ''} ${i.batchNumber ?? ''}`,
-    statusOf: (i) => i.availabilityStatus, dateOf: (i) => i.expiryDate, nameOf: (i) => i.medicine.name,
+    text: (i) => `${i.medicine?.name ?? ''} ${i.medicine?.genericName ?? ''} ${i.batchNumber ?? ''}`,
+    statusOf: (i) => i.availabilityStatus, dateOf: (i) => i.expiryDate, nameOf: (i) => i.medicine?.name ?? '',
   })
 
   const expiredCount = items.filter((i) => daysUntil(i.expiryDate) < 0).length
@@ -152,11 +152,6 @@ export function PhInventory() {
       return d >= 0 && d < NEAR_EXPIRY_DAYS
     }
     return true
-  }).sort((a, b) => {
-    // FEFO: earliest expiry first so the batch to sell first is on top.
-    const da = daysUntil(a.expiryDate); const db = daysUntil(b.expiryDate)
-    if (da !== db) return da - db
-    return a.medicine.name.localeCompare(b.medicine.name)
   })
 
   const totalSkus = items.length
@@ -285,7 +280,7 @@ export function PhInventory() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5 text-lg font-semibold text-sw-forest">
-                      <span className="min-w-0 break-words">{inv.medicine.name}</span>
+                      <span className="min-w-0 break-words">{inv.medicine?.name ?? '—'}</span>
                       {inv.medicine.prescriptionRequired && (
                         <span className="ph-tag border border-destructive/40 bg-destructive/10 text-destructive">Rx</span>
                       )}
@@ -295,7 +290,7 @@ export function PhInventory() {
                     )}
                   </div>
                   <div className="shrink-0 text-end">
-                    <button type="button" className="ph-menu-btn" onClick={() => openAdjust(inv)} aria-label={`${t('pro3.pharm.adjustStock')} ${inv.medicine.name}`}>
+                    <button type="button" className="ph-menu-btn" onClick={() => openAdjust(inv)} aria-label={`${t('pro3.pharm.adjustStock')} ${inv.medicine?.name ?? '—'}`}>
                       <MoreHorizontal className="h-4 w-4" aria-hidden />
                     </button>
                     <div className={`text-[28px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em] ${tone === 'red' ? 'text-destructive' : 'text-sw-forest'}`}>{inv.quantity}</div>

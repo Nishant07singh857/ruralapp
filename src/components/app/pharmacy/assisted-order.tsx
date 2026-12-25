@@ -38,7 +38,7 @@ export function AssistedOrderView() {
     const digits = phone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '')
     if (!/^[6-9]\d{9}$/.test(digits)) return t('fix3.phoneInvalid')
     if (pincode.trim() && !/^\d{6}$/.test(pincode.trim())) return t('fix3.pincodeInvalid')
-    if (!/^\d+$/.test(quantity.trim()) || parseInt(quantity, 10) < 1) return t('fix3.qtyInvalid')
+    if (!/^\d+$/.test(quantity.trim()) || parseInt(quantity, 10) < 1 || parseInt(quantity, 10) > 1000) return t('fix3.qtyInvalid')
     return null
   }
 
@@ -48,14 +48,14 @@ export function AssistedOrderView() {
     if (invalid) { setError(invalid); return }
     setBusy(true); setError('')
     try {
-      const res = await api.post('/assisted-requests', {
+      const res = await api.post<{ requestId: string; patientName?: string }>('/assisted-requests', {
         patientPhone: phone.trim(),
         medicineName: medicine.trim(),
         quantity: parseInt(quantity, 10),
         pincode: pincode.trim() || undefined,
       })
-      setRequestId(res.data.requestId)
-      setPatientName(res.data.patientName || '')
+      setRequestId(res.requestId)
+      setPatientName(res.patientName || '')
       setStep(2)
     } catch (err: any) {
       setError(friendlyError(err, t('pro3.pharm.assistedOtpSendError')))
@@ -166,11 +166,11 @@ export function AssistedOrderView() {
               onClick={async () => {
                 setBusy(true); setError('')
                 try {
-                  const res = await api.post('/assisted-requests', {
+                  const res = await api.post<{ requestId: string; patientName?: string }>('/assisted-requests', {
                     patientPhone: phone.trim(), medicineName: medicine.trim(),
                     quantity: parseInt(quantity, 10) || 1, pincode: pincode.trim() || undefined,
                   })
-                  setRequestId(res.data.requestId)
+                  setRequestId(res.requestId)
                   setOtp('')
                 } catch (err: any) {
                   setError(friendlyError(err, t('pro3.pharm.assistedOtpSendError')))
@@ -179,7 +179,7 @@ export function AssistedOrderView() {
             >
               {t('fix3.resendOtp')}
             </Button>
-            <Button type="button" variant="outline" className="rounded-full min-h-14 w-full text-base font-bold" onClick={reset}>
+            <Button type="button" variant="outline" className="rounded-full min-h-14 w-full text-base font-bold" disabled={busy} onClick={reset}>
               {t('pro3.pharm.startAgain')}
             </Button>
           </form>

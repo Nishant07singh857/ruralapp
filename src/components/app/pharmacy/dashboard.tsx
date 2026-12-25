@@ -407,7 +407,7 @@ export function PhDashboard() {
   // instead of letting the number lie.
   const requestsCapped = requests.length >= 50
   const ordersCapped = orders.length >= 100
-  const inventoryCapped = dashboard.summary.totalSkus > dashboard.inventory.length
+  const inventoryCapped = (dashboard.summary?.totalSkus ?? dashboard.inventory.length) > dashboard.inventory.length
   const capped = requestsCapped || ordersCapped || inventoryCapped
   const waitingNames = [
     ...waitingOrders.map((o) => o.patient?.user?.name || t('pro3.pharm.patient')),
@@ -744,7 +744,7 @@ export function PhDashboard() {
             {requestsCapped && (ordersCapped || inventoryCapped) ? ' · ' : ''}
             {ordersCapped && t('pub.dir.showing', { shown: orders.length, total: `${orders.length}+` })}
             {ordersCapped && inventoryCapped ? ' · ' : ''}
-            {inventoryCapped && t('pub.dir.showing', { shown: dashboard.inventory.length, total: dashboard.summary.totalSkus })}
+            {inventoryCapped && t('pub.dir.showing', { shown: dashboard.inventory.length, total: (dashboard.summary?.totalSkus ?? dashboard.inventory.length) })}
           </p>
         )}
       </div>
@@ -831,7 +831,7 @@ export function PhDashboard() {
                   <span className="flex items-start justify-between gap-3">
                     <span className="min-w-0">
                       <span className="flex items-center gap-1.5 text-[14px] font-semibold text-sw-ink [overflow-wrap:anywhere] dark:text-sw-cream">
-                        <Pill className="size-3.5 shrink-0 text-sw-olive dark:text-sw-lime" aria-hidden /> {inv.medicine.name}
+                        <Pill className="size-3.5 shrink-0 text-sw-olive dark:text-sw-lime" aria-hidden /> {inv.medicine?.name ?? '—'}
                       </span>
                       <span className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-sw-muted">
                         <AvailabilityPill status={inv.availabilityStatus} t={t} />
@@ -874,7 +874,7 @@ export function PhDashboard() {
                     <RichRow
                       compact
                       icon={<CalendarClock aria-hidden />}
-                      title={inv.medicine.name}
+                      title={inv.medicine?.name ?? '—'}
                       sub={`${inv.batchNumber ? `${t('pro3.pharm.batchLabel', { batch: inv.batchNumber })} · ` : ''}${t('pro3.pharm.qtyLabel', { n: inv.quantity })}`}
                       status={t('pro3.pharm.dayCount', { n: days })}
                       statusTone={days < 30 ? 'danger' : 'amber'}
@@ -900,7 +900,7 @@ export function PhDashboard() {
                 <RichRow
                   compact
                   icon={<CalendarClock aria-hidden />}
-                  title={inv.medicine.name}
+                  title={inv.medicine?.name ?? '—'}
                   sub={`${inv.batchNumber ? `${t('pro3.pharm.batchLabel', { batch: inv.batchNumber })} · ` : ''}${t('pro3.pharm.qtyLabel', { n: inv.quantity })}`}
                   status={t('fix3.expiredDaysAgo', { n: Math.abs(daysUntil(inv.expiryDate)) })}
                   statusTone="danger"

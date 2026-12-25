@@ -308,12 +308,12 @@ export function PhOrderDetail() {
               <Package className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               {t('order.items')}
               <span aria-hidden className="size-2.5 rounded-full bg-sw-forest" />
-              <span className="ph-listhead-count bg-sw-mint text-sw-forest">{order.items.length}</span>
+              <span className="ph-listhead-count bg-sw-mint text-sw-forest">{(order.items ?? []).length}</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="space-y-2">
-              {order.items.map((it, idx) => (
+              {(order.items ?? []).map((it, idx) => (
                 <div key={it.id} {...rise(idx)}>
                   <RichRow
                     avatarText={initials(it.medicineName)}

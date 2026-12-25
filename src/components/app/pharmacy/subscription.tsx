@@ -124,7 +124,7 @@ export function PhSubscriptionView() {
 
   const current = data.current
   const plans = data.plans
-  const pharmacyPro = plans['PHARMACY_PRO']
+  const pharmacyPro = plans['PHARMACY_PRO'] ?? { monthly: 0, yearly: 0, features: [] }
   const isPro = current?.plan === 'PHARMACY_PRO' && (current?.status === 'ACTIVE' || current?.status === 'CANCELLED')
 
   const price = cycle === 'YEARLY' ? (pharmacyPro?.yearly ?? 0) : (pharmacyPro?.monthly ?? 0)

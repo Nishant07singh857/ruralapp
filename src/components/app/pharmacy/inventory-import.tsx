@@ -40,10 +40,13 @@ interface ImportResult {
 
 const REQUIRED_COLS = ['medicineName', 'batchNumber', 'expiryDate', 'quantity', 'mrp', 'sellingPrice']
 const REQUIRED_COLS_LOWER = REQUIRED_COLS.map((c) => c.toLowerCase())
+function sampleExpiry(days: number): string {
+  return new Date(Date.now() + days * 86400000).toISOString().slice(0, 10)
+}
 const TEMPLATE_SAMPLE: Omit<CsvRow, 'rowNumber' | 'errors'>[] = [
-  { medicineName: 'Crocin 500mg', batchNumber: 'CRO2501A', expiryDate: '2026-12-31', quantity: 50, mrp: 30, sellingPrice: 28 },
-  { medicineName: 'Azithral 500', batchNumber: 'AZI2502B', expiryDate: '2027-03-31', quantity: 20, mrp: 120, sellingPrice: 115 },
-  { medicineName: 'Glycomet 500', batchNumber: 'GLY2503C', expiryDate: '2026-08-15', quantity: 30, mrp: 65, sellingPrice: 62 },
+  { medicineName: 'Crocin 500mg', batchNumber: 'CRO2501A', expiryDate: sampleExpiry(365), quantity: 50, mrp: 30, sellingPrice: 28 },
+  { medicineName: 'Azithral 500', batchNumber: 'AZI2502B', expiryDate: sampleExpiry(270), quantity: 20, mrp: 120, sellingPrice: 115 },
+  { medicineName: 'Glycomet 500', batchNumber: 'GLY2503C', expiryDate: sampleExpiry(180), quantity: 30, mrp: 65, sellingPrice: 62 },
 ]
 
 // RFC-4180-ish CSV parser: handles quoted fields, escaped quotes, CRLF/LF.

@@ -12,7 +12,7 @@ import {
   TrendingUp, UploadCloud, ShieldAlert, Truck, Sparkles, CreditCard, Repeat, Landmark,
   Star as StarIcon, Gift, HeartHandshake, UserCircle, HandHelping, Ellipsis,
   Send, TriangleAlert, CalendarClock, ClipboardList, IdCard, Umbrella,
-  Sun, Moon, ChevronRight, Settings, PanelLeftClose, PanelLeftOpen,
+  Sun, Moon, Settings, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ROLES } from '@/lib/constants';
@@ -449,7 +449,6 @@ function PharmacySidebar({ groups }: { groups: NavGroup[] }) {
   const session = useAppStore((s) => s.session)
   const view = useAppStore((s) => s.view)
   const setView = useAppStore((s) => s.setView)
-  const setChatOpen = useAppStore((s) => s.setChatOpen)
   const theme = useAppStore((s) => s.theme)
   const setTheme = useAppStore((s) => s.setTheme)
   const dark = theme === 'dark'
@@ -621,21 +620,6 @@ function PharmacySidebar({ groups }: { groups: NavGroup[] }) {
           </section>
         </nav>
 
-        {/* Gradient promo: Saathi assistant (reference AI card). */}
-        <div className="px-3 pb-[5.25rem] pt-2">
-          <div className="ph-promo p-3.5">
-            <p className="text-[16px] font-semibold leading-tight">{t('chat.title')}</p>
-            <p className="mt-1 text-[11px] leading-snug opacity-80">{t('chat.subtitle')}</p>
-            <button
-              type="button"
-              onClick={() => setChatOpen(true)}
-              className="mt-3 flex h-9 w-full items-center justify-between rounded-full bg-[#0b3b36] px-3.5 text-[13px] font-medium text-white outline-none transition-colors duration-150 hover:bg-[#0e463f] focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-sw-lime dark:text-sw-forest"
-            >
-              {t('chat.open')}
-              <ChevronRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
-            </button>
-          </div>
-        </div>
       </div>
     </aside>
   )

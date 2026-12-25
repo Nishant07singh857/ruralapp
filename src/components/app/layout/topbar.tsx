@@ -357,17 +357,8 @@ export function Topbar() {
           </span>
         )}
 
-        {/* AI chat */}
-        {isPharmacy ? (
-          <button
-            type="button"
-            onClick={() => setChatOpen(true)}
-            className="order-3 hidden h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 text-[13px] font-medium leading-none text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.08)] outline-none transition-colors duration-150 hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 min-[600px]:order-none min-[1100px]:flex dark:bg-white/10 dark:text-sw-cream dark:shadow-none dark:hover:bg-white/15"
-          >
-            <MessageCircle className="size-4" aria-hidden />
-            {t('chat.title')}
-          </button>
-        ) : (
+        {/* AI chat (pharmacy: Saathi removed per owner 2026-12-25) */}
+        {!isPharmacy && (
           <Button variant="outline" size="sm" onClick={() => setChatOpen(true)} className="sw-press hidden rounded-full border-input bg-sw-card hover:bg-sw-mint min-[840px]:inline-flex">
             <MessageCircle className="h-4 w-4 mr-1.5" />
             {t('chat.title')}
@@ -540,9 +531,11 @@ export function Topbar() {
                 {dark ? t('theme.day') : t('theme.night')}
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem className="min-h-12" onClick={() => setChatOpen(true)}>
-              <MessageCircle className="h-4 w-4 mr-2" aria-hidden /> {t('chat.title')}
-            </DropdownMenuItem>
+            {!isPharmacy && (
+              <DropdownMenuItem className="min-h-12" onClick={() => setChatOpen(true)}>
+                <MessageCircle className="h-4 w-4 mr-2" aria-hidden /> {t('chat.title')}
+              </DropdownMenuItem>
+            )}
             {/* Support screen exists for patient + admin only; work
                 panels have no support view (it bounced off the guard). */}
             {(session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER
