@@ -60,7 +60,8 @@ export function PhEarnings() {
   const load = React.useCallback(async () => {
     setError(null)
     try {
-      setData(await api.get<EarningsData>('/pharmacy/earnings'))
+      const d = await api.get<EarningsData>('/pharmacy/earnings')
+      setData({ ...d, settlements: d.settlements ?? [], payouts: d.payouts ?? [], invoices: d.invoices ?? [], unsettled: d.unsettled ?? { orderCount: 0, grossPaise: 0, estimatedCommissionPaise: 0, estimatedNetPayablePaise: 0 } })
     } catch (e: any) {
       setError(friendlyError(e))
     } finally {

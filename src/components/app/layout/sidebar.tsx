@@ -12,7 +12,7 @@ import {
   TrendingUp, UploadCloud, ShieldAlert, Truck, Sparkles, CreditCard, Repeat, Landmark,
   Star as StarIcon, Gift, HeartHandshake, UserCircle, HandHelping, Ellipsis,
   Send, TriangleAlert, CalendarClock, ClipboardList, IdCard, Umbrella,
-  Sun, Moon, ChevronRight,
+  Sun, Moon, ChevronRight, Settings, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ROLES } from '@/lib/constants';
@@ -127,6 +127,7 @@ export function pharmacyGroups(t: (k: string) => string): NavGroup[] {
         { key: 'ph-customers', label: t('phdash.customers'), icon: Users },
         { key: 'ph-earnings', label: t('phdash.earnings'), icon: Wallet },
         { key: 'ph-subscription', label: t('nav.subscription'), icon: CreditCard },
+        { key: 'ph-settings', label: t('common.settings'), icon: Settings },
       ],
     },
   ]
@@ -451,17 +452,38 @@ function PharmacySidebar({ groups }: { groups: NavGroup[] }) {
   const setChatOpen = useAppStore((s) => s.setChatOpen)
   const theme = useAppStore((s) => s.theme)
   const setTheme = useAppStore((s) => s.setTheme)
-  if (!session) return null
   const dark = theme === 'dark'
+  // Laptop sidebar andar-bahar (owner 2026-12-25): bada sidebar khula
+  // ho toh icon rail NAHI dikhta; collapse (andar) click par sirf icon
+  // rail dikhta hai. Choice yaad rehti hai.
+  const [collapsed, setCollapsed] = React.useState(false)
+  React.useEffect(() => {
+    try { setCollapsed(window.localStorage.getItem('sw-ph-sidebar') === 'collapsed') } catch { /* private mode */ }
+  }, [])
+  const toggleSidebar = () => setCollapsed((c) => {
+    try { window.localStorage.setItem('sw-ph-sidebar', c ? 'expanded' : 'collapsed') } catch { /* private mode */ }
+    return !c
+  })
+  if (!session) return null
   const flat = groups.flatMap((g) => g.items)
   const initials = session.name.trim().split(/\s+/).map((n) => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'S'
   return (
     <aside className="hidden min-h-0 shrink-0 min-[600px]:flex">
       {/* Icon rail */}
-      <div className="flex w-[52px] shrink-0 flex-col items-center gap-1 border-e border-sw-hairline bg-white pb-[5.25rem] pt-3 dark:border-[#1d453c] dark:bg-[#0a2620]">
+      <div className={cn("w-[52px] shrink-0 flex-col items-center gap-1 border-e border-sw-hairline bg-white pb-[5.25rem] pt-3 transition-[opacity] duration-200 dark:border-[#1d453c] dark:bg-[#0a2620]", collapsed ? "flex" : "flex min-[700px]:hidden")}>
         <span aria-hidden className="mb-2 flex size-8 items-center justify-center rounded-[10px] bg-sw-mint text-[15px] font-bold text-sw-forest dark:bg-white/10 dark:text-sw-lime">
           {t('app.name').trim().charAt(0) || 'S'}
         </span>
+        <button
+          type="button"
+          aria-expanded={!collapsed}
+          aria-label={t('nav.allFeatures')}
+          title={t('nav.allFeatures')}
+          onClick={toggleSidebar}
+          className="mb-1 hidden size-9 items-center justify-center rounded-full text-sw-ink/55 outline-none transition-colors duration-150 hover:bg-sw-sage hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 min-[700px]:flex dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white"
+        >
+          <PanelLeftOpen className="size-[18px]" aria-hidden />
+        </button>
         <nav aria-label={t('nav.allFeatures')} className="flex flex-col items-center gap-1">
           {flat.map((item) => {
             const Icon = item.icon
@@ -510,11 +532,23 @@ function PharmacySidebar({ groups }: { groups: NavGroup[] }) {
       </div>
 
       {/* Light sidebar */}
-      <div className="hidden w-[218px] shrink-0 flex-col border-e border-sw-hairline bg-[#f7f8f4] min-[700px]:flex dark:border-[#1d453c] dark:bg-[#0c2a23]">
+      <div className={cn("w-[218px] shrink-0 flex-col border-e border-sw-hairline bg-[#f7f8f4] transition-[opacity] duration-200 dark:border-[#1d453c] dark:bg-[#0c2a23]", collapsed ? "hidden" : "hidden min-[700px]:flex")}>
         <div className="px-4 pb-1 pt-4">
-          <h2 className="truncate text-[15px] font-semibold leading-tight text-sw-ink dark:text-sw-cream">
-            {t('app.name')}
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-tight text-sw-ink dark:text-sw-cream">
+              {t('app.name')}
+            </h2>
+            <button
+              type="button"
+              aria-expanded={!collapsed}
+              aria-label={t('common.close')}
+              title={t('common.close')}
+              onClick={toggleSidebar}
+              className="flex size-9 shrink-0 items-center justify-center rounded-full text-sw-ink/55 outline-none transition-colors duration-150 hover:bg-white hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white"
+            >
+              <PanelLeftClose className="size-[18px]" aria-hidden />
+            </button>
+          </div>
           <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium capitalize leading-tight text-sw-muted">
             <span aria-hidden className="size-1.5 rounded-full bg-[#c6922a]" />
             {t(`role.${session.role}`)}

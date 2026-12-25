@@ -38,6 +38,7 @@ const PhEarnings = lazyView(() => import('./earnings').then(m => m.PhEarnings))
 const PhForecastView = lazyView(() => import('./forecast').then(m => m.PhForecastView))
 const PhSubscriptionView = lazyView(() => import('./subscription').then(m => m.PhSubscriptionView))
 const AssistedOrderView = lazyView(() => import('./assisted-order').then(m => m.AssistedOrderView))
+const PhSettings = lazyView(() => import('./settings').then(m => m.PhSettings))
 
 export function PharmacyViews() {
   const view = useAppStore((s) => s.view)
@@ -55,6 +56,7 @@ export function PharmacyViews() {
     case 'ph-earnings': return <PhEarnings />
     case 'ph-forecast': return <PhForecastView />
     case 'ph-subscription': return <PhSubscriptionView />
+    case 'ph-settings': return <PhSettings />
     default: return <PhDashboard />
   }
 }

@@ -602,7 +602,7 @@ export function PhOrderDetail() {
 
       {/* Status action buttons */}
       {isMine && (
-        <div className="ph-actionbar sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 flex flex-wrap items-center gap-2 rounded-[20px] border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6">
+        <div className="ph-actionbar relative z-0 flex flex-wrap items-center gap-2 rounded-[20px] border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)]">
 
           {order.status === 'REQUESTED' && (
             <>

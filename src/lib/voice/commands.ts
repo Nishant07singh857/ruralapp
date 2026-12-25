@@ -91,6 +91,7 @@ export const VOICE_NAV_CATALOG: NavEntry[] = [
   e('ph-earnings', 'Earnings', 'कमाई', ['earnings', 'kamai', 'meri kamai', 'कमाई', 'पैसे']),
   e('ph-forecast', 'Demand forecast', 'माँग अनुमान', ['forecast', 'demand forecast', 'माँग अनुमान', 'फोरकास्ट']),
   e('ph-subscription', 'Subscription', 'सब्सक्रिप्शन', ['subscription', 'सब्सक्रिप्शन', 'plan']),
+  e('ph-settings', 'Settings', 'सेटिंग्स', ['settings', 'pharmacy settings', 'सेटिंग्स']),
   // ---- doctor ----
   e('doc-dashboard', 'Doctor dashboard', 'डॉक्टर डैशबोर्ड', ['doctor dashboard', 'dashboard', 'डैशबोर्ड']),
   e('doc-appointments', 'Appointments', 'अपॉइंटमेंट', ['appointments', 'appointment', 'consult queue', 'मरीज़ कतार', 'अपॉइंटमेंट']),

@@ -64,7 +64,7 @@ export function PhForecastView() {
     setNeedsUpgrade(false)
     try {
       const data = await api.post<ForecastResult>('/ai/demand-forecast', {})
-      setResult(data)
+      setResult({ ...data, forecasts: data.forecasts ?? [] })
       setFromCache(false)
       const nowLabel = fmtDateTime(new Date())
       setGeneratedAt(nowLabel)
