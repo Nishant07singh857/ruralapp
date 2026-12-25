@@ -119,6 +119,7 @@ export const VIEW_PATHS: Record<ViewKey, string> = {
   'ph-earnings': '/pharmacy/earnings',
   'ph-forecast': '/pharmacy/forecast',
   'ph-subscription': '/pharmacy/subscription',
+  'ph-settings': '/pharmacy/settings',
   // doctor
   'doc-dashboard': '/doctor',
   'doc-clinic-setup': '/doctor/clinic',
@@ -319,6 +320,7 @@ const APP_PATTERNS: RoutePattern[] = [
   { segments: ['pharmacy', 'earnings'], view: 'ph-earnings' },
   { segments: ['pharmacy', 'forecast'], view: 'ph-forecast' },
   { segments: ['pharmacy', 'subscription'], view: 'ph-subscription' },
+  { segments: ['pharmacy', 'settings'], view: 'ph-settings' },
   // doctor
   { segments: ['doctor'], view: 'doc-dashboard' },
   { segments: ['doctor', 'clinic'], view: 'doc-clinic-setup' },

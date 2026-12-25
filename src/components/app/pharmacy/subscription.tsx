@@ -65,7 +65,7 @@ export function PhSubscriptionView() {
     setError(null)
     try {
       const d = await api.get<PlansData>('/subscriptions')
-      setData(d)
+      setData({ ...d, current: d.current ?? null, history: d.history ?? [], plans: d.plans ?? {} })
       // Default cycle matches current subscription if any, else MONTHLY
       if (d.current) setCycle(d.current.paymentCycle as any)
     } catch (e: any) {
@@ -127,7 +127,7 @@ export function PhSubscriptionView() {
   const pharmacyPro = plans['PHARMACY_PRO']
   const isPro = current?.plan === 'PHARMACY_PRO' && (current?.status === 'ACTIVE' || current?.status === 'CANCELLED')
 
-  const price = cycle === 'YEARLY' ? pharmacyPro.yearly : pharmacyPro.monthly
+  const price = cycle === 'YEARLY' ? (pharmacyPro?.yearly ?? 0) : (pharmacyPro?.monthly ?? 0)
 
   return (
     <div className="ph-sec min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
