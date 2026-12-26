@@ -264,6 +264,13 @@
   border-radius: 999px;
   box-shadow: none;
 }
+/* Multi-row parcha cards (ListBarChart section, skeleton blocks) are
+   cards, not pills — 999px radius made them ovals (part C bug 3).
+   The single-row search toolbar (div[role=search]) keeps its pill. */
+.ph-sec section.parcha,
+.ph-sec div.parcha:not([role="search"]) {
+  border-radius: 16px;
+}
 .dark .ph-sec .parcha { background: #0e2f28; border-color: #1d453c; }
 .ph-sec [data-slot="eyebrow"] { font-size: 11px !important; letter-spacing: 0.04em; }
 
@@ -353,6 +360,13 @@
   box-shadow: none !important;
 }
 .ph-sec input[type="search"]:not(.ph-otp) { border-radius: 999px !important; }
+/* Icon search fields declare ps-11/ps-12 for the magnifier, but the
+   .ph-sec input rule above forces padding-inline:12px !important and
+   the icon sat on the placeholder's first letter (part C bug 6).
+   Restore the declared start/end padding for those fields. */
+.ph-sec input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.ph-otp)[class*="ps-11"] { padding-inline-start: 2.75rem !important; }
+.ph-sec input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.ph-otp)[class*="ps-12"] { padding-inline-start: 3rem !important; }
+.ph-sec input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.ph-otp)[class*="pe-14"] { padding-inline-end: 3.5rem !important; }
 .ph-sec textarea {
   border-radius: 12px !important;
   padding: 10px 12px !important;
@@ -513,13 +527,16 @@
   }
   .ph-sec > header > div:last-child:not(:first-child) > [data-slot="button"],
   .ph-sec > header > div:last-child:not(:first-child) > [data-slot="arrow-button"] { flex: 1 1 auto; }
+  /* Chips wrap instead of a hidden scroll rail: cut-off chips gave no
+     hint more filters existed (part C bug 7). 2-4 options still fit
+     one row; 5 (inventory) wraps to two full rows. */
   .ph-sec [role="radiogroup"] {
     display: flex !important;
-    overflow-x: auto;
-    scrollbar-width: none;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    border-radius: 20px;
   }
-  .ph-sec [role="radiogroup"]::-webkit-scrollbar { display: none; }
-  .ph-sec [role="radiogroup"] > button { flex: 1 0 auto; padding-inline: 12px !important; }
+  .ph-sec [role="radiogroup"] > button { flex: 1 1 auto; padding-inline: 12px !important; }
   .ph-sec [role="search"] { border-radius: 20px; }
   .ph-sec [role="search"] > label { flex: 1 1 100%; }
 }

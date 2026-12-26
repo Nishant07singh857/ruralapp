@@ -97,10 +97,23 @@ const BAR_FILLS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--
 export function ListBarChart({ title, data }: { title: string; data: { label: string; value: number }[] }) {
   const t = useT()
   if (data.length === 0) return null
-  const sorted = [...data].sort((a, b) => b.value - a.value)
+  // Merge same-label rows first: callers may pass an already-capped
+  // series containing "Other", and capping again produced a second
+  // "Other" row + duplicate React keys (part C bugs 3/5).
+  const merged = [...data.reduce((m, d) => m.set(d.label, (m.get(d.label) ?? 0) + d.value), new Map<string, number>())]
+    .map(([label, value]) => ({ label, value }))
+  const sorted = merged.sort((a, b) => b.value - a.value)
+  const otherLabel = t('chart.other')
   const capped = sorted.length <= 5
     ? sorted
-    : [...sorted.slice(0, 5), { label: t('chart.other'), value: sorted.slice(5).reduce((sum, d) => sum + d.value, 0) }]
+    : (() => {
+        const top = sorted.slice(0, 5).map((d) => ({ ...d }))
+        const rest = sorted.slice(5).reduce((sum, d) => sum + d.value, 0)
+        const existing = top.find((d) => d.label === otherLabel)
+        if (existing) existing.value += rest
+        else top.push({ label: otherLabel, value: rest })
+        return top
+      })()
   const max = Math.max(...capped.map((d) => d.value), 1)
   return (
     <section className="parcha px-4 py-3" aria-label={title}>

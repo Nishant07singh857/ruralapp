@@ -88,13 +88,20 @@ export function capSlices<T extends { name: string; value: number }>(
   otherLabel: string,
   maxSlices = 5,
 ): T[] {
-  const sorted = safeArr<T>(data).filter((d) => d && safeNum(d.value) > 0).map((d) => ({ ...d, value: safeNum(d.value) })).sort((a, b) => b.value - a.value)
+  const byName = new Map<string, T>()
+  for (const d of safeArr<T>(data).filter((d) => d && safeNum(d.value) > 0)) {
+    const prev = byName.get(d.name)
+    byName.set(d.name, prev ? { ...prev, value: prev.value + safeNum(d.value) } : { ...d, value: safeNum(d.value) })
+  }
+  const sorted = [...byName.values()].sort((a, b) => b.value - a.value)
   if (sorted.length <= maxSlices) return sorted
   const rest = sorted.slice(maxSlices)
-  return [
-    ...sorted.slice(0, maxSlices),
-    { ...rest[0], name: otherLabel, value: rest.reduce((sum, d) => sum + d.value, 0) },
-  ]
+  const top = sorted.slice(0, maxSlices).map((d) => ({ ...d }))
+  const restValue = rest.reduce((sum, d) => sum + d.value, 0)
+  const existing = top.find((d) => d.name === otherLabel)
+  if (existing) existing.value += restValue
+  else top.push({ ...rest[0], name: otherLabel, value: restValue })
+  return top
 }
 
 export const chartSeries = (i: number) => CHART_SERIES[i % CHART_SERIES.length]

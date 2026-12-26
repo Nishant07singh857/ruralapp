@@ -111,6 +111,8 @@ export const dict: Record<string, string> = {
  "nav.short.requests": "Requests",
  "nav.short.stock": "Stock",
  "nav.short.verify": "Verify",
+ "nav.short.medicine": "Medicine",
+ "nav.short.prescriptions": "Rx",
  "offline.title": "You are offline",
  "offline.message": "Please check your internet connection and try again.",
  "footer.made": "Made for rural India",

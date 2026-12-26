@@ -61,7 +61,7 @@ export function DailyRevenueBarChart({
             </linearGradient>
           </defs>
           <CartesianGrid {...chartGridProps} />
-          <XAxis dataKey="label" tick={chartTick} tickLine={false} axisLine={false} tickMargin={8} />
+          <XAxis dataKey="label" tick={chartTick} tickLine={false} axisLine={false} tickMargin={8} interval={0} tickFormatter={(v: unknown) => String(v).split(' ')[0]} />
           <YAxis
             domain={[0, 'auto']}
             tick={chartTick}
@@ -122,7 +122,7 @@ export function RevenueAreaChart({
             </linearGradient>
           </defs>
           <CartesianGrid {...chartGridProps} />
-          <XAxis dataKey="label" tick={chartTick} tickLine={false} axisLine={false} tickMargin={8} />
+          <XAxis dataKey="label" tick={chartTick} tickLine={false} axisLine={false} tickMargin={8} interval={0} tickFormatter={(v: unknown) => String(v).split(' ')[0]} />
           <YAxis
             domain={[0, 'auto']}
             tick={chartTick}

@@ -38,7 +38,7 @@ describe('1. admin dashboard verify count = verify page count', () => {
     expect(dash).toContain("api.get<any>('/admin/support/tickets')")
     expect(dash).not.toContain("api.get<any>('/admin/support')")
     expect(dash).toContain('countRegistrationQueue(v.value)')
-    expect(dash).toContain("t('admin6.dashboard.registrationsWaiting', { n: waitingRegistrations })")
+    expect(dash).toContain("t('admin6.dashboard.registrationsWaiting', { n: effectiveWaiting })")
     // 50% ring bina samjhaye nahi: caption asal approved/total number ke saath.
     expect(dash).toContain("t('admin6.dashboard.approvedShare', { approved: counts.approvedPharmacies, total: pharmacyTotal })")
   })

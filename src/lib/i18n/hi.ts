@@ -242,6 +242,8 @@ export const dict: Record<string, string> = {
   'nav.short.requests': 'रिक्वेस्ट',
   'nav.short.stock': 'स्टॉक',
   'nav.short.verify': 'जाँच',
+  'nav.short.medicine': 'दवाई',
+  'nav.short.prescriptions': 'पर्ची',
   'phdash.inventory': 'स्टॉक',
   'phdash.lowStock': 'कम स्टॉक',
   'phdash.nearExpiry': 'एक्सपायरी निकट',

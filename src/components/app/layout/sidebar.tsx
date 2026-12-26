@@ -321,7 +321,7 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
             const active = view === item.key
             return (
               <button
-                key={item.key}
+                key={`${item.key}-${item.anchor ?? ''}`}
                 type="button"
                 title={item.label}
                 aria-label={item.label}
@@ -400,7 +400,7 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
                   const active = view === item.key
                   return (
                     <button
-                      key={item.key}
+                      key={`${item.key}-${item.anchor ?? ''}`}
                       type="button"
                       title={item.label}
                       aria-current={active ? 'page' : undefined}
@@ -499,6 +499,9 @@ export function MobileNav() {
     : item.key === 'ph-inventory' ? t('nav.short.stock')
     : item.key === 'doc-appointments' ? t('nav.short.appointments')
     : item.key === 'admin-verify' ? t('nav.short.verify')
+    : item.key === 'find-medicine' ? t('nav.short.medicine')
+    : item.key === 'doc-prescriptions' ? t('nav.short.prescriptions')
+    : item.key === 'admin-support' ? t('nav.support')
     : item.key === 'asha-home' ? t('asha.nav.todayShort')
     : item.key === 'asha-village' ? t('asha.nav.villageShort')
     : item.key === 'asha-referrals' ? t('asha.nav.referralsShort')
@@ -517,7 +520,7 @@ export function MobileNav() {
           const active = tabActive(item.key)
           return (
             <button
-              key={item.key}
+              key={`${item.key}-${item.anchor ?? ''}`}
               type="button"
               onClick={() => setView(item.key)}
               aria-current={active ? 'page' : undefined}

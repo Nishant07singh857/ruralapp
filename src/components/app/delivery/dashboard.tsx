@@ -126,7 +126,8 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
     try {
       const data = await api.get<{ items: Order[]; total: number }>('/delivery/orders')
       if (loadSeq.current !== seq) return
-      setOrders((data.items || []).filter(Boolean))
+      // Dedupe by id: a repeated row would render duplicate React keys.
+      setOrders([...new Map((data.items || []).filter(Boolean).map((o) => [o.id, o])).values()])
       setTotal(safeNum(data.total))
       setRefreshedAt(new Date().toISOString())
       setError(null)
@@ -220,9 +221,15 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
 
   // Real counts from the assigned-orders list. Earnings/COD come from
   // the payout ledger via PartnerPanel — no mock numbers.
-  const activeCount = orders.length
+  // Active = sirf queue-bucket statuses. DELIVERED/terminal task active
+  // count mein nahi aayega aur bucket counts (pickup+transit+doorstep)
+  // hamesha active total se milenge (part C bug 4).
+  const statusOf = (o: Order) => o.delivery?.status || 'ASSIGNED'
+  const isActive = (o: Order) =>
+    (Object.values(BUCKET_STATUSES) as string[][]).some((list) => list.includes(statusOf(o)))
+  const activeCount = orders.filter(isActive).length
   const bucketCount = (b: Exclude<QueueBucket, 'all'>) =>
-    orders.filter((o) => BUCKET_STATUSES[b].includes(o.delivery?.status || 'ASSIGNED')).length
+    orders.filter((o) => BUCKET_STATUSES[b].includes(statusOf(o))).length
   const pickupCount = bucketCount('pickup')
   const transitCount = bucketCount('transit')
   const doorstepCount = bucketCount('doorstep')
@@ -367,7 +374,7 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
               {t('delivery.activeDeliveries')}
             </h2>
           </div>
-          <Sticker tone="sage">{visibleOrders.length} {t('delivery.active')}</Sticker>
+          <Sticker tone="sage">{visibleOrders.filter((o) => (Object.values(BUCKET_STATUSES) as string[][]).some((list) => list.includes(o.delivery?.status || 'ASSIGNED'))).length} {t('delivery.active')}</Sticker>
         </div>
 
         {visibleOrders.length === 0 ? (
@@ -399,7 +406,7 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
               const deliveryStatus = o.delivery?.status || 'ASSIGNED'
               const next = DELIVERY_NEXT[deliveryStatus]
               const isBusy = busyOrderId === o.id
-              const isNextUp = idx === 0 && !!next
+              const isNextUp = !!next && o.id === visibleOrders.find((x) => DELIVERY_NEXT[x.delivery?.status || 'ASSIGNED'])?.id
               const itemCount = (o.items ?? []).reduce((sum, it) => sum + Math.max(0, safeNum(it?.quantity)), 0)
               return (
                 <article
@@ -435,7 +442,7 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
                         status={deliveryStatus}
                         label={t(`delivery.status.${deliveryStatus}`) || deliveryStatus}
                       />
-                      <AgePill t={t} iso={o.createdAt} dark={isNextUp} />
+                      {next ? <AgePill t={t} iso={o.createdAt} dark={isNextUp} /> : null}
                     </span>
                   </div>
 

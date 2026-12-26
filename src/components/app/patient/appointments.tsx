@@ -53,7 +53,7 @@ interface Appointment {
   id: string
   appointmentCode: string
   scheduledAt: string
-  durationMin: number
+  durationMin?: number
   type: string
   status: string
   reason: string | null
@@ -274,7 +274,7 @@ export function AppointmentsView() {
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Clock className="size-5 text-sw-olive" aria-hidden />
-                    {t('pat2.appt.minutes', { minutes: a.durationMin })}
+                    {t('pat2.appt.minutes', { minutes: a.durationMin && a.durationMin > 0 ? a.durationMin : 30 })}
                   </span>
                   <span className="ms-auto text-lg font-semibold tabular-nums text-sw-forest">
                     <Currency amount={a.fee} />
@@ -329,7 +329,7 @@ export function AppointmentsView() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <dt className="inline-flex items-center gap-1.5 text-sw-muted">
                       <Clock className="size-5 text-sw-olive" aria-hidden />
-                      {t('pat2.appt.minutes', { minutes: detail.durationMin })}
+                      {t('pat2.appt.minutes', { minutes: detail.durationMin && detail.durationMin > 0 ? detail.durationMin : 30 })}
                     </dt>
                     <dd className="text-lg font-semibold tabular-nums text-sw-forest">
                       <Currency amount={detail.fee} />
