@@ -133,8 +133,8 @@ async function medicineMatchHandler(req: NextRequest) {
   })
 
   try {
-    const ZAI = (await import('z-ai-web-dev-sdk')).default
-    const zai = await ZAI.create()
+    const { getZaiClient } = await import('@/lib/ai-client')
+    const zai = await getZaiClient()
     const completion = await zai.chat.completions.create({
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },

@@ -1,18 +1,34 @@
-// Supabase client (browser + server-side compatible).
-// Uses NEXT_PUBLIC_* env so it works in both client and server.
+// Supabase storage client — SERVER ONLY (imported by src/lib/storage.ts).
+// Medical files (prescriptions/lab reports) are PHI: the publishable
+// (anon) key must never be the credential that writes/reads them, or
+// access depends entirely on bucket RLS policies being perfect.
+// Production therefore REQUIRES SUPABASE_SERVICE_ROLE_KEY and fails
+// closed without it; buckets must additionally be PRIVATE in the
+// Supabase dashboard (reads go through short-lived signed URLs only).
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || ''
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || ''
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || ''
 
 let _client: SupabaseClient | null = null
 
 export function getSupabase(): SupabaseClient {
   if (_client) return _client
-  if (!supabaseUrl || !supabaseKey) {
-    throw new Error('Supabase env vars missing. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env')
+  if (!supabaseUrl) {
+    throw new Error('Supabase env missing. Set NEXT_PUBLIC_SUPABASE_URL in .env')
   }
-  _client = createClient(supabaseUrl, supabaseKey, {
+  if (!serviceRoleKey && process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'SUPABASE_SERVICE_ROLE_KEY is required in production for private medical-file storage. ' +
+      'Refusing to use the publishable (anon) key for PHI uploads/downloads.',
+    )
+  }
+  const key = serviceRoleKey || publishableKey
+  if (!key) {
+    throw new Error('Supabase env missing. Set SUPABASE_SERVICE_ROLE_KEY (or publishable key for local dev) in .env')
+  }
+  _client = createClient(supabaseUrl, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
   return _client
@@ -23,17 +39,21 @@ export const BUCKETS = {
   PRESCRIPTIONS: 'prescriptions',
   LAB_REPORTS: 'lab-reports',
   PROFILE_IMAGES: 'profile-images',
+  MEDICINE_IMAGES: 'medicine-images',
   DOCTOR_DOCUMENTS: 'doctor-documents',
   PHARMACY_DOCUMENTS: 'pharmacy-documents',
 } as const
 
-// Upload a file to a bucket. Returns the public URL (or signed URL path).
-// For MVP we use public buckets. For production, switch to signed URLs.
+// Upload a file to a PRIVATE bucket. Never returns a public URL for
+// PHI buckets; callers mint a signed URL via getSignedUrl after an
+// ownership check. `publicUrl` is only populated for buckets the
+// caller explicitly marks public (e.g. medicine catalogue photos).
 export async function uploadFile(
   bucket: string,
   path: string,
   file: Buffer | Blob | File,
-  contentType: string
+  contentType: string,
+  opts?: { publicBucket?: boolean }
 ): Promise<{ path: string; url: string }> {
   const supabase = getSupabase()
   const { data, error } = await supabase.storage
@@ -42,7 +62,7 @@ export async function uploadFile(
   if (error) {
     throw new Error(`Supabase upload failed: ${error.message}`)
   }
-  // Get public URL (works if bucket is public; for private buckets use createSignedUrl)
+  if (!opts?.publicBucket) return { path: data.path, url: '' }
   const { data: pub } = supabase.storage.from(bucket).getPublicUrl(data.path)
   return { path: data.path, url: pub.publicUrl }
 }
