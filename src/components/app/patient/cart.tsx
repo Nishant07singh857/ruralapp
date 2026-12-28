@@ -21,11 +21,10 @@ import {
   Tag,
   X,
   Loader2,
-  Sparkles,
+  Pill,
   Truck,
   IndianRupee,
   Percent,
-  Pill,
 } from 'lucide-react'
 import { Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
@@ -408,7 +407,7 @@ export function CartView() {
             <Card variant="sage">
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-base font-semibold text-sw-forest">
-                  <Sparkles className="h-5 w-5 text-sw-olive" aria-hidden />
+                  <Pill className="h-5 w-5 text-sw-olive" aria-hidden />
                   {t('coupon.suggestions')}
                 </CardTitle>
               </CardHeader>

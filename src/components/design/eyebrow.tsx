@@ -1,4 +1,4 @@
-// Eyebrow — small ✦ kicker label above a headline (SectionHeader uses it).
+// Eyebrow — small kicker label above a headline (SectionHeader uses it).
 // Use for: section kickers on cream/mint; tone="forest" on mint/sage fields.
 // Not for: body text, badges (Sticker) or standalone headings.
 
@@ -37,7 +37,7 @@ export function Eyebrow({
       className={cn(
         // Sentence case, no letterspaced caps: the all-caps eyebrow on
         // every section read as a template/AI tell (re-audit round 2).
-        "flex items-start gap-2 text-xs font-semibold",
+        "flex items-start gap-2 text-sm font-semibold",
         tones[tone],
         className
       )}

@@ -40,7 +40,6 @@
     letter-spacing: 0;
     color: var(--sw-forest); /* olive = 4.21:1 on mint, fails AA */
   }
-  .sw-eyebrow::before { content: "✦"; font-size: 0.75em; letter-spacing: 0; }
   /* Dark: lime on dark fields = 10.31:1 bg / 8.76:1 card / 5.58:1
      mint-dark — AA at 14px (was the 3.8:1 footer-eyebrow fail). */
   .dark .sw-eyebrow { color: #e8c476; }
@@ -185,8 +184,6 @@
   animation: sw-shimmer 1.5s ease-in-out infinite;
 }
 
-/* Recharts (admin charts) never exceeds its card. */
-.recharts-wrapper, .recharts-surface { max-width: 100%; }
 /* Sidebar nav: thin scrollbar only. A bottom fade mask made the last
    visible item (Cart) look faded/broken in the live audit — removed. */
 .sw-rail nav { scrollbar-width: thin; }

@@ -5,7 +5,6 @@ import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Slider } from '@/components/ui/slider'
 import { Eyebrow } from '@/components/design/eyebrow'
@@ -25,7 +24,7 @@ import {
   Navigation,
   Store,
   FileText,
-  Sparkles,
+  Pill,
 } from 'lucide-react'
 import {
   AvailabilityPill,
@@ -346,7 +345,7 @@ export function FindMedicine() {
           className="flex items-center gap-2 rounded-2xl border border-input bg-sw-card p-1.5"
         >
           <Search className="ms-3 h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
-          <Input
+          <input
             type="search"
             inputMode="search"
             enterKeyHint="search"
@@ -354,7 +353,7 @@ export function FindMedicine() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('med.search.placeholder')}
-            className="min-h-12 min-w-0 flex-1 border-0 bg-transparent px-1 text-[17px] shadow-none focus-visible:ring-0"
+            className="min-h-12 min-w-0 flex-1 border-0 bg-transparent px-1 text-[17px] text-sw-ink outline-none placeholder:text-sw-muted"
             aria-label={t('common.search')}
           />
           <button
@@ -435,7 +434,7 @@ export function FindMedicine() {
         <section className="p-card p-5 sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="flex items-center gap-2 text-xl font-semibold text-sw-forest">
-              <Sparkles className="h-6 w-6 text-sw-olive" aria-hidden />
+              <Pill className="h-6 w-6 text-sw-olive" aria-hidden />
               {t('ai.match.title')}
             </h2>
             <span className="text-base text-sw-muted">{t('ai.match.subtitle')}</span>
@@ -458,7 +457,7 @@ export function FindMedicine() {
                     className="flex w-full items-start gap-3 p-card p-4 text-start transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
                   >
                     <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
-                      <Sparkles className="h-6 w-6" aria-hidden />
+                      <Pill className="h-6 w-6" aria-hidden />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center justify-between gap-2">

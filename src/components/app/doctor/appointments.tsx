@@ -260,7 +260,7 @@ export function DocAppointmentsView() {
               >
                 {nextAppt && a.id === nextAppt.id ? (
                   <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-sw-lime px-3 py-1 text-sm font-bold text-sw-forest">
-                    ✦ {t('v6.doc.dash.nextPatient')} · {relTimeLabel(a.scheduledAt, t)}
+                    {t('v6.doc.dash.nextPatient')} · {relTimeLabel(a.scheduledAt, t)}
                   </p>
                 ) : ['SCHEDULED', 'CONFIRMED'].includes(a.status) && +new Date(a.scheduledAt) < Date.now() - 30 * 60000 ? (
                   <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-3 py-1 text-sm font-bold text-destructive">

@@ -4,6 +4,7 @@
 // lazy chunk fetched on first navigation (skeleton while loading), the
 // same pattern patient/admin views already use — previously all doctor
 // screens (incl. the large create-rx) were one static chunk.
+import '@/components/app/pharmacy/pharmacy.css'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useAppStore } from '@/store/app-store'

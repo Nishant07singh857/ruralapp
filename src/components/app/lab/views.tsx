@@ -4,6 +4,7 @@
 // fetched on first navigation (skeleton while loading), the same pattern
 // patient/admin views already use.
 // All lab screens are wired to real APIs (Partition E).
+import '@/components/app/pharmacy/pharmacy.css'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useAppStore } from '@/store/app-store'

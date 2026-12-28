@@ -459,7 +459,7 @@ export function PhDashboard() {
   // footer avatar 22 + counts right. Whole card is the tap target.
   const progressRow = (pct: number, label: string) => (
     <span className="mt-3 block">
-      <span className="mb-1.5 flex items-center justify-between text-[11px] leading-none text-sw-muted">
+      <span className="mb-1.5 flex items-center justify-between text-[12px] leading-none text-sw-muted">
         <span>{label}</span>
         <span className="tabular-nums">{pct}%</span>
       </span>
@@ -490,7 +490,7 @@ export function PhDashboard() {
             </span>
             {progressRow(orderStepPct(o.status), t(`order.status.${o.status}`) || o.status)}
             <span className="mt-3 flex items-center gap-2">
-              <span aria-hidden className="ph-avatar size-[22px] shrink-0 bg-sw-mint text-[9px] text-sw-forest dark:bg-white/10 dark:text-sw-lime">
+              <span aria-hidden className="ph-avatar size-[22px] shrink-0 bg-sw-mint text-[11px] text-sw-forest dark:bg-white/10 dark:text-sw-lime">
                 {initials(patientName)}
               </span>
               <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-sw-muted">{patientName}</span>
@@ -526,7 +526,7 @@ export function PhDashboard() {
           </span>
           {progressRow(alreadyResponded ? 50 : 20, alreadyResponded ? t('phdash.responded') : t('phdash.respond'))}
           <span className="mt-3 flex items-center gap-2">
-            <span aria-hidden className="ph-avatar size-[22px] shrink-0 bg-[#f6ead0] text-[9px] text-[#6e4f0e] dark:bg-white/10 dark:text-sw-lime">
+            <span aria-hidden className="ph-avatar size-[22px] shrink-0 bg-[#f6ead0] text-[11px] text-[#6e4f0e] dark:bg-white/10 dark:text-sw-lime">
               {initials(patientName)}
             </span>
             <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-sw-muted">{patientName}</span>
@@ -567,7 +567,7 @@ export function PhDashboard() {
         <TagPill small tone="mint">{t('pharmv2.live')}</TagPill>
         <span className="ms-auto flex items-center gap-2">
           {loadedAt ? (
-            <span className="hidden text-[11px] text-sw-muted min-[700px]:inline">
+            <span className="hidden text-[12px] text-sw-muted min-[700px]:inline">
               <Freshness updatedAt={loadedAt} />
             </span>
           ) : null}
@@ -638,16 +638,14 @@ export function PhDashboard() {
           </div>
         </div>
         <div {...rise(2)} className={`${kpiCard} col-span-2 min-[1024px]:col-span-1`}>
-          <div className="flex items-center gap-2">
-            <p className={kpiLabel}>{t('pharmv6.dash.stockHealth')}</p>
-            <span className="ms-auto text-[12px] tabular-nums text-sw-muted">
-              {t('phdash.lowStock')} <strong className={lowStockItems.length > 0 ? 'font-semibold text-destructive' : 'font-semibold text-sw-ink dark:text-sw-cream'}>{lowStockItems.length}</strong>
-              {' · '}{t('phdash.nearExpiry')} <strong className={nearExpiryItems.length > 0 ? 'font-semibold text-destructive' : 'font-semibold text-sw-ink dark:text-sw-cream'}>{nearExpiryItems.length}</strong>
-              {expiredItems.length > 0 ? (
-                <>{' · '}{t('fix3.expired')} <strong className="font-semibold text-destructive">{expiredItems.length}</strong></>
-              ) : null}
-              {' · '}{t('phdash.customers')} <strong className="font-semibold text-sw-ink dark:text-sw-cream">{uniqueCustomers}</strong>
-            </span>
+          <p className={kpiLabel}>{t('pharmv6.dash.stockHealth')}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5 text-[12px] tabular-nums text-sw-muted">
+            <span className="rounded-full bg-sw-sage px-2.5 py-1 dark:bg-white/10">{t('phdash.lowStock')} <strong className={lowStockItems.length > 0 ? 'font-semibold text-destructive' : 'font-semibold text-sw-ink dark:text-sw-cream'}>{lowStockItems.length}</strong></span>
+            <span className="rounded-full bg-sw-sage px-2.5 py-1 dark:bg-white/10">{t('phdash.nearExpiry')} <strong className={nearExpiryItems.length > 0 ? 'font-semibold text-destructive' : 'font-semibold text-sw-ink dark:text-sw-cream'}>{nearExpiryItems.length}</strong></span>
+            {expiredItems.length > 0 ? (
+              <span className="rounded-full bg-sw-sage px-2.5 py-1 dark:bg-white/10">{t('fix3.expired')} <strong className="font-semibold text-destructive">{expiredItems.length}</strong></span>
+            ) : null}
+            <span className="rounded-full bg-sw-sage px-2.5 py-1 dark:bg-white/10">{t('phdash.customers')} <strong className="font-semibold text-sw-ink dark:text-sw-cream">{uniqueCustomers}</strong></span>
           </div>
           <p className={kpiValue}>{stockHealthPct}%</p>
           <div className="mt-2.5">
@@ -847,7 +845,7 @@ export function PhDashboard() {
                   {searchCustomers.slice(0, 5).map((name) => (
                     <li key={`sc-${name}`}>
                       <button type="button" onClick={() => setView('ph-customers')} className="flex w-full items-center gap-2 rounded-xl bg-sw-sage/60 px-3 py-2 text-start outline-none transition-colors duration-150 hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-white/5 dark:hover:bg-white/10">
-                        <span aria-hidden className="ph-avatar size-[22px] shrink-0 bg-sw-mint text-[9px] text-sw-forest dark:bg-white/10 dark:text-sw-lime">{initials(name)}</span>
+                        <span aria-hidden className="ph-avatar size-[22px] shrink-0 bg-sw-mint text-[11px] text-sw-forest dark:bg-white/10 dark:text-sw-lime">{initials(name)}</span>
                         <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-sw-ink dark:text-sw-cream">{name}</span>
                         <ChevronRight className="size-4 shrink-0 text-sw-muted rtl:-scale-x-100" aria-hidden />
                       </button>

@@ -3,6 +3,7 @@
 // Perf (10/10): each admin view is its own lazy chunk — recharts (the
 // second-largest chunk) loads only for dashboard/analytics, not for
 // every admin screen. Skeleton while a chunk loads.
+import '@/components/app/pharmacy/pharmacy.css'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useAppStore } from '@/store/app-store'

@@ -88,8 +88,24 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    main = new EventSource('/api/v1/realtime/stream')
-    attach(main)
+    // Manual reconnect with backoff: native EventSource retries
+    // immediately forever and spams the console when the stream is
+    // down (401/503). Close on error, retry 5s -> 15s -> 30s cap.
+    let retryTimer: ReturnType<typeof setTimeout> | null = null
+    let retryDelay = 5000
+    const connectMain = () => {
+      if (closed) return
+      main = new EventSource('/api/v1/realtime/stream')
+      attach(main)
+      main.onopen = () => { retryDelay = 5000; fire('connect', {}) }
+      main.onerror = () => {
+        main?.close()
+        if (closed || retryTimer) return
+        retryTimer = setTimeout(() => { retryTimer = null; connectMain() }, retryDelay)
+        retryDelay = Math.min(retryDelay * 3, 30000)
+      }
+    }
+    connectMain()
     // SSE heartbeats are outbound; Render free counts inbound traffic
     // for its 15-min sleep timer. A light static ping while the app is
     // open keeps the instance awake for the active user (robots.txt:
@@ -97,7 +113,6 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
     const ping = setInterval(() => {
       if (!document.hidden) void fetch('/robots.txt').catch(() => {})
     }, 10 * 60 * 1000)
-    main.onopen = () => fire('connect', {})
 
     const s: RealtimeShim = {
       connected: true,
@@ -116,6 +131,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
           const url = `/api/v1/realtime/stream?channel=${encodeURIComponent(arg.channel)}&grant=${encodeURIComponent(arg.grant)}`
           const es = new EventSource(url)
           attach(es)
+          es.onerror = () => { es.close(); extraStreams.delete(arg.channel) }
           extraStreams.set(arg.channel, es)
         }
         if (event === 'unsubscribe' && typeof arg === 'string') {
@@ -128,6 +144,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       closed = true
+      if (retryTimer) clearTimeout(retryTimer)
       clearInterval(ping)
       main?.close()
       extraStreams.forEach((es) => es.close())

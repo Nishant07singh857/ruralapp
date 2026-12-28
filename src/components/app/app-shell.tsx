@@ -56,7 +56,8 @@ const VoiceOperator = dynamic(() => import('@/components/app/common/voice-operat
 const PanelSettings = dynamic(() => import('@/components/app/layout/panel-settings').then(m => m.PanelSettings), { ssr: false })
 import { useAshaPanelEnabled } from '@/components/app/common/panel-config'
 import { performLogout } from '@/lib/client-session'
-import './pharmacy/pharmacy.css'
+// pharmacy.css loads with each panel's lazy views chunk, not on
+// auth screens (login CSS budget, senior-tester fix).
 const LoginScreen = dynamic(() => import('@/components/app/login').then(m => m.LoginScreen))
 const PharmacyRegisterScreen = dynamic(() => import('@/components/app/pharmacy-register').then(m => m.PharmacyRegisterScreen))
 const RegisterRequestScreen = dynamic(() => import('@/components/app/register-request').then(m => m.RegisterRequestScreen))

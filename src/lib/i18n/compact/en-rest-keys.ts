@@ -3226,6 +3226,7 @@ v6.doc.dash.activitySub
 v6.doc.dash.consultDone
 v6.doc.dash.dayProgress
 v6.doc.dash.nextPatient
+v6.doc.dash.waitingSince
 v6.doc.dash.patientsSub
 v6.doc.dash.rxSub
 v6.doc.patients.consentSub

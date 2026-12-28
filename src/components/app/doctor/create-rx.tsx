@@ -943,7 +943,7 @@ export function DocCreateRx() {
       </div>
       <aside className="min-w-0 xl:sticky xl:top-4">
         <p className="mb-3 flex items-center gap-2 text-sm font-bold text-sw-olive">
-          ✦ {t('v6.doc.create.patientSeesTitle')}
+          {t('v6.doc.create.patientSeesTitle')}
         </p>
         <div className="hidden xl:block">{previewPaper}</div>
         <details className="group xl:hidden">

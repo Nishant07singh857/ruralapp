@@ -359,7 +359,7 @@ export function LabTests() {
 
         {(form.name.trim() || form.priceRupees) ? (
           <div className="mt-6 rounded-card border border-sw-hairline bg-sw-mint p-5" aria-label={t('v6.lab.testPreview')}>
-            <p className="text-sm font-bold text-sw-forest">✦ {t('v6.lab.testPreview')}</p>
+            <p className="text-sm font-bold text-sw-forest">{t('v6.lab.testPreview')}</p>
             <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="break-words text-xl font-bold text-sw-forest">{form.name.trim() || t('lab.testName')}</p>

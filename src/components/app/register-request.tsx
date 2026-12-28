@@ -339,7 +339,7 @@ export function RegisterRequestScreen({ initialRole }: { initialRole?: string | 
               <h1 className="sw-home-title mt-3 text-[1.375rem] font-semibold tracking-[-0.015em] text-sw-ink sm:text-2xl">{t('reg.done.t')}</h1>
               <p className="mx-auto mt-2.5 max-w-md text-base leading-relaxed text-sw-muted">{role === 'ASHA' || role === 'DELIVERY' ? t('reg.done.asha') : t('reg.done.d')}</p>
               <div className="mx-auto mt-6 max-w-md rounded-sheet bg-white/70 dark:bg-white/10 p-5 text-start sm:p-6">
-                <p className="text-sm font-bold uppercase tracking-[0.14em] text-sw-olive">✦ {t('auth6.reg.next')}</p>
+                <p className="text-sm font-bold uppercase tracking-[0.14em] text-sw-olive">{t('auth6.reg.next')}</p>
                 <div className="mt-4">
                   <Timeline steps={steps.map((label, i) => ({ label: label.replace(/^\d+\.\s*/, ''), state: i === 0 ? 'done' : i === 1 ? 'current' : 'todo' }))} />
                 </div>

@@ -116,7 +116,7 @@ export function ListBarChart({ title, data }: { title: string; data: { label: st
       })()
   const max = Math.max(...capped.map((d) => d.value), 1)
   return (
-    <section className="parcha px-4 py-3" aria-label={title}>
+    <section className="parcha rounded-[16px] px-5 py-4" aria-label={title}>
       <h3 className="aangan-rule mb-3 text-base font-semibold">{title}</h3>
       <ul className="space-y-2">
         {capped.map((d, i) => (

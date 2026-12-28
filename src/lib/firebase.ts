@@ -30,6 +30,9 @@ export function getFirebaseApp(): FirebaseApp {
 export async function getFcmMessaging(): Promise<Messaging | null> {
   if (_messaging) return _messaging
   if (typeof window === 'undefined') return null
+  // No Firebase project configured = web push off, quietly. Trying
+  // anyway spammed a console error on every page (senior tester).
+  if (!firebaseConfig.apiKey || !firebaseConfig.projectId || !firebaseConfig.appId) return null
   try {
     const supported = await isSupported()
     if (!supported) return null
@@ -37,7 +40,7 @@ export async function getFcmMessaging(): Promise<Messaging | null> {
     _messaging = getMessaging()
     return _messaging
   } catch (e) {
-    console.error('[firebase] FCM not supported:', e)
+    if (process.env.NODE_ENV !== 'production') console.warn('[firebase] FCM not supported:', e)
     return null
   }
 }

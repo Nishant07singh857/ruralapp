@@ -100,7 +100,7 @@ export function AvatarStack({ names, max = 4, onDark = false, label, size = 36 }
           key={`${name}-${i}`}
           aria-hidden
           className={cn(
-            'ph-avatar text-[10px]',
+            'ph-avatar text-[11px]',
             onDark && 'ph-avatar-on-dark',
             AVATAR_WASHES[i % AVATAR_WASHES.length],
             i > 0 && '-ms-1.5',
@@ -114,7 +114,7 @@ export function AvatarStack({ names, max = 4, onDark = false, label, size = 36 }
         <span
           aria-hidden
           className={cn(
-            'ph-avatar -ms-1.5 bg-sw-forest text-[10px] text-sw-lime',
+            'ph-avatar -ms-1.5 bg-sw-forest text-[11px] text-sw-lime',
             onDark && 'ph-avatar-on-dark bg-sw-lime text-sw-forest',
           )}
           style={{ width: size, height: size }}

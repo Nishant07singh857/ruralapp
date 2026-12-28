@@ -3,6 +3,7 @@
 // Perf: delivery first load = dashboard only; order detail (with its
 // cold-chain panel) is a lazy chunk fetched on first navigation
 // (skeleton while loading), the same pattern patient/admin views use.
+import '@/components/app/pharmacy/pharmacy.css'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useAppStore } from '@/store/app-store'

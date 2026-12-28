@@ -22,7 +22,14 @@ import {
   Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
 } from '@/components/ui/select'
 import {
-  Sparkles, RefreshCw, Plus, Pencil, Power, Loader2, Tag, History, Search,
+  Tag,
+  RefreshCw,
+  Plus,
+  Pencil,
+  Power,
+  Loader2,
+  History,
+  Search,
 } from 'lucide-react'
 import { ErrorState, Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
@@ -293,7 +300,7 @@ export function AdminCouponsView() {
           <StatHero label={t('admin4.coupons.totalCoupons')} value={coupons.length} icon={<Tag aria-hidden />} tone="forest" />
           <StatHero label={t('coupon.active')} value={activeCount} icon={<Power aria-hidden />} tone="mint" sub={coupons.length > 0 ? t('admin6.coupons.activeShare', { pct: Math.round((activeCount / coupons.length) * 100) }) : undefined} />
           <StatHero label={t('admin4.coupons.totalRedemptions')} value={totalRedemptions} icon={<History aria-hidden />} />
-          <StatHero label={t('admin4.coupons.categories')} value={new Set(coupons.map((c) => c.category).filter(Boolean)).size} icon={<Sparkles aria-hidden />} tone="mint" />
+          <StatHero label={t('admin4.coupons.categories')} value={new Set(coupons.map((c) => c.category).filter(Boolean)).size} icon={<Tag aria-hidden />} tone="mint" />
         </KpiGrid>
       )}
 

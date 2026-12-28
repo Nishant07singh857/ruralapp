@@ -8,7 +8,7 @@ import {
   Store, Bell, LayoutDashboard, Package, Wallet, ShoppingCart,
   Stethoscope, ShieldCheck, Activity, BookOpen,
   PlusCircle, History, FlaskConical, Calendar, Headphones, LifeBuoy, Star,
-  TrendingUp, UploadCloud, ShieldAlert, Truck, Sparkles, CreditCard, Repeat, Landmark,
+  TrendingUp, UploadCloud, ShieldAlert, Truck, TicketPercent, CreditCard, Repeat, Landmark,
   Star as StarIcon, Gift, HeartHandshake, UserCircle, HandHelping, Ellipsis,
   Send, TriangleAlert, CalendarClock, ClipboardList, IdCard, Umbrella,
   Sun, Moon, Settings, PanelLeftClose, PanelLeftOpen,
@@ -149,7 +149,7 @@ function adminGroups(t: (k: string) => string): NavGroup[] {
       items: [
         { key: 'admin-dashboard', label: t('admin.title'), icon: LayoutDashboard },
         { key: 'admin-orders', label: t('admin.orders'), icon: ShoppingBag },
-        { key: 'admin-coupons', label: t('nav.coupons'), icon: Sparkles },
+        { key: 'admin-coupons', label: t('nav.coupons'), icon: TicketPercent },
         { key: 'admin-settlements', label: t('settle.admin.nav'), icon: Landmark },
       ],
     },
@@ -311,7 +311,7 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
           aria-label={t('nav.allFeatures')}
           title={t('nav.allFeatures')}
           onClick={toggleSidebar}
-          className="mb-1 hidden size-9 items-center justify-center rounded-full text-sw-ink/55 outline-none transition-colors duration-150 hover:bg-sw-sage hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 min-[700px]:flex dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white"
+          className="mb-1 hidden size-10 items-center justify-center rounded-full text-sw-ink/55 outline-none transition-colors duration-150 hover:bg-sw-sage hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 min-[700px]:flex dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white"
         >
           <PanelLeftOpen className="size-[18px]" aria-hidden />
         </button>
@@ -328,7 +328,7 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setView(item.key)}
                 className={cn(
-                  'flex size-9 items-center justify-center rounded-full outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 [&_svg]:[stroke-width:1.5]',
+                  'flex size-10 items-center justify-center rounded-full outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 [&_svg]:[stroke-width:1.5]',
                   active
                     ? 'bg-[#0b3b36] text-white dark:bg-sw-lime dark:text-sw-forest'
                     : 'text-sw-ink/55 hover:bg-sw-sage hover:text-sw-ink dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white',
@@ -346,7 +346,7 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
             aria-label={dark ? t('theme.day') : t('theme.night')}
             title={dark ? t('theme.day') : t('theme.night')}
             onClick={() => setTheme(dark ? 'light' : 'dark')}
-            className="flex size-9 items-center justify-center rounded-full text-sw-ink/55 outline-none transition-colors duration-150 hover:bg-sw-sage hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white"
+            className="flex size-10 items-center justify-center rounded-full text-sw-ink/55 outline-none transition-colors duration-150 hover:bg-sw-sage hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white"
           >
             {dark ? <Sun className="size-[18px]" aria-hidden /> : <Moon className="size-[18px]" aria-hidden />}
           </button>
@@ -355,7 +355,7 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
             aria-label={`${session.name} — ${t('common.profile')}`}
             title={session.name}
             onClick={() => setView(flat[0]?.key ?? 'home')}
-            className="flex size-8 items-center justify-center rounded-full bg-sw-mint text-[11px] font-bold text-sw-forest outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-white/10 dark:text-sw-lime"
+            className="flex size-10 items-center justify-center rounded-full bg-sw-mint text-[11px] font-bold text-sw-forest outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-white/10 dark:text-sw-lime"
           >
             {initials}
           </button>
@@ -375,12 +375,12 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
               aria-label={t('common.close')}
               title={t('common.close')}
               onClick={toggleSidebar}
-              className="flex size-9 shrink-0 items-center justify-center rounded-full text-sw-ink/55 outline-none transition-colors duration-150 hover:bg-white hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full text-sw-ink/55 outline-none transition-colors duration-150 hover:bg-white hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white"
             >
               <PanelLeftClose className="size-[18px]" aria-hidden />
             </button>
           </div>
-          <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium capitalize leading-tight text-sw-muted">
+          <p className="mt-0.5 flex items-center gap-1 text-[12px] font-medium capitalize leading-tight text-sw-muted">
             <span aria-hidden className="size-1.5 rounded-full bg-[#c6922a]" />
             {t(`role.${session.role}`)}
           </p>
@@ -441,12 +441,12 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
               </button>
             </div>
             <div className="flex items-center gap-2 px-1.5 py-1">
-              <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sw-mint text-[10px] font-bold text-sw-forest dark:bg-white/10 dark:text-sw-lime">
+              <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sw-mint text-[11px] font-bold text-sw-forest dark:bg-white/10 dark:text-sw-lime">
                 {initials}
               </span>
               <span className="min-w-0">
                 <span className="block truncate text-[13px] font-medium leading-tight text-sw-ink dark:text-sw-cream">{session.name}</span>
-                <span className="block truncate text-[11px] capitalize leading-tight text-sw-muted">{t(`role.${session.role}`)}</span>
+                <span className="block truncate text-[12px] capitalize leading-tight text-sw-muted">{t(`role.${session.role}`)}</span>
               </span>
             </div>
           </section>
@@ -500,7 +500,7 @@ export function MobileNav() {
     : item.key === 'doc-appointments' ? t('nav.short.appointments')
     : item.key === 'admin-verify' ? t('nav.short.verify')
     : item.key === 'find-medicine' ? t('nav.short.medicine')
-    : item.key === 'doc-prescriptions' ? t('nav.short.prescriptions')
+    : item.key === 'doc-prescriptions' || item.key === 'prescriptions' ? t('nav.short.prescriptions')
     : item.key === 'admin-support' ? t('nav.support')
     : item.key === 'asha-home' ? t('asha.nav.todayShort')
     : item.key === 'asha-village' ? t('asha.nav.villageShort')
@@ -527,7 +527,7 @@ export function MobileNav() {
               className="relative flex min-h-[68px] min-w-12 items-center justify-center px-1 outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50"
             >
               <span className={cn(
-                'flex w-full flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-[11px] leading-tight tracking-tight transition-[color,transform] duration-200 motion-safe:active:scale-[0.98] [&_svg]:[stroke-width:1.5]',
+                'flex w-full flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-[12px] leading-tight tracking-tight transition-[color,transform] duration-200 motion-safe:active:scale-[0.98] [&_svg]:[stroke-width:1.5]',
                 active ? 'font-semibold text-sw-forest dark:text-sw-lime' : 'font-medium text-sw-muted',
               )}>
                 <span className={cn(
@@ -536,7 +536,7 @@ export function MobileNav() {
                 )}>
                   <Icon className="size-5 shrink-0" aria-hidden />
                 </span>
-                <span className="max-w-full truncate whitespace-nowrap text-center leading-[1.15]">{shortTabLabel(item)}</span>
+                <span className="max-w-full break-words text-center leading-[1.15]">{shortTabLabel(item)}</span>
                 {item.badge ? <span aria-hidden className="absolute end-2 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-forest px-1 text-[11px] font-bold text-sw-lime">{item.badge}</span> : null}
               </span>
             </button>

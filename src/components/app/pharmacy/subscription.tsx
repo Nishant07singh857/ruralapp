@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
-  CheckCircle2, Loader2, CreditCard, Sparkles, Package, Brain, BarChart3, Users, FileText, Headphones, XCircle, ShoppingBag,
+  CheckCircle2, Loader2, CreditCard, Crown, Package, Brain, BarChart3, Users, FileText, Headphones, XCircle, ShoppingBag,
 } from 'lucide-react'
 import { ErrorState, Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
@@ -162,7 +162,7 @@ export function PhSubscriptionView() {
               <div className="mt-1 flex items-center gap-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
                 {isPro ? (
                   <>
-                    <Sparkles className="h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
+                    <Crown className="h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
                     {t('sub.pharmacyPro')}
                   </>
                 ) : (
@@ -278,7 +278,7 @@ export function PhSubscriptionView() {
               {data.history.map((h, idx) => (
                 <div key={h.id} {...rise(idx)}>
                   <RichRow
-                    icon={<Sparkles className="h-5 w-5" aria-hidden />}
+                    icon={<Crown className="h-5 w-5" aria-hidden />}
                     title={h.plan === 'PHARMACY_PRO' ? t('sub.pharmacyPro') : t('sub.free')}
                     sub={`${fmtDate(h.startedAt)}${h.expiresAt ? ` – ${fmtDate(h.expiresAt)}` : ''}`}
                     status={t(`sub.status.${h.status}`)}
@@ -331,7 +331,7 @@ export function PhSubscriptionView() {
           <Card className={`rounded-[20px] shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)] ${isPro ? 'border-sw-hairline bg-sw-card' : 'border-sw-lime bg-sw-mint'}`}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
-                <Sparkles className="h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
+                <Crown className="h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
                 {t('sub.pharmacyPro')}
               </CardTitle>
               <CardDescription className="flex flex-wrap items-baseline gap-2">

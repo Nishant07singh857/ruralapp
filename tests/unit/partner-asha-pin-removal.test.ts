@@ -116,7 +116,7 @@ describe('login rejected message', () => {
   it('rejected/pending sirf sahi password par; galat = uniform Invalid credentials', () => {
     // audit/entity check valid-password block ke andar hai
     expect(src.indexOf('if (valid) {')).toBeLessThan(src.indexOf("action: 'REGISTRATION_REJECTED'"))
-    expect(src).toContain("return unauthorized('Invalid credentials')")
+    expect(src).toContain("INVALID_CREDENTIALS")
   })
 })
 

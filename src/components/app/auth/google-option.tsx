@@ -161,12 +161,9 @@ export function GoogleOption({
         // Report §4: a lone "G" read as a broken button. This is a
         // plainly-labelled note box (heading + explanation), not a
         // control — nothing here is tappable or looks tappable.
-        <div role="note" className="w-full rounded-[0.75rem] border border-dashed border-input bg-white/50 px-4 py-3 text-center dark:bg-white/5">
-          <p className="flex items-center justify-center gap-2 text-sm font-bold text-sw-forest">
-            <GoogleMark /> {labels.google}: {labels.googleSoon}
-          </p>
-          <p className="mt-1 text-sm leading-relaxed text-sw-muted">{labels.googleSoonNote}</p>
-        </div>
+        <p role="note" className="flex items-center justify-center gap-2 text-center text-sm leading-relaxed text-sw-muted">
+          <GoogleMark /> {labels.google}: {labels.googleSoon}
+        </p>
       )}
     </div>
   )

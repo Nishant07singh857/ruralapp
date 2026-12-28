@@ -28,7 +28,7 @@ import {
   ArrowLeft,
   FileImage,
   AlertTriangle,
-  Sparkles,
+  ScanLine,
   Pill,
   Save,
 } from 'lucide-react'
@@ -351,7 +351,7 @@ export function PrescriptionOcrView() {
           <div className="flex flex-wrap items-center gap-3">
             <ArrowButton onClick={extract} disabled={!file || extracting}>
               <span className="inline-flex items-center gap-2">
-                {extracting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Sparkles className="h-5 w-5" aria-hidden />}
+                {extracting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <ScanLine className="h-5 w-5" aria-hidden />}
                 {extracting ? t('ai.ocr.extracting') : t('ai.ocr.extract')}
               </span>
             </ArrowButton>

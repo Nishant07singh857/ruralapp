@@ -17,7 +17,7 @@ export const panelFocusRing =
   "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
 
 /**
- * Editorial page head: ✦ eyebrow, display title with olive accent,
+ * Editorial page head: eyebrow, display title with olive accent,
  * sub copy, action slot. Variants preserve each panel's prior scale:
  * - patient: 1.75/2.25rem, actions bottom-aligned, larger sub
  * - panel (pharmacy/doctor/lab/delivery): 1.75/2rem

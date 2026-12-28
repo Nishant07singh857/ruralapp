@@ -265,7 +265,7 @@ export function AdminHero({
       <div className="relative flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-x-8">
         <div className="min-w-0 max-w-2xl">
           <p className="flex flex-wrap items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-sw-lime">
-            <span aria-hidden className="text-xs leading-none">✦</span>{eyebrow}
+            {eyebrow}
           </p>
           <h1 className="mt-1.5 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-cream sm:text-2xl">{title}</h1>
           {sub ? <p className="mt-2 max-w-xl break-words text-sm leading-relaxed text-sw-cream/85">{sub}</p> : null}

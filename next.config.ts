@@ -2,8 +2,11 @@ import type { NextConfig } from "next";
 
 // Content-Security-Policy: as strict as a stock Next.js app allows without
 // a nonce pipeline. Next injects inline bootstrap scripts/styles, hence
-// 'unsafe-inline' for script/style (TODO: move to per-request nonces via
-// middleware, then drop it). Razorpay Checkout needs its script, API
+// 'unsafe-inline' for script/style. A per-request nonce (the only way to
+// drop it) forces every route dynamic — root layout already reads the
+// language cookie, and nonce would also kill static shells/prerender
+// headroom on the free host; re-evaluate when hosting is always-on.
+// Inline event-handler attributes are banned outright below. Razorpay Checkout needs its script, API
 // connect, and iframe origins. Images: self + https (pharmacy/medicine
 // photos, Firebase/Supabase storage) + data:/blob: (previews).
 const isDev = process.env.NODE_ENV !== "production";
@@ -14,6 +17,7 @@ const csp = [
   // hydrates (batch A QA blocker). Production CSP is unchanged.
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://checkout.razorpay.com https://accounts.google.com https://www.gstatic.com`,
   "style-src 'self' 'unsafe-inline'",
+  "script-src-attr 'none'",
   "img-src 'self' https: data: blob:",
   "font-src 'self' data:",
   // Sentry ingest (env-gated reporter in src/lib/sentry.ts) — wildcard
@@ -62,7 +66,7 @@ const nextConfig: NextConfig = {
   compress: true,
   experimental: {
     // Tree-shake heavy barrel imports (icons/charts) out of first load.
-    optimizePackageImports: ["lucide-react", "recharts"],
+    optimizePackageImports: ["lucide-react"],
   },
   images: {
     // Audit item 44: without remotePatterns, next/image throws at

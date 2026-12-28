@@ -3225,6 +3225,7 @@ Prescriptions & completed consults
 Consultation completed
 {done} of {total} done today
 Next patient
+waiting since {time}
 From your prescriptions
 {n} consults completed this month
 Patients who have shared their records with you.

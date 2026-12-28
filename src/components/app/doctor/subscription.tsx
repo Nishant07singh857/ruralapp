@@ -6,7 +6,7 @@ import { api } from '@/lib/api-client'
 import { formatINR } from '@/lib/money'
 import { Button } from '@/components/ui/button'
 import {
-  CheckCircle2, Loader2, CreditCard, Sparkles, Calendar, FileText, Users, Activity, Bell, Stethoscope, XCircle,
+  CheckCircle2, Loader2, CreditCard, Crown, Calendar, FileText, Users, Activity, Bell, Stethoscope, XCircle,
 } from 'lucide-react'
 import { Currency } from '@/components/app/common/states'
 import { Sticker } from '@/components/design/sticker'
@@ -172,12 +172,12 @@ export function DocSubscriptionView() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className={`text-sm font-bold ${isPro ? 'text-sw-lime' : 'text-sw-forest'}`}>
-              ✦ {t('sub.current')}
+              {t('sub.current')}
             </p>
             <h2 className={`mt-2 flex items-center gap-2 text-[1.75rem] font-semibold leading-[1.2] tracking-[-0.015em] ${isPro ? 'text-sw-cream' : 'text-sw-forest'}`}>
               {isPro ? (
                 <>
-                  <Sparkles className="size-8 shrink-0 text-sw-lime" aria-hidden />
+                  <Crown className="size-8 shrink-0 text-sw-lime" aria-hidden />
                   {t('sub.doctorPro')}
                 </>
               ) : (
@@ -303,7 +303,7 @@ export function DocSubscriptionView() {
           <article className="rounded-card bg-sw-forest p-5 text-sw-cream sm:p-6">
             <div className="flex items-start justify-between gap-2">
               <h3 className="flex items-center gap-2 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-cream">
-                <Sparkles className="size-6 shrink-0 text-sw-lime" aria-hidden />
+                <Crown className="size-6 shrink-0 text-sw-lime" aria-hidden />
                 {t('sub.doctorPro')}
               </h3>
               {isPro ? (

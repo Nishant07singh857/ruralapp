@@ -356,12 +356,11 @@ export function DocDashboard() {
         >
           {/* Decorative circles stay faint + behind content: solid lime
               swallowed the cream time/name on phones (part C bug 2). */}
-          <span aria-hidden className="absolute -end-24 -top-32 size-72 rounded-full bg-sw-lime/15" />
-          <span aria-hidden className="absolute -bottom-32 end-24 size-64 rounded-full border border-sw-cream/25" />
-          <div className="relative z-10 flex flex-wrap items-center gap-x-8 gap-y-5">
+          <span aria-hidden className="absolute -end-28 -top-36 size-64 rounded-full bg-sw-lime/10" />
+                    <div className="relative z-10 flex flex-wrap items-center gap-x-8 gap-y-5">
             <div className="min-w-0">
               <p className="text-sm font-bold text-sw-lime">
-                ✦ {t('v6.doc.dash.nextPatient')} · {relTimeLabel(nextPatient.scheduledAt, t)}
+                {t('v6.doc.dash.nextPatient')} · {+new Date(nextPatient.scheduledAt) < Date.now() - 2 * 60000 ? t('v6.doc.dash.waitingSince', { time: fmtTime(nextPatient.scheduledAt) }) : relTimeLabel(nextPatient.scheduledAt, t)}
               </p>
               <p className="mt-2 text-[36px] font-bold leading-none tracking-[-0.03em] tabular-nums sm:text-[44px]">
                 {fmtTime(nextPatient.scheduledAt)}

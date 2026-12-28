@@ -29,6 +29,7 @@ export type FriendlyErrorCategory =
   | 'otp-too-many'
   | 'network'
   | 'auth'
+  | 'credentials'
   | 'permission'
   | 'not-found'
   | 'validation'
@@ -77,6 +78,7 @@ const BUILTIN: Record<'en' | 'hi', Record<FriendlyErrorCategory | 'retryHint', s
     'otp-too-many': 'Too many wrong attempts. Please ask for a new code.',
     network: 'No connection. Please check your internet.',
     auth: 'Your session has ended. Please log in again.',
+    credentials: 'Email or password is incorrect. Please check and try again.',
     permission: 'You do not have permission to do this.',
     'not-found': 'This could not be found. It may have been removed.',
     validation: 'Some details look incorrect. Please check and try again.',
@@ -95,6 +97,7 @@ const BUILTIN: Record<'en' | 'hi', Record<FriendlyErrorCategory | 'retryHint', s
     'otp-too-many': 'बहुत बार गलत code डाला गया। कृपया नया code माँगें।',
     network: 'इंटरनेट नहीं चल रहा है। कृपया अपना कनेक्शन देखें।',
     auth: 'आपका सत्र खत्म हो गया है। कृपया फिर से लॉगिन करें।',
+    credentials: 'ईमेल या पासवर्ड गलत है। कृपया जाँचकर फिर कोशिश करें।',
     permission: 'आपको यह करने की अनुमति नहीं है।',
     'not-found': 'यह नहीं मिला। हो सकता है यह हटा दिया गया हो।',
     validation: 'कुछ जानकारी गलत लग रही है। कृपया जाँचकर फिर कोशिश करें।',
@@ -164,10 +167,15 @@ export function classifyError(err: unknown): FriendlyErrorCategory {
   if (code === 'OTP_EXPIRED') return 'otp-expired'
   if (code === 'OTP_INVALID' || code === 'INVALID_OTP' || /otp (is )?(wrong|invalid|incorrect)/.test(msg)) return 'otp-wrong'
   if (status === 429 || /rate.?limit|too many (requests|attempts)/.test(code + ' ' + msg)) return 'rate-limit'
+  // Wrong email/password at login is NOT a session expiry (senior
+  // tester 2026-12-28): say the credentials are wrong.
+  if (code === 'INVALID_CREDENTIALS' || /invalid credentials|email or password (is )?incorrect|wrong password/.test(msg)) {
+    return 'credentials'
+  }
   if (
     status === 401 ||
     ['UNAUTHORIZED', 'SESSION_EXPIRED', 'TOKEN_EXPIRED', 'MUST_CHANGE_PASSWORD', 'GOOGLE_TOKEN_INVALID'].includes(code) ||
-    /unauthori[sz]ed|session (has )?expired|token (has )?expired|login required|please log ?in|invalid credentials|current password (is )?wrong/.test(msg) ||
+    /unauthori[sz]ed|session (has )?expired|token (has )?expired|login required|please log ?in|current password (is )?wrong/.test(msg) ||
     code === 'CURRENT_PASSWORD_WRONG'
   ) {
     return 'auth'

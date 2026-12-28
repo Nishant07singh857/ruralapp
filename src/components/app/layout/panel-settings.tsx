@@ -49,7 +49,7 @@ export function PanelSettings() {
   return (
     <div className="ph-sec min-w-0 space-y-4 pb-10 text-sw-ink dark:text-sw-cream">
       <header>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-sw-muted">{t('app.name')}</p>
+        <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-sw-muted">{t('app.name')}</p>
         <h1>{t('common.settings')}</h1>
       </header>
 
