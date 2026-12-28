@@ -57,18 +57,16 @@ export function FcmProvider({ children }: { children: React.ReactNode }) {
           }
         } catch (e) {
           // SW registration can fail on unsupported browsers — non-fatal
-          console.warn('[fcm] SW registration failed:', e)
+          if (process.env.NODE_ENV !== 'production') console.warn('[fcm] SW registration failed:', e)
         }
 
-        // 3. Get FCM messaging instance (lazy-load Firebase SDK)
+        // 3. VAPID/config gate BEFORE loading the Firebase SDK — when
+        // push is not configured, no SDK download and no console spam.
         const { getFcmMessaging, FCM_VAPID_KEY } = await import('@/lib/firebase')
+        if (!FCM_VAPID_KEY) return
         const messaging = await getFcmMessaging()
         if (!messaging) {
-          // FCM not supported
-          return
-        }
-        if (!FCM_VAPID_KEY) {
-          console.warn('[fcm] NEXT_PUBLIC_FIREBASE_VAPID_KEY not set — skipping token retrieval')
+          // FCM not supported / not configured
           return
         }
 
@@ -91,7 +89,7 @@ export function FcmProvider({ children }: { children: React.ReactNode }) {
             serviceWorkerRegistration: swReg || undefined,
           })
           if (!token) {
-            console.warn('[fcm] no token returned')
+            if (process.env.NODE_ENV !== 'production') console.warn('[fcm] no token returned')
             return
           }
           if (cancelled) return
@@ -101,7 +99,7 @@ export function FcmProvider({ children }: { children: React.ReactNode }) {
             await api.post('/devices/register-token', { token })
           } catch (e: any) {
             // Non-fatal — token will be re-registered on next refresh
-            console.warn('[fcm] token register failed:', e?.message)
+            if (process.env.NODE_ENV !== 'production') console.warn('[fcm] token register failed:', e?.message)
           }
 
           // 7. Listen for foreground messages and toast
@@ -113,7 +111,7 @@ export function FcmProvider({ children }: { children: React.ReactNode }) {
             window.dispatchEvent(new CustomEvent('swasth:order-status', { detail: payload?.data || {} }))
           })
         } catch (e: any) {
-          console.warn('[fcm] getToken failed:', e?.message)
+          if (process.env.NODE_ENV !== 'production') console.warn('[fcm] getToken failed:', e?.message)
         }
       } catch { /* best-effort */ }
     }

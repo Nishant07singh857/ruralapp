@@ -234,7 +234,7 @@
 /* Thin progress, 22px avatars, compact icon chips. */
 .ph-sec .ph-track,
 .ph-sec .ph-thinbar { height: 5px !important; }
-.ph-sec .ph-avatar { width: 22px !important; height: 22px !important; font-size: 9px !important; }
+.ph-sec .ph-avatar { width: 26px !important; height: 26px !important; font-size: 11px !important; }
 .ph-sec [class~="size-16"] { width: 36px !important; height: 36px !important; border-radius: 12px !important; }
 .ph-sec [class~="size-12"] { width: 32px !important; height: 32px !important; }
 .ph-sec [class~="size-11"] { width: 30px !important; height: 30px !important; }
@@ -243,7 +243,7 @@
 .ph-sec [data-slot="arrow-chip"] { width: 22px !important; height: 22px !important; }
 .ph-sec [data-slot="arrow-chip"] svg { width: 13px; height: 13px; }
 .ph-sec .ph-avatar[class~="size-12"],
-.ph-sec .ph-avatar[class~="size-9"] { width: 22px !important; height: 22px !important; }
+.ph-sec .ph-avatar[class~="size-9"] { width: 26px !important; height: 26px !important; }
 /* RichRow title 14 semibold (desc stays 12 via text-sm remap). */
 .ph-sec button.ph-card > span > span:first-child,
 .ph-sec div.ph-card > span > span:first-child { font-size: 14px !important; font-weight: 600; }
@@ -615,3 +615,13 @@
 .ph-large-text .ph-board [class*="text-[13px]"] { font-size: 15px !important; }
 .ph-large-text .ph-board [class*="text-[14px]"] { font-size: 16px !important; }
 .ph-large-text .ph-board [class*="text-[15px]"] { font-size: 17px !important; }
+
+/* Senior-tester fix: phone tap targets. Desktop keeps Dribbble density;
+   under 600px panel buttons/segmented/search get a 44px touch height. */
+@media (max-width: 599px) {
+  .ph-sec [data-slot="button"],
+  .ph-sec [data-slot="arrow-button"] { min-height: 44px !important; }
+  .ph-sec [role="radiogroup"] > button { min-height: 44px !important; }
+  .ph-sec [role="search"] input,
+  .ph-sec [role="search"] select { min-height: 44px !important; }
+}

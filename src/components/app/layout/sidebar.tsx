@@ -21,6 +21,8 @@ interface NavItem {
   label: string
   icon: React.ComponentType<{ className?: string }>
   badge?: number
+  /** Plan-gated feature — menu shows a Pro tag so the paywall is no surprise. */
+  pro?: boolean
   /** Same view, scroll to a section id after navigating (delivery earnings). */
   anchor?: string
 }
@@ -65,7 +67,7 @@ function patientGroups(t: (k: string) => string, cartCount: number): NavGroup[] 
         { key: 'appointments', label: t('nav.appointments'), icon: Calendar },
         { key: 'labs', label: t('nav.labs'), icon: FlaskConical },
         { key: 'refills', label: t('nav.refills'), icon: Repeat },
-        { key: 'care-plan', label: t('nav.carePlan'), icon: HeartHandshake },
+        { key: 'care-plan', label: t('nav.carePlan'), icon: HeartHandshake, pro: true },
       ],
     },
     {
@@ -112,7 +114,7 @@ export function pharmacyGroups(t: (k: string) => string): NavGroup[] {
         { key: 'ph-inventory', label: t('phdash.inventory'), icon: Package },
         { key: 'ph-inventory-add', label: t('phdash.addInventory'), icon: PlusCircle },
         { key: 'ph-inventory-import', label: t('csvImport.title'), icon: UploadCloud },
-        { key: 'ph-forecast', label: t('phdash.forecast'), icon: TrendingUp },
+        { key: 'ph-forecast', label: t('phdash.forecast'), icon: TrendingUp, pro: true },
       ],
     },
     {
@@ -414,7 +416,11 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
                     >
                       <Icon className="size-4 shrink-0" />
                       <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                      {item.badge ? (
+                      {item.pro ? (
+                        <span className="inline-flex h-5 shrink-0 items-center justify-center rounded-full bg-sw-lime px-1.5 text-[11px] font-bold uppercase tracking-wide text-sw-forest">
+                          Pro
+                        </span>
+                      ) : item.badge ? (
                         <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-sw-mint px-1.5 text-[11px] font-bold tabular-nums text-sw-forest dark:bg-white/10 dark:text-sw-cream">
                           {item.badge}
                         </span>

@@ -23,8 +23,8 @@ concurrency:
 # Package manager: bun, single lockfile (bun.lock). package-lock.json was
 # deleted in the 30-day foundation pass — do not re-add a second lockfile.
 #
-# next.config.ts has typescript.ignoreBuildErrors=false, and the separate
-# typecheck step below gates before build anyway. No step uses
+# next.config.ts has typescript.ignoreBuildErrors=true (in-build typecheck
+# OOMs the free host), so the separate typecheck step below is the gate. No step uses
 # continue-on-error: a red CI means something is actually broken.
 # `bun run build` first runs scripts/fetch-fonts.mjs (fail-soft: downloads
 # the Indic woff2 subsets into public/fonts; offline CI still builds).

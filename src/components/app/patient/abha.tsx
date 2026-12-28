@@ -23,6 +23,7 @@ import { LoadingState } from '@/components/design/states'
 import { toast } from 'sonner'
 import { ShieldCheck, ShieldAlert, Link2, Unlink, Loader2, FileCheck2 } from 'lucide-react'
 import { friendlyError } from '@/lib/friendly-error'
+import { useAppStore } from '@/store/app-store'
 
 interface AbhaStatus {
   available: boolean
@@ -73,6 +74,7 @@ function AbhaHeader({ title, subtitle, alert = false }: {
 
 export function AbhaPanel() {
   const t = useT()
+  const setView = useAppStore((s) => s.setView)
   const guard = useInFlightGuard()
   const { confirm, confirmDialog } = useConfirm()
   const [status, setStatus] = React.useState<AbhaStatus | null>(null)
@@ -216,6 +218,14 @@ export function AbhaPanel() {
           <p className="max-w-prose text-base leading-relaxed text-sw-muted">
             {t('abha.unavailable')}
           </p>
+          <div className="flex flex-wrap gap-2">
+            <Button className="min-h-12 rounded-full px-5" onClick={() => setView('records')}>
+              {t('nav.records')}
+            </Button>
+            <Button variant="outline" className="min-h-12 rounded-full px-5" onClick={() => setView('support')}>
+              {t('nav.support')}
+            </Button>
+          </div>
         </CardContent>
       </Card>
     )
