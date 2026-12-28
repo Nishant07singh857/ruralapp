@@ -354,9 +354,11 @@ export function DocDashboard() {
           className={`relative overflow-hidden rounded-sheet bg-sw-forest p-5 text-sw-cream sm:p-7 ${riseClass}`}
           style={riseStyle(1)}
         >
-          <span aria-hidden className="absolute -end-20 -top-28 size-72 rounded-full bg-sw-lime" />
-          <span aria-hidden className="absolute -bottom-32 end-24 size-64 rounded-full border border-sw-cream" />
-          <div className="relative flex flex-wrap items-center gap-x-8 gap-y-5">
+          {/* Decorative circles stay faint + behind content: solid lime
+              swallowed the cream time/name on phones (part C bug 2). */}
+          <span aria-hidden className="absolute -end-24 -top-32 size-72 rounded-full bg-sw-lime/15" />
+          <span aria-hidden className="absolute -bottom-32 end-24 size-64 rounded-full border border-sw-cream/25" />
+          <div className="relative z-10 flex flex-wrap items-center gap-x-8 gap-y-5">
             <div className="min-w-0">
               <p className="text-sm font-bold text-sw-lime">
                 ✦ {t('v6.doc.dash.nextPatient')} · {relTimeLabel(nextPatient.scheduledAt, t)}

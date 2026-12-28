@@ -209,7 +209,7 @@ export function PhInventory() {
             size={72}
             label={`${totalSkus > 0 ? Math.round((healthy / totalSkus) * 100) : 0}%`}
           />
-          <div className="min-w-[220px] flex-1 space-y-3">
+          <div className="min-w-0 flex-1 basis-full space-y-3 min-[600px]:basis-auto">
             <dl className="grid grid-cols-2 gap-3 text-base sm:grid-cols-4">
               {stats.map((st) => (
                 <div key={st.label} className="min-w-0">

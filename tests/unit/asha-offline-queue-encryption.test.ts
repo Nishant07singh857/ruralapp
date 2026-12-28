@@ -92,14 +92,16 @@ describe('ASHA queue encryption at rest', () => {
     const storage = memoryStorage()
     const opts = { keyProvider: freshKey() }
     storage.setItem(ASHA_QUEUE_KEY, JSON.stringify([
-      { clientId: 'old1', kind: 'visit', payload: { clientId: 'old1', memberId: 'm9' }, queuedAt: 1, attempts: 2 },
+      { clientId: 'old1', kind: 'visit', payload: { clientId: 'old1', memberId: 'member-secret-9' }, queuedAt: 1, attempts: 2 },
     ]))
     expect(queueCount(storage)).toBe(1)
     const items = await loadQueue(storage, opts)
     expect(items).toHaveLength(1)
     expect(items[0].attempts).toBe(2)
     expect(storage.getItem(ASHA_QUEUE_KEY)).toBeNull()
-    expect(storage.getItem(ASHA_QUEUE_KEY_V2)).not.toContain('m9')
+    // Long sentinel: a 2-char one ('m9') occurs in random base64
+    // IV/ciphertext by chance and flaked this assertion (~1 in 5).
+    expect(storage.getItem(ASHA_QUEUE_KEY_V2)).not.toContain('member-secret-9')
     // Second load reads the envelope, not the (gone) plaintext.
     expect(await loadQueue(storage, opts)).toHaveLength(1)
   })

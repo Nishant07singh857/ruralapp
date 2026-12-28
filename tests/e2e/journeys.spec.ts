@@ -119,12 +119,12 @@ test.describe("golden journeys (seeded DB, real login)", () => {
     const errors = trackPageErrors(page);
     await login(page, ADMIN);
 
-    // Unit-economics card over the seeded orders (2 in the last 30
+    // Unit-economics card over the seeded orders (13 in the last 30
     // days): real aggregates, not the zero-state.
     await page.goto("/admin/analytics");
     const card = page.getByTestId("unit-economics-card");
     await expect(card).toBeVisible({ timeout: 15_000 });
-    await expect(card.getByText(/2 orders/i).first()).toBeVisible({ timeout: 15_000 });
+    await expect(card.getByText(/13 orders/i).first()).toBeVisible({ timeout: 15_000 });
 
     await page.goto("/admin/settlements");
     await expect(page.getByText(/settlements & payouts/i).first()).toBeVisible({

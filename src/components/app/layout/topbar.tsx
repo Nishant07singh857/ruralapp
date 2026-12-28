@@ -308,7 +308,7 @@ export function Topbar() {
               const active = view === tab.key
               return (
                 <button
-                  key={tab.key}
+                  key={`${tab.key}-${tab.anchor ?? ''}`}
                   type="button"
                   title={tab.label}
                   aria-label={tab.label}
@@ -382,9 +382,13 @@ export function Topbar() {
           // Pharmacy keeps the full native name at every width; room is
           // made by moving the theme toggle into the user menu below
           // 600px (still one tap away, never removed).
-          <LanguageMenu compact className="order-4 shrink-0 min-[600px]:order-none [&_button]:h-9 [&_button]:border-0 [&_button]:bg-white [&_button]:px-3 [&_button]:text-[13px] [&_button]:shadow-[0_1px_3px_rgb(11_59_54/0.08)] [&_button>span]:max-w-none dark:[&_button]:bg-white/10 dark:[&_button]:shadow-none" />
+          <LanguageMenu compact className={`order-4 shrink-0 min-[600px]:order-none ${session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'hidden min-[600px]:block' : ''} [&_button]:h-9 [&_button]:border-0 [&_button]:bg-white [&_button]:px-3 [&_button]:text-[13px] [&_button]:shadow-[0_1px_3px_rgb(11_59_54/0.08)] [&_button>span]:max-w-none dark:[&_button]:bg-white/10 dark:[&_button]:shadow-none`} />
         ) : (
-          <LanguageMenu compact className="order-4 min-[600px]:order-none" />
+          // Patient/family phones: logo+mic+theme+bell+avatar already
+          // fill the row — the language pill pushed the avatar 4px off
+          // screen (demo-test part C). Profile carries the selector;
+          // work roles keep the pill (no voice mic, room to spare).
+          <LanguageMenu compact className={`order-4 min-[600px]:order-none ${session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'hidden min-[600px]:block' : ''}`} />
         )}
 
         {/* Night mode — top header, proper jagah: voice ke baad, bell se pehle */}
@@ -600,7 +604,7 @@ export function Topbar() {
                       const active = view === item.key
                       return (
                         <button
-                          key={item.key}
+                          key={`${item.key}-${item.anchor ?? ''}`}
                           type="button"
                           aria-current={active ? 'page' : undefined}
                           onClick={() => { setDrawerOpen(false); setView(item.key) }}

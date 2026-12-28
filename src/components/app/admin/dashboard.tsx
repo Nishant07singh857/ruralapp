@@ -148,13 +148,22 @@ export function AdminDashboard() {
   // (pharmacy+doctor+lab+delivery+ASHA), sirf pharmacies nahi. Attention
   // load hone tak pharmacy-only count apne sahi label ke saath dikhta hai.
   const waitingRegistrations = attention?.verify ?? null
-  const hasWaiting = (waitingRegistrations ?? pendingVerifications) > 0
+  // Headline kabhi "all verified" na kahe jab pending pharmacies bache
+  // hon (verify queue kisi wajah se kam gin le to bhi) — part C bug 9.
+  const effectiveWaiting = Math.max(waitingRegistrations ?? 0, pendingVerifications)
+  const hasWaiting = effectiveWaiting > 0
 
-  const dailyData = Object.entries(dailyRevenue).map(([date, value]) => ({
-    label: fmtDayLabel(date),
-    date,
-    revenue: value,
-  }))
+  // Label says LAST 7 DAYS: plot exactly the last 7 days, date-sorted,
+  // even if the API/mock sends more (14 points repeated weekday labels
+  // and truncated on mobile — part C bug 5).
+  const dailyData = Object.entries(dailyRevenue)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-7)
+    .map(([date, value]) => ({
+      label: fmtDayLabel(date),
+      date,
+      revenue: value,
+    }))
   const revenueSeries = dailyData.map((d) => d.revenue)
   const revenueDelta = seriesDeltaPct(revenueSeries)
   const hasRevenue = revenueSeries.some((v) => v > 0)
@@ -286,17 +295,17 @@ export function AdminDashboard() {
             {t('admin4.dashboard.pendingVerifications')}
           </span>
           <span className="mt-1 block text-2xl font-bold tracking-tight sm:text-2xl">
-            {waitingRegistrations != null
-              ? waitingRegistrations > 0
-                ? t('admin6.dashboard.registrationsWaiting', { n: waitingRegistrations })
-                : t('admin6.dashboard.allRegistrationsVerified')
-              : pendingVerifications > 0
-                ? t('admin6.dashboard.pharmaciesWaiting', { n: pendingVerifications })
+            {effectiveWaiting > 0
+              ? waitingRegistrations != null && waitingRegistrations >= pendingVerifications
+                ? t('admin6.dashboard.registrationsWaiting', { n: effectiveWaiting })
+                : t('admin6.dashboard.pharmaciesWaiting', { n: effectiveWaiting })
+              : waitingRegistrations != null
+                ? t('admin6.dashboard.allRegistrationsVerified')
                 : t('admin4.dashboard.allPharmaciesVerified')}
           </span>
           {attention ? (
             <span className="mt-1 block text-base font-bold">
-              {t('pubv2.verifyRegistrations')}: {attention.verify} · {t('support.admin.title')}: {attention.support} · {t('admin4.licences.queueLabel')}: {attention.licences}
+              {t('pubv2.verifyRegistrations')}: {effectiveWaiting} · {t('support.admin.title')}: {attention.support} · {t('admin4.licences.queueLabel')}: {attention.licences}
             </span>
           ) : null}
           <span className="mt-0.5 block text-base font-medium opacity-80">

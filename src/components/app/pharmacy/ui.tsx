@@ -321,7 +321,7 @@ export function Segmented({ options, value, onChange, className, ariaLabel }: {
                 : 'font-medium text-sw-muted hover:bg-sw-sage hover:text-sw-forest dark:hover:bg-white/10 dark:hover:text-sw-cream',
             )}
           >
-            <span className="min-w-0 whitespace-nowrap">{option.label}</span>
+            <span className="min-w-0 break-words text-center leading-tight">{option.label}</span>
             {option.badge != null ? (
               <span className={cn(
                 'inline-flex min-h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums leading-none',

@@ -254,6 +254,8 @@ export const dict: Record<string, string> = {
   'nav.short.requests': 'Requests',
   'nav.short.stock': 'Stock',
   'nav.short.verify': 'Verify',
+  'nav.short.medicine': 'Medicine',
+  'nav.short.prescriptions': 'Rx',
   'phdash.inventory': 'Inventory',
   'phdash.lowStock': 'Low stock',
   'phdash.nearExpiry': 'Near expiry',
