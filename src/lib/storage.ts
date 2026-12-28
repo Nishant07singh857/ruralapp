@@ -220,3 +220,44 @@ export async function deletePrivateObject(bucket: string, key: string): Promise<
     if ((e as NodeJS.ErrnoException)?.code !== 'ENOENT') throw e
   }
 }
+
+/**
+ * Upload a PUBLIC catalogue asset (medicine product photo) to object
+ * storage and return its permanent public URL. Never use for PHI.
+ * Previously medicine photos were written to public/generated on the
+ * server's local disk and vanished on every Render restart/redeploy.
+ * Fails closed in production with no s3/supabase config (local backend
+ * is dev-only, same rule as private storage).
+ */
+export async function putPublicObject(input: {
+  bucket: string
+  key: string
+  body: Buffer
+  contentType: string
+}): Promise<{ backend: StorageBackend; path: string; url: string }> {
+  const backend = storageBackend()
+  assertUsable(backend)
+  if (backend === 's3') {
+    const putUrl = presignS3('PUT', input.bucket, input.key, 300)
+    const res = await fetch(putUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': input.contentType },
+      body: new Uint8Array(input.body),
+      signal: AbortSignal.timeout(30_000),
+    })
+    if (!res.ok) throw new Error(`S3 upload failed (${res.status})`)
+    const region = process.env.S3_REGION || 'auto'
+    const endpoint = (process.env.S3_ENDPOINT || `https://s3.${region}.amazonaws.com`).replace(/\/$/, '')
+    const publicBase = (process.env.S3_PUBLIC_BASE_URL || `${endpoint}/${s3Bucket(input.bucket)}`).replace(/\/$/, '')
+    return { backend, path: input.key, url: `${publicBase}/${input.key.split('/').map(encodeURIComponent).join('/')}` }
+  }
+  if (backend === 'supabase') {
+    const { uploadFile } = await import('@/lib/supabase')
+    const r = await uploadFile(input.bucket, input.key, input.body, input.contentType, { publicBucket: true })
+    return { backend, path: r.path, url: r.url }
+  }
+  const file = localPath(input.bucket, input.key)
+  await mkdir(path.dirname(file), { recursive: true })
+  await writeFile(file, input.body)
+  return { backend, path: input.key, url: `/generated/${input.bucket}/${input.key}` }
+}
