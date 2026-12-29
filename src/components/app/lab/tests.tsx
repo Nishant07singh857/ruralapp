@@ -222,7 +222,7 @@ export function LabTests() {
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="min-w-0">
             <Eyebrow className="text-sw-forest">{t('pro3.lab.eyebrowCatalogue')}</Eyebrow>
-            <h1 className="mt-1.5 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest dark:text-sw-cream sm:text-[2rem]">
+            <h1 className="mt-1.5 break-words text-2xl font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest dark:text-sw-cream sm:text-3xl">
               {t('lab.tests')}
             </h1>
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-muted">
@@ -233,7 +233,7 @@ export function LabTests() {
             </div>
           </div>
           <div className="w-full shrink-0 min-[600px]:w-auto min-[600px]:border-s min-[600px]:border-sw-olive/30 min-[600px]:ps-6">
-            <p className="text-4xl font-bold tracking-tight text-sw-forest tabular-nums">
+            <p className="text-3xl font-bold tracking-tight text-sw-forest tabular-nums">
               {tests.length}
             </p>
             <p className="mt-1.5 text-sm font-bold text-sw-muted">
@@ -374,7 +374,7 @@ export function LabTests() {
                 </p>
                 {form.description ? <p className="mt-1 text-base leading-relaxed text-sw-muted">{form.description}</p> : null}
               </div>
-              <p className="shrink-0 text-[28px] font-bold leading-none tabular-nums text-sw-forest">
+              <p className="shrink-0 text-2xl font-bold leading-none tabular-nums text-sw-forest">
                 {parsePositiveRupees(form.priceRupees, 100_000) != null
                   ? <Currency amount={Math.round(parsePositiveRupees(form.priceRupees, 100_000)! * 100)} />
                   : '—'}

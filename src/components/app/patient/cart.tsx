@@ -284,7 +284,7 @@ export function CartView() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Eyebrow>{t('pat2.cart.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">{t('pat2.cart.title')} <span className="text-sw-olive">{t('pat2.cart.accent')}</span></h1>
+          <h1 className="mt-2 text-2xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-3xl">{t('pat2.cart.title')} <span className="text-sw-olive">{t('pat2.cart.accent')}</span></h1>
         </div>
         <Button
           variant="ghost"

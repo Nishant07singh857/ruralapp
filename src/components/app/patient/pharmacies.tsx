@@ -329,7 +329,7 @@ export function PharmaciesView() {
     <div className="space-y-6 pb-4 text-sw-ink sm:space-y-8">
       <div>
         <Eyebrow>{t('pat2.pharm.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-[2rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.375rem]">
+        <h1 className="mt-2 text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">
           {t('ph.title')}{' '}
           <span className="text-sw-olive">{t('pat2.pharm.accent')}</span>
         </h1>

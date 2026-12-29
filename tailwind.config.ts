@@ -59,20 +59,21 @@ const config: Config = {
         sheet: "1rem",
         pill: "999px",
       },
-      // Type scale mirror of @theme in globals-base.css (root 16px;
-      // 14 floor = caption/badge/bottom-nav only, body 17).
+      // Type scale mirror of @theme in globals-base.css — GOLDEN
+      // RATIO 1.618 ladder (68/42/26/16 laptop, 53/32/20 mobile).
       fontSize: {
+        "2xs": ["0.75rem", { lineHeight: "1.45" }],
         xs: ["0.875rem", { lineHeight: "1.45" }],
         sm: ["1rem", { lineHeight: "1.5" }],
-        base: ["1.0625rem", { lineHeight: "1.55" }],
+        base: ["1rem", { lineHeight: "1.55" }],
         lg: ["1.125rem", { lineHeight: "1.5" }],
         xl: ["1.25rem", { lineHeight: "1.3" }],
-        "2xl": ["1.5rem", { lineHeight: "1.2" }],
-        "3xl": ["1.75rem", { lineHeight: "1.2" }],
-        "4xl": ["2rem", { lineHeight: "1.15" }],
-        "5xl": ["2.5rem", { lineHeight: "1.1" }],
-        "6xl": ["3rem", { lineHeight: "1.08" }],
-        "7xl": ["3.5rem", { lineHeight: "1.05" }],
+        "2xl": ["1.625rem", { lineHeight: "1.2" }],
+        "3xl": ["2rem", { lineHeight: "1.15" }],
+        "4xl": ["2.625rem", { lineHeight: "1.1" }],
+        "5xl": ["3.3125rem", { lineHeight: "1.06" }],
+        "6xl": ["4.25rem", { lineHeight: "1.04" }],
+        "7xl": ["6.875rem", { lineHeight: "0.85" }],
       },
       boxShadow: {
         parcha: "var(--shadow-parcha)",

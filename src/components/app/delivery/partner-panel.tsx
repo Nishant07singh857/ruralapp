@@ -293,7 +293,7 @@ export function PartnerPanel() {
             <Wallet className="h-5 w-5 shrink-0 text-sw-lime" aria-hidden />
             {t('delivery.earningsToday')}
           </p>
-          <p className="sw-tabular mt-3 text-[clamp(1.75rem,6vw,2.375rem)] font-semibold leading-[1.05] tracking-[-0.02em] [overflow-wrap:anywhere]">
+          <p className="sw-tabular mt-3 text-3xl font-semibold leading-[1.05] tracking-[-0.02em] [overflow-wrap:anywhere]">
             {formatINR(summary.todayPaise)}
           </p>
           <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">

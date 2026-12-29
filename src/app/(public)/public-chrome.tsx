@@ -176,13 +176,13 @@ export function PublicHeader() {
               >
                 <i.icon className="h-[1.125rem] w-[1.125rem] shrink-0" />
               </span>
-              <span className={`max-w-full whitespace-nowrap text-[0.6875rem] leading-tight ${active ? 'font-bold' : 'font-semibold'}`}>{i.label}</span>
+              <span className={`max-w-full whitespace-nowrap text-2xs leading-tight ${active ? 'font-bold' : 'font-semibold'}`}>{i.label}</span>
             </Link>
           )
         })}
         <span className="flex flex-col items-center justify-center gap-0.5">
           <LargeTextToggle label={t('a11y.largeText')} className="h-11 w-11 border-0 bg-transparent shadow-none" />
-          <span aria-hidden className="-mt-1 text-[11px] font-semibold leading-tight text-sw-muted">{t('a11y.largeTextShort')}</span>
+          <span aria-hidden className="-mt-1 text-2xs font-semibold leading-tight text-sw-muted">{t('a11y.largeTextShort')}</span>
         </span>
         <span className="flex flex-col items-center justify-center gap-0.5">
           <button
@@ -194,7 +194,7 @@ export function PublicHeader() {
           >
             {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
           </button>
-          <span aria-hidden className="-mt-1 text-[11px] font-semibold leading-tight text-sw-muted">{t('theme.label')}</span>
+          <span aria-hidden className="-mt-1 text-2xs font-semibold leading-tight text-sw-muted">{t('theme.label')}</span>
         </span>
       </nav>
     </div>
@@ -205,7 +205,7 @@ export function PublicHeader() {
 export function PublicFooter() {
   const t = useT()
   const linkCls =
-    '-mx-2 inline-flex min-h-11 min-w-11 items-center rounded-[10px] px-2 text-[0.9375rem] font-medium text-sw-cream/85 sm:min-h-12 sm:min-w-12 sm:text-base outline-none transition-colors duration-200 hover:text-white focus-visible:ring-[3px] focus-visible:ring-sw-lime/60'
+    '-mx-2 inline-flex min-h-11 min-w-11 items-center rounded-[10px] px-2 text-sm font-medium text-sw-cream/85 sm:min-h-12 sm:min-w-12 sm:text-base outline-none transition-colors duration-200 hover:text-white focus-visible:ring-[3px] focus-visible:ring-sw-lime/60'
   const col = (label: string, links: { href: string; label: string }[], wide = false, className = '') => (
     <nav aria-label={label} className={className}>
       <h2 className="text-sm font-bold text-sw-lime">{label}</h2>
@@ -329,7 +329,7 @@ export function PublicFooter() {
         </div>
         {/* Top-5 demo (footer.design pick): quiet giant wordmark,
             watermark only — legal/support above stays the message. */}
-        <p aria-hidden className="pointer-events-none mt-8 select-none text-center text-[clamp(4.5rem,14vw,11rem)] font-bold leading-[0.85] tracking-[-0.03em] text-white/[0.07]">
+        <p aria-hidden className="pointer-events-none mt-8 select-none text-center text-7xl font-bold leading-[0.85] tracking-[-0.03em] text-white/[0.07]">
           {t('app.name')}
         </p>
       </div>

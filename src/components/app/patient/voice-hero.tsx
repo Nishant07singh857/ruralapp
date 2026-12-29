@@ -535,7 +535,7 @@ export function VoiceHeroFlow() {
               : <Mic className="h-14 w-14 sm:h-16 sm:w-16" aria-hidden />}
           </button>
         </div>
-        <h1 className="mt-6 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
+        <h1 className="mt-6 text-2xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-3xl">
           {t('voice.hero.button')}
         </h1>
         <p className="mx-auto mt-2 max-w-md text-lg leading-relaxed text-sw-muted">{t('voice.hero.sub')}</p>
@@ -575,7 +575,7 @@ export function VoiceHeroFlow() {
                 <Store className="h-8 w-8" aria-hidden />
               </span>
               <div className="text-2xl font-semibold text-sw-forest">{offer.pharmacy.name}</div>
-              <div className="text-4xl font-semibold text-sw-forest"><Currency amount={offer.price} /></div>
+              <div className="text-3xl font-semibold text-sw-forest"><Currency amount={offer.price} /></div>
               <p className="text-base leading-relaxed text-sw-muted">{t('voice.hero.rxNote')}</p>
             </>
           ) : (

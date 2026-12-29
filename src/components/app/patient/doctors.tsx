@@ -329,7 +329,7 @@ export function DoctorsView() {
     <div className="space-y-6 pb-10">
       <header>
         <Eyebrow>{t('pat2.doctors.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
+        <h1 className="mt-2 text-2xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-3xl">
           {t('nav.doctors')}
         </h1>
         <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">
