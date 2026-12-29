@@ -78,7 +78,7 @@ export function PublicHeader() {
   return (
     <>
     <header
-      className={`sticky top-0 z-40 border-b bg-sw-cream/80 pt-safe dark:bg-background/85 text-sw-ink backdrop-blur-xl backdrop-saturate-150 transition-shadow duration-300 ease-out ${
+      className={`sticky top-0 z-40 border-b bg-sw-cream pt-safe dark:bg-background text-sw-ink backdrop-blur-xl backdrop-saturate-150 transition-shadow duration-300 ease-out ${
         scrolled ? 'border-sw-hairline shadow-[0_18px_36px_-28px_rgba(11,59,54,0.55)]' : 'border-sw-hairline/60'
       }`}
     >
@@ -95,7 +95,7 @@ export function PublicHeader() {
         <Link
           href="/"
           prefetch={false}
-          className="flex min-h-11 shrink-0 items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 max-sm:[&_span]:text-[1.3125rem] sm:min-h-12"
+          className="flex min-h-11 shrink-0 items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 max-sm:[&_span]:text-[1.125rem] sm:min-h-12"
           aria-label={t('pub.aria.home')}
         >
           <Wordmark label={t('app.name')} size="lg" tone="dark" />
@@ -330,7 +330,7 @@ export function PublicFooter() {
   const entity = legalEntityDetails()
   const support = supportContact()
   return (
-    <footer className="relative mt-4 overflow-hidden rounded-t-[1.5rem] border-t-2 border-sw-lime/70 bg-[linear-gradient(180deg,var(--sw-forest),#06231f)] px-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-8 text-white sm:rounded-t-[2rem] sm:px-6 sm:pb-10 sm:pt-14 lg:px-8">
+    <footer className="relative mt-4 overflow-hidden rounded-t-[1.5rem] border-t-2 border-sw-lime/70 bg-[linear-gradient(180deg,var(--sw-forest),#06231f)] px-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-10 pt-8 text-white sm:rounded-t-[2rem] sm:px-6 sm:pb-10 sm:pt-14 lg:px-8">
       <div className="relative mx-auto max-w-7xl">
         {/* Phones (re-audit 5): services + partner side by side and
             legal collapsed behind one disclosure — the old single

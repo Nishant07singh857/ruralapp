@@ -4,7 +4,7 @@
 > Regenerate: `bun run docs:api-routes` (or `node scripts/generate-api-routes.mjs`).
 > Freshness check: `node scripts/generate-api-routes.mjs --check`.
 
-- Route files: **225**
+- Route files: **226**
 - Handlers (method + path): **313**
 - Mutating handlers (POST/PUT/PATCH/DELETE): **184**, of which with input validation: **184**
 

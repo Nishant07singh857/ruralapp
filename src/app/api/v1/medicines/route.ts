@@ -23,7 +23,7 @@ async function GETHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
   const url = new URL(req.url)
-  const q = url.searchParams.get('q')?.toLowerCase().trim() || ''
+  const q = url.searchParams.get('q')?.toLowerCase().trim() || '' .replace(/[%_\\]/g, ' ').replace(/\s+/g, ' ').trim()
   const category = url.searchParams.get('category') || ''
   const rxReq = url.searchParams.get('prescriptionRequired')
   const limit = Math.min(parseInt(url.searchParams.get('limit') || '50'), 200)

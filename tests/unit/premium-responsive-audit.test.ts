@@ -98,7 +98,7 @@ describe('premium responsive audit layer', () => {
     const home = read('src/app/(public)/home-sections-view.tsx')
     expect(chrome).not.toContain('bottom-nav')
     expect(chrome).not.toContain('mic-fab')
-    expect(chrome).toContain('pb-[max(1.75rem,env(safe-area-inset-bottom))]') // round 8 shorter mobile footer
+    expect(chrome).toContain('pb-[calc(5.5rem+env(safe-area-inset-bottom))]') // senior audit: watermark clear of bottom nav
     expect(shell).not.toContain('VoiceOperator')
     // Phone categories are a 2x2 grid since re-audit round 2 (the
     // rail cut cards mid-text); fix round 4 replaced the header

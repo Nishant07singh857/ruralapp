@@ -24,7 +24,7 @@ async function POSTHandler(req: NextRequest) {
   const parsedBody = await parseBody(req, postBodySchema)
   if (!parsedBody.ok) return parsedBody.response
   const body = parsedBody.data as any
-  const q = (body.query || '').toString().toLowerCase().trim()
+  const q = (body.query || '').toString().toLowerCase().trim() .replace(/[%_\\]/g, ' ').replace(/\s+/g, ' ').trim()
   if (!q) return badRequest('query is required')
 
   const userLat = body.lat != null ? Number(body.lat) : null

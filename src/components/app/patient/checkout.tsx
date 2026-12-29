@@ -140,7 +140,7 @@ export function CheckoutView() {
   // and show who the delivery will be handed to.
   React.useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem('swasth-delivery') || 'null')
+      const saved = JSON.parse(sessionStorage.getItem('swasth-delivery') || 'null')
       if (saved?.address) setDeliveryAddress((v) => v || saved.address)
       if (saved?.pincode) setDeliveryPincode((v) => v || saved.pincode)
     } catch { /* ignore */ }
@@ -331,7 +331,7 @@ export function CheckoutView() {
       }
       if (fulfilmentType === 'DELIVERY') {
         try {
-          localStorage.setItem('swasth-delivery', JSON.stringify({
+          sessionStorage.setItem('swasth-delivery', JSON.stringify({
             address: deliveryAddress.trim(), pincode: deliveryPincode.trim(),
           }))
         } catch { /* ignore */ }
