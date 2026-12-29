@@ -72,7 +72,7 @@ export function PatientHome() {
           (owner pins 18 Dec) — no Speak card, no bottom orb. */}
       <section className="p-focal-mint p-home-hero p-rise min-w-0 max-w-full sm:p-6">
         <Eyebrow tone="muted">{t('home.welcome')}</Eyebrow>
-        <h1 className="mt-1 text-2xl leading-[1.18] font-semibold tracking-[-0.022em] text-sw-forest sm:text-4xl sm:leading-[1.1]">
+        <h1 className="mt-1 text-[1.5rem] leading-[1.18] font-semibold tracking-[-0.022em] text-sw-forest sm:text-[2.25rem] sm:leading-[1.1]">
           <span className="sm:hidden">{session?.name?.split(' ')[0]}</span>
           <span className="hidden sm:inline">{session?.name}</span>{' '}
           <span className="text-sw-olive">{t('pat2.home.accent')}</span>
@@ -129,7 +129,7 @@ export function PatientHome() {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <Eyebrow tone="cream">{t('pat6.home.today')}</Eyebrow>
-              <p className="mt-3 text-2xl leading-[1.2] font-semibold tracking-tight text-balance sm:text-3xl">
+              <p className="mt-3 text-[1.5rem] leading-[1.2] font-semibold tracking-tight text-balance sm:text-[2rem]">
                 {t('pat6.home.nextUp')}: {nextOrder.items?.[0]?.medicineName || nextOrder.orderCode}
               </p>
               <p className="mt-2 line-clamp-2 max-w-xl text-base leading-relaxed text-sw-cream/85">

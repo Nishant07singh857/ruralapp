@@ -204,7 +204,7 @@ export function RequestDetail() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <Eyebrow tone="lime">{t('pat2.request.eyebrow')}</Eyebrow>
-              <CardTitle className="mt-2 flex items-center gap-3 text-2xl font-medium leading-[1.15] tracking-tight text-sw-cream">
+              <CardTitle className="mt-2 flex items-center gap-3 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-cream">
                 <Megaphone className="h-8 w-8 shrink-0 text-sw-lime" aria-hidden />
                 {request.medicineName}
               </CardTitle>

@@ -180,7 +180,7 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
       <div>
         <Eyebrow>{t('pat2.rx.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-2xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-3xl">{t('pat2.rx.title')} <span className="text-sw-olive">{t('pat2.rx.accent')}</span></h1>
+        <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">{t('pat2.rx.title')} <span className="text-sw-olive">{t('pat2.rx.accent')}</span></h1>
         <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">{t('pat.rxSub')}</p>
       </div>
 
@@ -190,7 +190,7 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
         <div className="relative z-10 grid items-end gap-5 lg:grid-cols-2">
           <div className="text-white">
             <Eyebrow tone="lime">{t('pat2.rx.heroEyebrow')}</Eyebrow>
-            <p className="mt-3 text-2xl font-medium leading-[1.15] tracking-tight sm:text-3xl">
+            <p className="mt-3 text-[1.75rem] font-medium leading-[1.15] tracking-tight sm:text-[2.125rem]">
               {t('pat2.rx.heroTitle')} <span className="text-sw-lime">{t('pat2.rx.heroAccent')}</span>
             </p>
             <p className="mt-3 flex items-start gap-2 text-base leading-relaxed text-white/85">

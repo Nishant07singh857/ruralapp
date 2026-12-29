@@ -32,7 +32,7 @@ const POLICIES: { page: LegalPage; labelKey: string; icon: React.ComponentType<{
 ]
 
 const card = 'rounded-[16px] bg-white p-2 shadow-[0_1px_3px_rgb(11_59_54/0.08)] dark:bg-[#0e2f28] dark:shadow-none'
-const row = 'flex min-h-12 w-full items-center gap-3 rounded-[12px] px-3 text-start text-xs font-medium outline-none transition-colors duration-150 hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:bg-white/10'
+const row = 'flex min-h-12 w-full items-center gap-3 rounded-[12px] px-3 text-start text-[14px] font-medium outline-none transition-colors duration-150 hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:bg-white/10'
 const chip = 'flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-lime'
 
 export function PanelSettings() {
@@ -65,19 +65,19 @@ export function PanelSettings() {
   return (
     <div className="ph-sec min-w-0 space-y-4 pb-10 text-sw-ink dark:text-sw-cream">
       <header>
-        <p className="text-2xs font-semibold uppercase tracking-[0.06em] text-sw-muted">{t('app.name')}</p>
+        <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-sw-muted">{t('app.name')}</p>
         <h1>{t('common.settings')}</h1>
       </header>
 
       <section aria-label={t('common.profile')} className={`${card} p-4`}>
         <div className="flex items-center gap-3">
-          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sm font-bold text-sw-forest dark:bg-white/10 dark:text-sw-lime">
+          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-[15px] font-bold text-sw-forest dark:bg-white/10 dark:text-sw-lime">
             {initials}
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold leading-tight">{session?.name}</span>
+            <span className="block truncate text-[15px] font-semibold leading-tight">{session?.name}</span>
             {session ? (
-              <span className="block truncate text-2xs capitalize leading-tight text-sw-muted">{t(`role.${session.role}`)}</span>
+              <span className="block truncate text-[12px] capitalize leading-tight text-sw-muted">{t(`role.${session.role}`)}</span>
             ) : null}
           </span>
         </div>
@@ -89,7 +89,7 @@ export function PanelSettings() {
           <span className="min-w-0 flex-1">{dark ? t('theme.day') : t('theme.night')}</span>
           <ChevronRight aria-hidden className="size-4 shrink-0 text-sw-muted rtl:-scale-x-100" />
         </button>
-        <div className="flex min-h-12 w-full items-center gap-3 rounded-[12px] px-3 text-xs font-medium">
+        <div className="flex min-h-12 w-full items-center gap-3 rounded-[12px] px-3 text-[14px] font-medium">
           <span aria-hidden className={chip}><Globe className="size-[18px]" /></span>
           <span className="min-w-0 flex-1">{t('profile.language')}</span>
           <LanguageMenu />
@@ -116,7 +116,7 @@ export function PanelSettings() {
             <span aria-hidden className={chip}>{ashaPending ? <Loader2 className="size-[18px] animate-spin" /> : <ShieldCheck className="size-[18px]" />}</span>
             <span className="min-w-0 flex-1">
               <span className="block leading-tight">ASHA panel</span>
-              <span className="block text-2xs font-normal leading-tight text-sw-muted">
+              <span className="block text-[12px] font-normal leading-tight text-sw-muted">
                 {ashaPanel.enabled ? 'On — ASHA login aur panel chalu hai' : 'Off — ASHA panel band hai, data surakshit hai'}
               </span>
             </span>
@@ -128,7 +128,7 @@ export function PanelSettings() {
       ) : null}
 
       <section aria-label={t('footer.privacy')} className={card}>
-        <h2 className="flex items-center gap-2 px-3 pb-1 pt-3 text-xs font-semibold">
+        <h2 className="flex items-center gap-2 px-3 pb-1 pt-3 text-[13px] font-semibold">
           <SettingsIcon aria-hidden className="size-4" />
           {t('common.settings')}
         </h2>
@@ -136,7 +136,7 @@ export function PanelSettings() {
           {POLICIES.map(({ page, labelKey, icon: Icon }) => (
             <li key={page}>
               <LegalLink page={page}>
-                <span className="flex w-full items-center gap-3 px-3 text-xs font-medium">
+                <span className="flex w-full items-center gap-3 px-3 text-[14px] font-medium">
                   <span aria-hidden className={chip}><Icon className="size-[18px]" /></span>
                   <span className="min-w-0 flex-1 truncate text-start">{t(labelKey)}</span>
                   <ChevronRight aria-hidden className="size-4 shrink-0 text-sw-muted rtl:-scale-x-100" />

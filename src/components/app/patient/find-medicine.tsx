@@ -331,7 +331,7 @@ export function FindMedicine() {
     <div className="space-y-6 pb-4 text-sw-ink sm:space-y-8">
       <div>
         <Eyebrow>{t('pat2.find.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">
+        <h1 className="mt-2 text-[2rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.375rem]">
           {t('nav.findMedicine')}{' '}
           <span className="text-sw-olive">{t('pat2.find.accent')}</span>
         </h1>
@@ -353,7 +353,7 @@ export function FindMedicine() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('med.search.placeholder')}
-            className="min-h-12 min-w-0 flex-1 border-0 bg-transparent px-1 text-base text-sw-ink outline-none placeholder:text-sw-muted focus-visible:outline-none"
+            className="min-h-12 min-w-0 flex-1 border-0 bg-transparent px-1 text-[17px] text-sw-ink outline-none placeholder:text-sw-muted focus-visible:outline-none"
             aria-label={t('common.search')}
           />
           <button

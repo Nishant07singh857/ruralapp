@@ -382,10 +382,10 @@ export function PhInventoryImportView() {
                 sub={t('csvImport.validRows')}
               />
               <dl className="grid min-w-[220px] flex-1 grid-cols-2 gap-3 text-base sm:grid-cols-4">
-                <div><dt className="rounded-full text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.totalRows')}</dt><dd className="text-2xl font-bold tabular-nums text-sw-forest">{rows.length}</dd></div>
-                <div><dt className="rounded-full text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.validRows')}</dt><dd className="text-2xl font-bold tabular-nums text-sw-forest">{validCount}</dd></div>
-                <div><dt className="rounded-full text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.invalidRows')}</dt><dd className={`text-2xl font-bold tabular-nums ${invalidCount > 0 ? 'text-destructive' : 'text-sw-forest'}`}>{invalidCount}</dd></div>
-                <div><dt className="rounded-full text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.preview')}</dt><dd className="text-2xl font-bold tabular-nums text-sw-forest">{showAllRows ? rows.length : Math.min(rows.length, 10)}/{rows.length}</dd></div>
+                <div><dt className="rounded-full text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.totalRows')}</dt><dd className="text-[28px] font-bold tabular-nums text-sw-forest">{rows.length}</dd></div>
+                <div><dt className="rounded-full text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.validRows')}</dt><dd className="text-[28px] font-bold tabular-nums text-sw-forest">{validCount}</dd></div>
+                <div><dt className="rounded-full text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.invalidRows')}</dt><dd className={`text-[28px] font-bold tabular-nums ${invalidCount > 0 ? 'text-destructive' : 'text-sw-forest'}`}>{invalidCount}</dd></div>
+                <div><dt className="rounded-full text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.preview')}</dt><dd className="text-[28px] font-bold tabular-nums text-sw-forest">{showAllRows ? rows.length : Math.min(rows.length, 10)}/{rows.length}</dd></div>
               </dl>
             </div>
             <div role="img" aria-label={`${t('csvImport.validRows')} ${validCount}/${rows.length}`} className="ph-thinbar mt-3 overflow-hidden rounded-full bg-sw-mint">
@@ -489,15 +489,15 @@ export function PhInventoryImportView() {
             <div className="grid grid-cols-1 gap-px overflow-hidden min-[480px]:grid-cols-3 rounded-[20px] border border-sw-hairline bg-sw-hairline">
               <div className="min-w-0 bg-sw-card p-4 text-sw-forest">
                 <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.imported')}</div>
-                <div className="break-words text-2xl font-bold leading-[1.15] tabular-nums tracking-[-0.02em]">{result.imported}</div>
+                <div className="break-words text-[28px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em]">{result.imported}</div>
               </div>
               <div className="min-w-0 bg-sw-card p-4 text-destructive">
                 <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.skipped')}</div>
-                <div className="break-words text-2xl font-bold leading-[1.15] tabular-nums tracking-[-0.02em]">{result.skipped}</div>
+                <div className="break-words text-[28px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em]">{result.skipped}</div>
               </div>
               <div className="min-w-0 bg-sw-lime p-4 text-sw-forest">
                 <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.newMedicines')}</div>
-                <div className="break-words text-2xl font-bold leading-[1.15] tabular-nums tracking-[-0.02em]">{result.newMedicines.length}</div>
+                <div className="break-words text-[28px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em]">{result.newMedicines.length}</div>
               </div>
             </div>
 

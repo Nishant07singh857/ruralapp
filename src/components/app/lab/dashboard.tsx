@@ -146,7 +146,7 @@ export function LabDashboard() {
           <div className="min-w-0 flex-1 basis-72">
             <Eyebrow tone="lime">{t('pro3.lab.eyebrowQueue')}</Eyebrow>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <h1 className="min-w-0 break-words text-2xl font-semibold leading-[1.15] tracking-[-0.015em] text-sw-cream sm:text-3xl">
+              <h1 className="min-w-0 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-cream sm:text-[2rem]">
                 {lab?.name || t('lab.dashboard')}
               </h1>
               {lab?.nabl?.verified && (
@@ -188,7 +188,7 @@ export function LabDashboard() {
             </div>
           </div>
           <div className="shrink-0 text-start sm:text-end">
-            <p className="text-4xl font-bold leading-none tracking-[-0.03em] tabular-nums">{waiting}</p>
+            <p className="text-[44px] font-bold leading-none tracking-[-0.03em] tabular-nums">{waiting}</p>
             <p className="mt-2 text-sm font-bold text-sw-lime">
               {t('pro3.lab.waitingOnYou')}
             </p>

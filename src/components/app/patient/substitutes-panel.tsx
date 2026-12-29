@@ -68,7 +68,7 @@ export function SubstitutesPanel({ medicineId }: { medicineId: string }) {
   return (
     <section className="p-focal-mint p-rise p-5 text-sw-ink sm:p-6">
       <Eyebrow>{t('pat2.subs.eyebrow')}</Eyebrow>
-      <h2 className="mt-2 flex items-center gap-2 text-2xl font-semibold tracking-tight text-sw-forest">
+      <h2 className="mt-2 flex items-center gap-2 text-3xl font-medium tracking-tight text-sw-forest">
         <Pill className="h-7 w-7 shrink-0 text-sw-olive" aria-hidden />
         {t('med.substitutes.title')}
       </h2>

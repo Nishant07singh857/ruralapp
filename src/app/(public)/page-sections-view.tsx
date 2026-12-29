@@ -51,7 +51,7 @@ function PageHero({
         <p className="flex items-center gap-2 text-sm font-bold text-sw-olive">
           <Icon className="h-5 w-5" aria-hidden /> {badge}
         </p>
-        <h1 className="sw-home-title mt-4 text-3xl font-bold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{title}</h1>
+        <h1 className="sw-home-title mt-4 text-4xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-5xl">{title}</h1>
         <p className="mt-4 text-lg leading-relaxed text-sw-muted">{sub}</p>
         {children}
       </div>
@@ -63,7 +63,7 @@ function PageHero({
         <p className="flex items-center gap-2 text-sm font-bold text-sw-olive">
           <Icon className="h-5 w-5" aria-hidden /> {badge}
         </p>
-        <h1 className="sw-home-title mt-5 max-w-3xl text-3xl font-bold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{title}</h1>
+        <h1 className="sw-home-title mt-5 max-w-3xl text-4xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-5xl">{title}</h1>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-sw-muted">{sub}</p>
         {children}
       </div>
@@ -109,7 +109,7 @@ function Features({ t, prefix, icons, heading, layout = 'bento', eyebrow }: {
       <>
         <div className="mt-14 sm:mt-20">
           {eyebrow === '' ? null : <Eyebrow>{eyebrow ?? t('pub2.svc.eyebrow')}</Eyebrow>}
-          <h2 className="mt-3 text-xl font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest sm:text-2xl">{heading ?? t('pub6.feat.title')}</h2>
+          <h2 className="mt-3 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{heading ?? t('pub6.feat.title')}</h2>
         </div>
         <ol className="mt-7 overflow-hidden rounded-card border border-sw-hairline bg-sw-card">
           {icons.map((Icon, i) => (
@@ -131,7 +131,7 @@ function Features({ t, prefix, icons, heading, layout = 'bento', eyebrow }: {
     <>
       <div className="mt-14 sm:mt-20">
         {eyebrow === '' ? null : <Eyebrow>{eyebrow ?? t('pub2.svc.eyebrow')}</Eyebrow>}
-        <h2 className="mt-3 text-xl font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest sm:text-2xl">{heading ?? t('pub6.feat.title')}</h2>
+        <h2 className="mt-3 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{heading ?? t('pub6.feat.title')}</h2>
       </div>
       <div className="mt-7 grid gap-4 sm:grid-cols-2">
         {icons.map((Icon, i) => {
@@ -182,7 +182,7 @@ function FaqBlock({ t, prefix, indices, layout = 'rail', headingKey }: {
   layout?: 'rail' | 'stack' | 'wide'
 }) {
   const heading = (
-    <h2 className="text-xl font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest sm:text-2xl">{t(headingKey ?? 'pub.common.faq')}</h2>
+    <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{t(headingKey ?? 'pub.common.faq')}</h2>
   )
   const helpLink = (
     <Link href="/help" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
@@ -442,7 +442,7 @@ export function HelpSectionView({ t }: { t: TFunc }) {
         </aside>
       </div>
 
-      <h2 className="mt-14 text-xl font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest sm:mt-20 sm:text-2xl">{t('pub6.help.topics')}</h2>
+      <h2 className="mt-14 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:mt-20 sm:text-4xl">{t('pub6.help.topics')}</h2>
       <div className="mt-7 grid gap-4 sm:grid-cols-3">
         {cards.map((c) => (
           <Link
@@ -465,7 +465,7 @@ export function HelpSectionView({ t }: { t: TFunc }) {
 
       <div className="mt-14 grid gap-6 sm:mt-20 lg:grid-cols-12 lg:gap-12">
         <div className="lg:col-span-4">
-          <h2 className="text-xl font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest sm:text-2xl">{t('pub.help.faq.title')}</h2>
+          <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{t('pub.help.faq.title')}</h2>
         </div>
         <div className="min-w-0 lg:col-span-8">
           <HelpFaqSearch
@@ -507,7 +507,7 @@ export function AccessibilitySectionView({ t }: { t: TFunc }) {
       <p className="flex items-center gap-2 text-sm font-bold text-sw-olive">
         <Accessibility className="h-5 w-5" aria-hidden /> {t('pub.a11y.badge')}
       </p>
-      <h1 className="sw-home-title mt-5 max-w-3xl text-3xl font-bold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{t('pub.a11y.title')}</h1>
+      <h1 className="sw-home-title mt-5 max-w-3xl text-4xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-5xl">{t('pub.a11y.title')}</h1>
       <div className="mt-6 rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-7">
         <p className="text-lg leading-relaxed text-sw-muted">
           {t('pub.a11y.intro', { standard: 'WCAG 2.2 Level AA' }).split('WCAG 2.2 Level AA')[0]}
@@ -518,11 +518,11 @@ export function AccessibilitySectionView({ t }: { t: TFunc }) {
           <strong className="text-sw-forest">{t('pub.a11y.honest.t')}</strong> {t('pub.a11y.honest.d')}
         </p>
       </div>
-      <h2 className="mt-12 text-xl font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest sm:text-2xl">{t('pub.a11y.done.t')}</h2>
+      <h2 className="mt-12 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest">{t('pub.a11y.done.t')}</h2>
       {ledger('pub.a11y.done', 6, 'done')}
-      <h2 className="mt-12 text-xl font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest sm:text-2xl">{t('pub.a11y.limits.t')}</h2>
+      <h2 className="mt-12 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest">{t('pub.a11y.limits.t')}</h2>
       {ledger('pub.a11y.limit', 4, 'limit')}
-      <h2 className="mt-12 text-xl font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest sm:text-2xl">{t('pub.a11y.report.t')}</h2>
+      <h2 className="mt-12 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest">{t('pub.a11y.report.t')}</h2>
       <div className="relative mt-5 overflow-hidden rounded-sheet bg-sw-mint p-6 sm:p-7">
         <p className="relative text-base leading-relaxed text-sw-ink">{t('pub.a11y.report.d')}</p>
         <div className="relative mt-4 space-y-3">

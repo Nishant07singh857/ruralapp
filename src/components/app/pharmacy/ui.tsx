@@ -100,7 +100,7 @@ export function AvatarStack({ names, max = 4, onDark = false, label, size = 36 }
           key={`${name}-${i}`}
           aria-hidden
           className={cn(
-            'ph-avatar text-2xs',
+            'ph-avatar text-[11px]',
             onDark && 'ph-avatar-on-dark',
             AVATAR_WASHES[i % AVATAR_WASHES.length],
             i > 0 && '-ms-1.5',
@@ -114,7 +114,7 @@ export function AvatarStack({ names, max = 4, onDark = false, label, size = 36 }
         <span
           aria-hidden
           className={cn(
-            'ph-avatar -ms-1.5 bg-sw-forest text-2xs text-sw-lime',
+            'ph-avatar -ms-1.5 bg-sw-forest text-[11px] text-sw-lime',
             onDark && 'ph-avatar-on-dark bg-sw-lime text-sw-forest',
           )}
           style={{ width: size, height: size }}
@@ -139,10 +139,10 @@ export function BoardColumn({ label, count, dotClass, children, footer }: {
     <section aria-label={typeof label === 'string' ? label : undefined} className="ph-col min-w-0">
       <header className="mb-2.5 flex items-center gap-1.5 px-0.5">
         <span aria-hidden className={cn('size-2 shrink-0 rounded-full', dotClass)} />
-        <h3 className="min-w-0 flex-1 truncate text-xs font-semibold text-sw-ink dark:text-sw-cream">
+        <h3 className="min-w-0 flex-1 truncate text-[13px] font-semibold text-sw-ink dark:text-sw-cream">
           {label}
         </h3>
-        <span className="shrink-0 text-2xs font-medium tabular-nums text-sw-muted">
+        <span className="shrink-0 text-[12px] font-medium tabular-nums text-sw-muted">
           {count}
         </span>
       </header>
@@ -205,7 +205,7 @@ export function StatHero({ label, value, sub, delta, deltaLabel, spark, tone, ic
         {action ? <div className="shrink-0">{action}</div> : null}
       </div>
       <p className={cn(
-        'mt-3 text-3xl font-semibold leading-[1.05] tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]',
+        'mt-3 text-[clamp(1.875rem,6vw,2.375rem)] font-semibold leading-[1.05] tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]',
         dark ? 'text-sw-cream' : 'text-sw-forest dark:text-sw-cream',
       )}>
         {value}
@@ -365,7 +365,7 @@ export function RichRow({ avatarText, icon, title, sub, meta, status, statusTone
   const inner = (
     <>
       {avatarText ? (
-        <span aria-hidden className={cn('ph-avatar shrink-0 bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-lime', compact ? 'size-9 text-2xs' : 'size-12 text-sm')}>
+        <span aria-hidden className={cn('ph-avatar shrink-0 bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-lime', compact ? 'size-9 text-[11px]' : 'size-12 text-sm')}>
           {avatarText}
         </span>
       ) : icon ? (
@@ -374,11 +374,11 @@ export function RichRow({ avatarText, icon, title, sub, meta, status, statusTone
         </span>
       ) : null}
       <span className="min-w-0 flex-1">
-        <span className={cn('block font-semibold leading-snug text-sw-ink [overflow-wrap:anywhere] dark:text-sw-cream', compact ? 'text-xs' : 'text-base')}>
+        <span className={cn('block font-semibold leading-snug text-sw-ink [overflow-wrap:anywhere] dark:text-sw-cream', compact ? 'text-[14px]' : 'text-base')}>
           {title}
         </span>
         {sub ? (
-          <span className={cn('mt-0.5 block text-sw-muted [overflow-wrap:anywhere]', compact ? 'text-2xs leading-normal' : 'text-sm leading-relaxed')}>{sub}</span>
+          <span className={cn('mt-0.5 block text-sw-muted [overflow-wrap:anywhere]', compact ? 'text-[12px] leading-normal' : 'text-sm leading-relaxed')}>{sub}</span>
         ) : null}
       </span>
       {right ?? (
@@ -493,7 +493,7 @@ export function SectionCard({ title, eyebrow, action, children, tone, compact = 
             ) : null}
             {title ? (
               <h2 className={cn(
-                compact ? 'text-sm font-semibold leading-snug' : 'text-xl font-semibold leading-snug tracking-[-0.01em]',
+                compact ? 'text-[15px] font-semibold leading-snug' : 'text-xl font-semibold leading-snug tracking-[-0.01em]',
                 '[overflow-wrap:anywhere]',
                 eyebrow && 'mt-1',
                 dark ? 'text-sw-cream' : 'text-sw-forest dark:text-sw-cream',
@@ -535,7 +535,7 @@ export function PanelHead({ eyebrow, title, accent, sub, actions }: {
     <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
       <div className="min-w-0 flex-1">
         {eyebrow ? <TagPill tone="mint">{eyebrow}</TagPill> : null}
-        <h1 className="mt-2.5 break-words text-2xl font-semibold leading-[1.15] tracking-[-0.015em] text-balance text-sw-forest dark:text-sw-cream sm:text-3xl">
+        <h1 className="mt-2.5 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-balance text-sw-forest dark:text-sw-cream sm:text-[2rem]">
           {title}
           {accent ? (
             <>

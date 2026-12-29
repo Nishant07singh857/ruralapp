@@ -267,7 +267,7 @@ export function OrderDetail() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <Eyebrow tone="lime">{t('pat2.order.eyebrow')}</Eyebrow>
-              <h1 className="mt-2 text-2xl font-medium leading-[1.15] tracking-tight text-sw-cream sm:text-3xl">{order.orderCode}</h1>
+              <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-cream sm:text-[2.125rem]">{order.orderCode}</h1>
             </div>
             <StatusBadge status={order.status} label={statusLabel(t, 'order.status', order.status)} />
           </div>

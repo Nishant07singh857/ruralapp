@@ -203,7 +203,7 @@ export function LabOrdersQueue() {
             <Eyebrow className="text-sw-forest">
               {t('pro3.lab.eyebrowOrders')}{lab ? ` · ${lab.name}` : ''}
             </Eyebrow>
-            <h1 className="mt-1.5 break-words text-2xl font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest dark:text-sw-cream sm:text-3xl">
+            <h1 className="mt-1.5 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest dark:text-sw-cream sm:text-[2rem]">
               {t('pro3.lab.queueTitle')}
             </h1>
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-muted">
@@ -218,7 +218,7 @@ export function LabOrdersQueue() {
             )}
           </div>
           <div className="w-full shrink-0 min-[600px]:w-auto min-[600px]:border-s min-[600px]:border-sw-olive/30 min-[600px]:ps-6">
-            <p className="text-3xl font-bold tracking-tight text-sw-forest tabular-nums">
+            <p className="text-4xl font-bold tracking-tight text-sw-forest tabular-nums">
               {waiting}
             </p>
             <p className="mt-1.5 text-sm font-bold text-sw-muted">

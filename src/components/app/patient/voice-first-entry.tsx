@@ -158,7 +158,7 @@ export function VoiceFirstEntry() {
             <Mic className={`h-14 w-14 sm:h-16 sm:w-16 ${phase === 'listening' ? 'animate-pulse' : ''}`} aria-hidden />
           </button>
         </div>
-        <h2 className="mt-6 text-2xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-3xl">
+        <h2 className="mt-6 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
           {t('voice.entry.button')}
         </h2>
         <p className="mx-auto mt-2 max-w-md text-lg leading-relaxed text-sw-muted">{t('voice.entry.sub')}</p>

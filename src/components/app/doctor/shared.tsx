@@ -369,7 +369,7 @@ export function PrescriptionPaper({
       <div className="bg-sw-forest px-5 py-4 text-sw-cream sm:px-6">
         <p className="flex items-baseline justify-between gap-3">
           <span className="min-w-0 truncate text-lg font-bold tracking-[-0.01em]">{doctorName}</span>
-          <span aria-hidden className="shrink-0 text-2xl font-bold leading-none text-sw-lime">℞</span>
+          <span aria-hidden className="shrink-0 text-[1.625rem] font-bold leading-none text-sw-lime">℞</span>
         </p>
         {doctorSub ? <p className="mt-0.5 truncate text-sm text-sw-cream">{doctorSub}</p> : null}
       </div>

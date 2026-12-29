@@ -125,7 +125,7 @@ export function AuthCardHead({ title, subtitle }: { title: string; subtitle: Rea
     <div className="mb-3 text-center">
       {/* No second wordmark: the header already carries the brand;
           repeating it pushed the form below the fold on phones. */}
-      <h1 className="sw-home-title text-xl font-semibold leading-[1.2] tracking-[-0.015em] text-sw-ink sm:text-2xl">{title}</h1>
+      <h1 className="sw-home-title text-[1.375rem] font-semibold leading-[1.2] tracking-[-0.015em] text-sw-ink sm:text-2xl">{title}</h1>
       <p className="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-sw-muted">{subtitle}</p>
     </div>
   )
@@ -304,7 +304,7 @@ export function AuthSidePanel({
       <p className="flex items-center gap-2 text-sm font-bold text-sw-forest">
         <ShieldCheck className="h-5 w-5 text-sw-olive" aria-hidden /> {content.badge}
       </p>
-      <p className="sw-display mt-4 text-2xl font-semibold leading-[1.18] tracking-[-0.015em] text-sw-ink">{title ?? content.title}</p>
+      <p className="sw-display mt-4 text-[1.75rem] font-semibold leading-[1.18] tracking-[-0.015em] text-sw-ink">{title ?? content.title}</p>
       <p className="mt-3 text-base leading-relaxed text-sw-muted">{sub ?? content.sub}</p>
       {content.points.length > 0 ? (
         <ul className="mt-5 space-y-2.5 text-base font-medium text-sw-ink">

@@ -227,7 +227,7 @@ export function MedicineDetail() {
           <div className="min-w-0 flex-1">
             <Eyebrow>{medicine.category || t('pat2.detail.eyebrow')}</Eyebrow>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <h1 className="text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">
+              <h1 className="text-[2rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.375rem]">
                 {medicine.name}
               </h1>
               {medicine.prescriptionRequired ? (
