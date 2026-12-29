@@ -8,12 +8,12 @@
 // below that so the header never overflows or cuts it off.
 // Footer: deep-forest, 36px top radius, pill links (showcase footer).
 // Phones: only the compact top row sticks; the five destinations sit
-// in a non-sticky icon+label grid under it (fix round 4 — the old
-// scrolling rail clipped the active label). No bottom widget.
+// bottom nav (4 mains, icon+name, selected filled green) with the
+// rest in the three-line drawer (owner rule 2026-12-29).
 import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ArrowRight, FlaskConical, LifeBuoy, Moon, Pill, Stethoscope, Store, Sun } from 'lucide-react'
+import { ArrowRight, FlaskConical, HeartPulse, Home, LifeBuoy, Menu, Moon, Pill, Stethoscope, Store, Sun, X } from 'lucide-react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { Wordmark } from '@/components/design/wordmark'
@@ -35,6 +35,14 @@ export function PublicHeader() {
   // no-op, re-audit). useTheme writes the explicit choice first.
   const { toggleTheme } = useTheme()
   const [scrolled, setScrolled] = React.useState(false)
+  const [drawer, setDrawer] = React.useState(false)
+  React.useEffect(() => {
+    if (!drawer) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setDrawer(false) }
+    document.addEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
+  }, [drawer])
   // Night mode: ThemeProvider (root layout) owns the .dark class —
   // explicit choice, else OS preference, applied pre-paint (A-02).
   // This header only flips the store theme via the toggle below.
@@ -74,11 +82,20 @@ export function PublicHeader() {
         scrolled ? 'border-sw-hairline shadow-[0_18px_36px_-28px_rgba(11,59,54,0.55)]' : 'border-sw-hairline/60'
       }`}
     >
-      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-1 sm:gap-x-4 sm:px-6 sm:gap-x-4 sm:px-6 sm:py-2.5 lg:px-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-1 max-sm:flex-nowrap max-sm:gap-x-1 max-sm:px-3 sm:gap-x-4 sm:px-6 sm:gap-x-4 sm:px-6 sm:py-2.5 lg:px-8">
+        <button
+          type="button"
+          onClick={() => setDrawer(true)}
+          aria-label={t('pub.aria.nav')}
+          aria-expanded={drawer}
+          className="pressable flex h-11 w-10 shrink-0 items-center justify-center rounded-full text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 lg:hidden"
+        >
+          <Menu className="h-6 w-6" aria-hidden />
+        </button>
         <Link
           href="/"
           prefetch={false}
-          className="flex min-h-11 shrink-0 items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:min-h-12"
+          className="flex min-h-11 shrink-0 items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 max-sm:[&_span]:text-[1.3125rem] sm:min-h-12"
           aria-label={t('pub.aria.home')}
         >
           <Wordmark label={t('app.name')} size="lg" tone="dark" />
@@ -120,14 +137,14 @@ export function PublicHeader() {
         {/* Phone: language stays visible in the main row (compact
             header, re-audit: the old 3-row sticky bar ate ~190px). */}
         <VoiceNavButton surface="public" align="end" className="ms-auto shrink-0 xl:hidden [&_button]:h-11 [&_button]:min-h-11 [&_button]:min-w-11" />
-        <LanguageMenu align="center" className="shrink-0 xl:hidden [&>button]:min-h-11 [&>button]:max-w-[9.5rem] [&>button]:px-2.5 max-[380px]:[&_svg:first-child]:hidden" />
+        <LanguageMenu align="center" className="shrink-0 xl:hidden [&>button]:min-h-11 [&>button]:max-w-[9.5rem] [&>button]:px-2.5 max-sm:[&>button]:px-2 max-sm:[&>button]:text-sm max-[430px]:[&_svg:first-child]:hidden" />
         {/* prefetch off: /login pulls the whole AppShell chunk set;
             prefetching it from every public page competed with LCP
             on Slow 4G (~64 KB unused JS in Lighthouse). */}
         <Link
           href="/login"
           prefetch={false}
-          className="group pressable inline-flex min-h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full bg-sw-forest py-1.5 pe-1.5 ps-4 text-base font-bold text-white shadow-[0_14px_28px_-18px_rgba(11,59,54,0.7)] outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 sm:min-h-12 sm:ps-5"
+          className="group pressable inline-flex min-h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full bg-sw-forest py-1.5 pe-1.5 ps-4 text-base font-bold text-white shadow-[0_14px_28px_-18px_rgba(11,59,54,0.7)] outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 max-sm:ps-3.5 max-sm:pe-3.5 sm:min-h-12 sm:ps-5"
         >
           {t('pub.nav.login')}
           <span className="hidden h-9 w-9 items-center justify-center rounded-full bg-sw-lime text-sw-forest transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 min-[430px]:flex rtl:group-hover:-translate-x-0.5" aria-hidden>
@@ -145,7 +162,7 @@ export function PublicHeader() {
         label always visible; the old scrolling rail showed ~1.3
         chips and clipped the active label mid-word. Voice / large
         text / theme sit in a quiet toolbar under the grid. */}
-    <div className="border-b border-sw-hairline/70 bg-sw-cream text-sw-ink dark:bg-background xl:hidden">
+    <div className="hidden border-b border-sw-hairline/70 bg-sw-cream text-sw-ink dark:bg-background lg:block xl:hidden">
       {/* Fix round 5: the active state is a pill behind the ICON only
           (Material-style indicator), never a tall oval behind icon +
           label — "Medicines"/"Pharmacy" spilled across that oval's
@@ -198,6 +215,75 @@ export function PublicHeader() {
         </span>
       </nav>
     </div>
+    {/* Phone drawer (owner rule): three-line menu holds Home and
+        every remaining section — bottom nav carries only the four
+        main destinations, never a "More" item. */}
+    {drawer ? (
+      <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={t('pub.aria.nav')}>
+        <button type="button" aria-label={t('common.close')} onClick={() => setDrawer(false)} className="absolute inset-0 bg-sw-forest-deep/50 backdrop-blur-[2px]" />
+        <div className="absolute inset-y-0 start-0 flex w-[86%] max-w-sm flex-col overflow-y-auto bg-sw-cream pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-safe shadow-[24px_0_64px_-32px_rgba(7,42,38,0.65)] dark:bg-background">
+          <div className="flex items-center justify-between px-5 py-4">
+            <Wordmark label={t('app.name')} size="lg" tone="dark" />
+            <button type="button" onClick={() => setDrawer(false)} aria-label={t('common.close')} className="pressable flex h-11 w-11 items-center justify-center rounded-full border border-sw-hairline bg-sw-card text-sw-forest outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+              <X className="h-5 w-5" aria-hidden />
+            </button>
+          </div>
+          <nav aria-label={t('pub.aria.nav')} className="px-3">
+            {[
+              { href: '/', label: t('pub.nav.home'), icon: Home },
+              ...nav,
+              { href: '/app', label: t('pub2.nav.plans'), icon: HeartPulse },
+            ].map((i) => {
+              const active = i.href === '/' ? pathname === '/' : pathname === i.href || pathname?.startsWith(`${i.href}/`)
+              return (
+                <Link key={`d-${i.href}`} href={i.href} prefetch={false} onClick={() => setDrawer(false)} aria-current={active ? 'page' : undefined}
+                  className={`pressable flex min-h-14 items-center gap-3.5 rounded-2xl px-3.5 text-base font-bold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${active ? 'bg-sw-forest text-white' : 'text-sw-ink hover:bg-sw-mint'}`}>
+                  <span aria-hidden className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${active ? 'bg-white/15 text-sw-lime' : 'bg-sw-mint text-sw-forest'}`}>
+                    <i.icon className="h-5 w-5" />
+                  </span>
+                  {i.label}
+                </Link>
+              )
+            })}
+          </nav>
+          <div className="mx-5 mt-5 flex flex-wrap items-center gap-3 border-t border-sw-hairline pt-5">
+            <LanguageMenu align="start" className="[&>button]:min-h-11" />
+            <LargeTextToggle label={t('a11y.largeText')} className="h-11 w-11" />
+            <button type="button" onClick={toggleTheme} aria-label={t('pubv2.toggleTheme')} aria-pressed={theme === 'dark'}
+              className="pressable flex h-11 w-11 items-center justify-center rounded-full border border-input bg-sw-card text-sw-forest outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+              {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
+            </button>
+          </div>
+          <div className="px-5 pt-5">
+            <Link href="/login" prefetch={false} onClick={() => setDrawer(false)}
+              className="pressable flex min-h-14 items-center justify-center rounded-full bg-sw-forest text-base font-bold text-white outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">
+              {t('pub.nav.login')}
+            </Link>
+          </div>
+        </div>
+      </div>
+    ) : null}
+    {/* Phone bottom nav (owner rule): four main destinations,
+        icon + name always, selected filled green. */}
+    <nav aria-label={t('pub.aria.nav')} className="fixed inset-x-0 bottom-0 z-40 border-t border-sw-hairline bg-sw-cream/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:bg-background/95 lg:hidden">
+      <div className="mx-auto grid max-w-md grid-cols-4 px-2 py-1.5">
+        {[
+          { href: '/', label: t('pub.nav.home'), icon: Home },
+          { href: '/medicines', label: t('pub2.nav.medicines'), icon: Pill },
+          { href: '/doctors', label: t('pub2.nav.doctors'), icon: Stethoscope },
+          { href: '/labs', label: t('pub2.nav.lab'), icon: FlaskConical },
+        ].map((i) => {
+          const active = i.href === '/' ? pathname === '/' : pathname === i.href || pathname?.startsWith(`${i.href}/`)
+          return (
+            <Link key={`b-${i.href}`} href={i.href} prefetch={false} aria-current={active ? 'page' : undefined}
+              className={`pressable flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 text-center outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${active ? 'bg-sw-forest text-white shadow-[0_12px_24px_-14px_rgba(11,59,54,0.8)]' : 'text-sw-muted hover:text-sw-forest dark:text-sw-cream/75'}`}>
+              <i.icon className="h-6 w-6 shrink-0" aria-hidden />
+              <span className={`max-w-full whitespace-nowrap text-xs leading-tight ${active ? 'font-bold' : 'font-semibold'}`}>{i.label}</span>
+            </Link>
+          )
+        })}
+      </div>
+    </nav>
     </>
   )
 }

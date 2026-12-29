@@ -92,7 +92,7 @@ describe('premium responsive audit layer', () => {
     expect(read('src/components/app/app-shell.tsx')).not.toContain('min-h-screen')
   })
 
-  it('public homepage is a website: no bottom nav/widget, patient app nav stays', () => {
+  it('public homepage phone nav: bottom nav + drawer (owner 2026-12-29), patient app nav stays', () => {
     const chrome = read('src/app/(public)/public-chrome.tsx')
     const shell = read('src/app/(public)/_components.tsx')
     const home = read('src/app/(public)/home-sections-view.tsx')
@@ -104,8 +104,9 @@ describe('premium responsive audit layer', () => {
     // rail cut cards mid-text); fix round 4 replaced the header
     // rail (active label clipped mid-word) with a non-sticky
     // five-column icon+label grid under a compact sticky top row.
-    expect(home).toContain('grid grid-cols-2 gap-3 sm:hidden')
-    expect(chrome).toContain('grid-cols-7') // 5 destinations + text-size + theme, one strip (senior-tester fix)
+    expect(home).toContain('grid grid-cols-2 gap-2.5 sm:hidden')
+    expect(chrome).toContain('grid-cols-4') // phone bottom nav: 4 mains, icon+name, selected filled green
+    expect(chrome).toContain('grid-cols-7') // lg..xl strip unchanged (laptop untouched)
     expect(chrome).not.toContain('sw-phone-rail')
     expect(home).toContain("t('pub2.hero.mobileSub')")
     // Login ke baad patient panel app hai: uska bottom nav preserve.

@@ -70,7 +70,7 @@ describe('fix round 5', () => {
   it('inputs/search are rounded-rect, partner role icons uniform', () => {
     expect(read('src/components/ui/input.tsx')).toContain('rounded-[0.75rem] border border-input') // 12px guide radius
     const home = read('src/app/(public)/home-sections-view.tsx')
-    expect(home).toContain('rounded-[0.75rem] border border-input')
+    expect(home).toContain('sm:rounded-[0.75rem]') // laptop search rounded-rect; phone pill in emerald hero (owner 2026-12-29)
     const reg = read('src/components/app/register-request.tsx')
     expect(reg.match(/hue: 'bg-sw-mint text-sw-forest'/g)).toHaveLength(5)
     expect(reg).not.toContain("hue: 'bg-white")
