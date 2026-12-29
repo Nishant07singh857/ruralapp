@@ -109,7 +109,7 @@ describe('fix round 8', () => {
   it('home phones do not repeat services in nav + hero grid', () => {
     const chrome = read('src/app/(public)/public-chrome.tsx')
     expect(chrome).not.toContain("{pathname === '/' ? null : (") // header consistent on home too
-    expect(chrome).toContain('grid-cols-5')
+    expect(chrome).toContain('grid-cols-7') // 5 destinations + text-size + theme, one strip (senior-tester fix)
   })
 
   it('dark cards keep a visible hierarchy', () => {

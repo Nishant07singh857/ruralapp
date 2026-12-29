@@ -71,8 +71,8 @@ const pressClass =
   'motion-safe:transition-[color,background-color,transform,box-shadow] motion-safe:duration-200 motion-safe:ease-out motion-safe:active:scale-[0.98]'
 
 /** Secondary pill action (48px), thumb-safe. */
-export const refreshPillClass = `group inline-flex min-h-12 w-12 shrink-0 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card text-base font-bold text-sw-forest hover:bg-sw-sage sm:w-auto sm:px-4 ${pressClass} ${focusRing}`
-export const pillOutlineClass = `inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-bold text-sw-forest hover:bg-sw-sage ${pressClass} ${focusRing}`
+export const refreshPillClass = `group inline-flex min-h-12 w-12 shrink-0 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card text-base font-bold text-sw-forest hover:bg-sw-sage disabled:opacity-50 sm:w-auto sm:px-4 ${pressClass} ${focusRing}`
+export const pillOutlineClass = `inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-bold text-sw-forest hover:bg-sw-sage disabled:opacity-50 ${pressClass} ${focusRing}`
 
 // StatusPill: shared primitive (design/panel-primitives, audit A-27).
 export { StatusPill } from '@/components/design/panel-primitives'

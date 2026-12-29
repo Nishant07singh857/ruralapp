@@ -185,7 +185,7 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
           sub={t('pat2.pharm.firstReview', { name: pharmacyName })}
         />
       ) : (
-        <div className="space-y-2 max-h-[55vh] overflow-y-auto pr-1">
+        <div className="space-y-2 max-h-[55vh] overflow-y-auto pe-1">
           {reviews.map((r) => (
             <div key={r.id} className="space-y-1.5 p-card p-4">
               <div className="flex items-center gap-2">

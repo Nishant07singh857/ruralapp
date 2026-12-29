@@ -7,7 +7,7 @@ import { api } from '@/lib/api-client'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { X, Send, Loader2, MessageCircle, Sparkles, ShieldAlert } from 'lucide-react'
+import { X, Send, Loader2, MessageCircle, ShieldAlert } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { friendlyError } from '@/lib/friendly-error'
 
@@ -124,7 +124,7 @@ export function ChatWidget() {
       >
         <MessageCircle className="h-6 w-6 shrink-0" aria-hidden />
         <span className="hidden text-base font-semibold min-[600px]:inline">{t('chat.open')}</span>
-        <Sparkles className="hidden h-4 w-4 text-sw-lime min-[600px]:block" aria-hidden />
+        <MessageCircle className="hidden h-4 w-4 text-sw-lime min-[600px]:block" aria-hidden />
       </button>
     )
   }
@@ -136,7 +136,7 @@ export function ChatWidget() {
         <div className="flex items-center justify-between border-b border-white/10 bg-sw-forest px-4 py-2 text-sw-cream">
           <div className="flex items-center gap-2">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/12 text-sw-lime">
-              <Sparkles className="h-5 w-5" aria-hidden />
+              <MessageCircle className="h-5 w-5" aria-hidden />
             </div>
             <div className="leading-tight">
               <div className="text-base font-semibold leading-snug">{t('chat.title')}</div>

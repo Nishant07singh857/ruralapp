@@ -323,7 +323,7 @@ export function AdminSettlementsView() {
                         </div>
                       </div>
                       {confirming === s.id && (
-                        <div className="mt-4 space-y-3 rounded-card border border-sw-hairline bg-sw-sage p-4 sm:p-5">
+                        <div className="mt-4 space-y-3 rounded-card bg-sw-sage p-4 sm:p-5">
                           <p className="text-base leading-relaxed text-sw-ink">{t('adm.sensitive.payoutNote')}</p>
                           <div className="space-y-1.5">
                             <Label htmlFor={`payout-reason-${s.id}`}>{t('adm.sensitive.reason')} *</Label>

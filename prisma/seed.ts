@@ -67,6 +67,195 @@ async function main() {
   // ASHA demo apni idempotent upsert seed hai — purani seeded DB par bhi
   // chale, dobara chale to duplicate na bane.
   await seedAshaDemo(db as any, passwordHash)
+  // Demo extras (clinic timings, har-status appointments/orders,
+  // delivery profile, lab QC) bhi idempotent upserts hain — purani
+  // seeded DB par bhi chalein, dobara chalein to duplicate na banein.
+  await seedDemoExtras(db as any, passwordHash)
+}
+
+// ---------- DEMO EXTRAS (27 Dec 2026, demo-test part A gaps) ----------
+// Fresh seed par appointment booking 409 deta tha (doctor ke clinic
+// timings hi nahi the), orders sirf 2 status mein the, delivery
+// auto-assign ke liye profile nahi tha, aur lab report release daily
+// QC gate par atakta tha. Ye function woh sab demo data idempotent
+// tareeke se bharta hai (fixed codes/emails par upsert/check).
+async function seedDemoExtras(db: any, passwordHash: string) {
+  const now = Date.now()
+  const hoursAgo = (h: number) => new Date(now - h * 3600_000)
+  const daysFromNow = (d: number, hour = 10) => {
+    const dt = new Date(now + d * 24 * 3600_000)
+    dt.setHours(hour, 0, 0, 0)
+    return dt
+  }
+
+  const doctorUser = await db.user.findUnique({ where: { email: 'doctor@mehraclinic.in' } })
+  const patientUser = await db.user.findUnique({ where: { email: 'rahul@example.com' } })
+  const deliveryUser = await db.user.findUnique({ where: { email: 'delivery@swasth.in' } })
+  const labAdminUser = await db.user.findUnique({ where: { email: 'lab@swasth.in' } })
+  if (!doctorUser || !patientUser) return // base seed nahi chala; kuch nahi karna
+  const doctor = await db.doctor.findUnique({ where: { userId: doctorUser.id } })
+  const patient = await db.patient.findUnique({ where: { userId: patientUser.id } })
+  if (!doctor || !patient) return
+
+  // Extra patient + doctor (demo lists ek hi naam na dikhayein)
+  const patient2User = await db.user.upsert({
+    where: { email: 'priya@example.com' },
+    update: {},
+    create: { email: 'priya@example.com', phone: '9876543212', name: 'Priya Verma', role: 'PATIENT', passwordHash, preferredLanguage: 'en' },
+  })
+  const patient2 = await db.patient.upsert({
+    where: { userId: patient2User.id },
+    update: {},
+    create: {
+      userId: patient2User.id, dob: new Date('1994-09-03'), gender: 'female',
+      address: '45 Lajpat Nagar, Block C', pincode: '110024', city: 'Delhi', state: 'Delhi',
+      latitude: 28.5677, longitude: 77.2433, emergencyContact: '9876543213',
+    },
+  })
+  const doctor2User = await db.user.upsert({
+    where: { email: 'doctor@sharmakids.in' },
+    update: {},
+    create: { email: 'doctor@sharmakids.in', phone: '9123456787', name: 'Dr. Arjun Sharma', role: 'DOCTOR', passwordHash },
+  })
+  const doctor2 = await db.doctor.upsert({
+    where: { userId: doctor2User.id },
+    update: {},
+    create: {
+      userId: doctor2User.id, specialty: 'Paediatrician', qualification: 'MBBS, MD (Paediatrics)',
+      registrationNumber: 'DMC-51230', experienceYears: 8, consultationFee: 40000,
+      languages: 'English, Hindi', verificationStatus: 'APPROVED', verifiedAt: new Date(), rating: 4.8,
+    },
+  })
+
+  // Clinic + dono doctors ke roz ke timings (slots API yahi padhta hai)
+  let clinic = await db.clinic.findFirst({ where: { name: 'Mehra Clinic' } })
+  if (!clinic) {
+    clinic = await db.clinic.create({
+      data: { name: 'Mehra Clinic', phone: '9123456783', verificationStatus: 'APPROVED', verifiedAt: new Date() },
+    })
+  }
+  for (const [doc, fee, start, end] of [
+    [doctor, 30000, '09:00', '17:00'],
+    [doctor2, 40000, '10:00', '18:00'],
+  ] as const) {
+    const link = await db.doctorClinic.upsert({
+      where: { doctorId_clinicId: { doctorId: doc.id, clinicId: clinic.id } },
+      update: { isActive: true, leftAt: null },
+      create: { doctorId: doc.id, clinicId: clinic.id, relationshipType: 'OWNER', consultationFeePaise: fee, isActive: true },
+    })
+    for (let day = 0; day < 7; day++) {
+      const existing = await db.doctorClinicSchedule.findFirst({ where: { doctorClinicId: link.id, dayOfWeek: day } })
+      if (existing) {
+        await db.doctorClinicSchedule.update({
+          where: { id: existing.id },
+          data: { startTime: start, endTime: end, slotDurationMin: 30, isActive: true },
+        })
+      } else {
+        await db.doctorClinicSchedule.create({
+          data: { doctorClinicId: link.id, dayOfWeek: day, startTime: start, endTime: end, slotDurationMin: 30, isActive: true },
+        })
+      }
+    }
+  }
+
+  // Delivery partner profile (auto-assign iske bina kabhi nahi hota)
+  if (deliveryUser) {
+    await db.deliveryPartnerProfile.upsert({
+      where: { userId: deliveryUser.id },
+      update: { available: true, vehicleType: 'BIKE' },
+      create: {
+        userId: deliveryUser.id, available: true, vehicleType: 'BIKE',
+        latitude: 28.6139, longitude: 77.209, locationUpdatedAt: new Date(),
+        maxActiveDeliveries: 3, serviceRadiusKm: 15, rating: 4.6, ratingCount: 12,
+      },
+    })
+  }
+
+  // Appointments — har status ek (doctor queue + patient list demo)
+  const appointments = [
+    { code: 'APT-100001', patientId: patient.id, doctorId: doctor.id, at: daysFromNow(1, 10), status: 'SCHEDULED', type: 'VIDEO', reason: 'Fever since 2 days', fee: 30000, paymentStatus: 'PAID' },
+    { code: 'APT-100002', patientId: patient2.id, doctorId: doctor.id, at: daysFromNow(2, 11), status: 'CONFIRMED', type: 'IN_PERSON', reason: 'BP follow-up', fee: 30000, paymentStatus: 'PAID' },
+    { code: 'APT-100003', patientId: patient.id, doctorId: doctor2.id, at: hoursAgo(0.2), status: 'IN_PROGRESS', type: 'VIDEO', reason: 'Child cough and cold', fee: 40000, paymentStatus: 'PAID' },
+    { code: 'APT-100004', patientId: patient2.id, doctorId: doctor.id, at: daysFromNow(-1, 12), status: 'COMPLETED', type: 'VIDEO', reason: 'Thyroid report review', fee: 30000, paymentStatus: 'PAID' },
+    { code: 'APT-100005', patientId: patient.id, doctorId: doctor.id, at: daysFromNow(-2, 10), status: 'CANCELLED', type: 'AUDIO', reason: 'Rescheduled by patient', fee: 30000, paymentStatus: 'REFUNDED' },
+    { code: 'APT-100006', patientId: patient2.id, doctorId: doctor2.id, at: daysFromNow(-3, 16), status: 'NO_SHOW', type: 'IN_PERSON', reason: 'Vaccination visit', fee: 40000, paymentStatus: 'PENDING' },
+  ]
+  for (const a of appointments) {
+    await db.appointment.upsert({
+      where: { appointmentCode: a.code },
+      update: {},
+      create: {
+        appointmentCode: a.code, patientId: a.patientId, doctorId: a.doctorId,
+        scheduledAt: a.at, durationMin: 30, type: a.type, status: a.status,
+        reason: a.reason, fee: a.fee, paymentStatus: a.paymentStatus,
+        ...(a.status === 'CANCELLED' ? { cancelledBy: a.patientId, cancelledAt: hoursAgo(50) } : {}),
+      },
+    })
+  }
+
+  // Orders — bache hue har status ek (ORD-100001/2 pehle se hain)
+  const pharmacies = await db.pharmacy.findMany({ where: { name: { in: ['Carewell Pharmacy', 'MediPlus Pharmacy'] } } })
+  const carewell = pharmacies.find((p: any) => p.name === 'Carewell Pharmacy')
+  const mediplus = pharmacies.find((p: any) => p.name === 'MediPlus Pharmacy')
+  const dolo = await db.medicine.findFirst({ where: { name: 'Dolo 650' } })
+  const crocin = await db.medicine.findFirst({ where: { name: 'Crocin Advance 500' } })
+  if (carewell && mediplus && dolo && crocin) {
+    const orderSpecs = [
+      { code: 'ORD-100003', status: 'REQUESTED', pharmacyId: carewell.id, patientId: patient.id, med: dolo, qty: 2, price: 3500, payStatus: 'PENDING', hours: 2 },
+      { code: 'ORD-100004', status: 'PHARMACY_RESPONDED', pharmacyId: mediplus.id, patientId: patient2.id, med: crocin, qty: 1, price: 3000, payStatus: 'PENDING', hours: 5 },
+      { code: 'ORD-100005', status: 'PRESCRIPTION_VERIFICATION', pharmacyId: carewell.id, patientId: patient.id, med: dolo, qty: 1, price: 3500, payStatus: 'PENDING', hours: 8 },
+      { code: 'ORD-100006', status: 'CONFIRMED', pharmacyId: carewell.id, patientId: patient2.id, med: crocin, qty: 2, price: 3000, payStatus: 'SUCCESS', hours: 20 },
+      { code: 'ORD-100007', status: 'PREPARING', pharmacyId: mediplus.id, patientId: patient.id, med: dolo, qty: 3, price: 3500, payStatus: 'SUCCESS', hours: 26 },
+      { code: 'ORD-100008', status: 'READY_FOR_PICKUP', pharmacyId: carewell.id, patientId: patient2.id, med: dolo, qty: 1, price: 3500, payStatus: 'SUCCESS', hours: 30 },
+      { code: 'ORD-100009', status: 'REJECTED', pharmacyId: mediplus.id, patientId: patient.id, med: crocin, qty: 1, price: 3000, payStatus: 'FAILED', hours: 50 },
+      { code: 'ORD-100010', status: 'CANCELLED', pharmacyId: carewell.id, patientId: patient2.id, med: crocin, qty: 1, price: 3000, payStatus: 'REFUNDED', hours: 74 },
+      { code: 'ORD-100011', status: 'FAILED', pharmacyId: mediplus.id, patientId: patient.id, med: dolo, qty: 1, price: 3500, payStatus: 'FAILED', hours: 98 },
+      { code: 'ORD-100012', status: 'EXPIRED', pharmacyId: carewell.id, patientId: patient.id, med: crocin, qty: 2, price: 3000, payStatus: 'PENDING', hours: 122 },
+      { code: 'ORD-100013', status: 'REFUNDED', pharmacyId: mediplus.id, patientId: patient2.id, med: dolo, qty: 2, price: 3500, payStatus: 'REFUNDED', hours: 146 },
+    ]
+    for (const o of orderSpecs) {
+      const medicineTotal = o.price * o.qty
+      const totalAmount = medicineTotal + 3000 + 1000
+      await db.order.upsert({
+        where: { orderCode: o.code },
+        update: {},
+        create: {
+          orderCode: o.code, patientId: o.patientId, pharmacyId: o.pharmacyId,
+          status: o.status, fulfilmentType: o.status === 'READY_FOR_PICKUP' ? 'PICKUP' : 'DELIVERY',
+          medicineTotal, deliveryFee: 3000, platformFee: 1000, taxAmount: 0, totalAmount,
+          deliveryAddress: '12 Gandhi Nagar, Sector 4, Delhi', deliveryPincode: '110001',
+          createdAt: hoursAgo(o.hours),
+          items: { create: [{ medicineId: o.med.id, medicineName: o.med.name, quantity: o.qty, price: o.price, mrp: o.price }] },
+          statusHistory: { create: [{ status: 'REQUESTED', createdAt: hoursAgo(o.hours) }, ...(o.status !== 'REQUESTED' ? [{ status: o.status, createdAt: hoursAgo(Math.max(0, o.hours - 1)) }] : [])] },
+          payment: { create: { amount: totalAmount, method: 'COD', status: o.payStatus } },
+        },
+      })
+    }
+  }
+
+  // Lab QC — aaj ka PASS har test ke liye (report release gate).
+  // Roz seed chalane par naya din ka log banta hai; usi din dobara
+  // chalane par duplicate nahi.
+  const lab = await db.lab.findFirst({ where: { name: 'ThyroCare Diagnostics' } })
+  if (lab && labAdminUser) {
+    const tests = await db.labTest.findMany({ where: { labId: lab.id } })
+    const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0)
+    for (const test of tests) {
+      const todays = await db.labQcLog.findFirst({
+        where: { labId: lab.id, testId: test.id, result: 'PASS', recordedAt: { gte: dayStart } },
+      })
+      if (!todays) {
+        await db.labQcLog.create({
+          data: {
+            labId: lab.id, testId: test.id, result: 'PASS', qcLevel: 'L1',
+            analyserId: 'DEMO-ANALYSER-1', recordedBy: labAdminUser.id, recordedAt: new Date(),
+          },
+        })
+      }
+    }
+  }
+
+  console.log('  - Demo extras: Mehra Clinic + roz timings (2 doctors), 6 appointments (har status), 11 orders (bache status), delivery profile, lab QC PASS (aaj), extra patient priya@example.com + doctor doctor@sharmakids.in')
 }
 
 // ---------- ASHA PANEL DEMO (21 Dec 2026) ----------

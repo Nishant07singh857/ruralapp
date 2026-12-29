@@ -256,11 +256,11 @@ export function DocAppointmentsView() {
             return (
               <article
                 key={a.id}
-                className={`relative min-w-0 overflow-hidden rounded-sheet border p-[18px] transition-[border-color,background-color,transform,box-shadow] duration-200 ease-out motion-safe:hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-20px_rgb(11_61_42/0.35)] sm:p-5 ${riseClass} ${nextAppt && a.id === nextAppt.id ? 'border-sw-olive bg-sw-mint shadow-[inset_0_0_0_1px_var(--sw-olive)]' : isUpcoming ? 'border-sw-hairline bg-sw-card hover:border-sw-olive/50' : 'border-sw-hairline bg-sw-sage'}`}
+                className={`relative min-w-0 overflow-hidden rounded-sheet border p-4 transition-[border-color,background-color,transform,box-shadow] duration-200 ease-out motion-safe:hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-20px_rgb(11_61_42/0.35)] sm:p-5 ${riseClass} ${nextAppt && a.id === nextAppt.id ? 'border-sw-olive bg-sw-mint shadow-[inset_0_0_0_1px_var(--sw-olive)]' : isUpcoming ? 'border-sw-hairline bg-sw-card hover:border-sw-olive/50' : 'border-sw-hairline bg-sw-sage'}`}
               >
                 {nextAppt && a.id === nextAppt.id ? (
                   <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-sw-lime px-3 py-1 text-sm font-bold text-sw-forest">
-                    ✦ {t('v6.doc.dash.nextPatient')} · {relTimeLabel(a.scheduledAt, t)}
+                    {t('v6.doc.dash.nextPatient')} · {relTimeLabel(a.scheduledAt, t)}
                   </p>
                 ) : ['SCHEDULED', 'CONFIRMED'].includes(a.status) && +new Date(a.scheduledAt) < Date.now() - 30 * 60000 ? (
                   <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-3 py-1 text-sm font-bold text-destructive">

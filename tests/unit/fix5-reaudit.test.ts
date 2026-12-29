@@ -15,7 +15,7 @@ describe('fix round 5', () => {
     const chrome = read('src/app/(public)/public-chrome.tsx')
     expect(chrome).toContain('h-7 w-11 items-center justify-center rounded-full')
     expect(chrome).not.toContain('min-h-[3.75rem]')
-    expect(chrome).toContain("t('pubv2.voiceLabel')")
+    expect(chrome).toContain("t('a11y.largeTextShort')") // voice is the top-row mic; strip cells are labelled
     expect(chrome).toContain("t('theme.label')")
     // Footer legal links read across rows under one heading that
     // spans both columns (round 8; was flow-col with an apparently

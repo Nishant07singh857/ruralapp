@@ -39,7 +39,7 @@ const TONES = {
 } as const
 
 /**
- * Editorial section card: ✦ eyebrow + title + action slot over a
+ * Editorial section card: eyebrow + title + action slot over a
  * hairline, then free content. The workhorse container for panel
  * sections — replaces flat bordered boxes with a corner glow, big
  * radius and real header hierarchy. Strings arrive translated.

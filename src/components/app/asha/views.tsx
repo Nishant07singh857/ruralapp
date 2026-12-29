@@ -6,6 +6,7 @@
 // 9 asha-referrals · 10 asha-followup.
 // Perf: pehla load sirf Aaj ka din; baaki lazy chunk (delivery pattern).
 
+import '@/components/app/pharmacy/pharmacy.css'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useAppStore } from '@/store/app-store'

@@ -16,7 +16,6 @@ import type { TFunc } from './server-t'
 import { VoiceToggleHome } from '@/components/app/patient/voice-toggle-home'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
-import { FrostedCard } from '@/components/design/frosted-card'
 import { RichRow } from '@/components/design/rich-row'
 import { SectionHeader } from '@/components/design/section-header'
 import { Timeline } from '@/components/design/timeline'
@@ -145,7 +144,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               a list right below was the care-categories duplicate. */}
           <div className="relative hidden overflow-hidden rounded-sheet p-4 shadow-[0_32px_64px_-40px_rgba(7,42,38,0.8)] sm:block sm:p-5 lg:col-span-5" style={panelStyle}>
             <div className="relative">
-              <FrostedCard padding="md" className="rounded-card shadow-[0_24px_48px_-28px_rgba(7,42,38,0.7)]">
+              <div className="rounded-card bg-sw-card p-5 shadow-[0_24px_48px_-28px_rgba(7,42,38,0.7)]">
                 <p className="flex items-center justify-between gap-3">
                   <span className="text-base font-bold tracking-[-0.01em] text-sw-forest">{t('pub2.hero.categories')}</span>
                   <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
@@ -171,7 +170,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
                     </Link>
                   ))}
                 </nav>
-              </FrostedCard>
+              </div>
             </div>
           </div>
         </div>

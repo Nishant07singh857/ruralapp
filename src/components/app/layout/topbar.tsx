@@ -276,7 +276,7 @@ export function Topbar() {
       <div className={cn(
         'flex flex-nowrap items-center gap-x-2 gap-y-1',
         isPharmacy
-          ? 'px-4 py-2 min-[600px]:px-5 min-[600px]:py-2.5'
+          ? 'gap-x-1.5 px-3 py-2 min-[600px]:gap-x-2 min-[600px]:px-5 min-[600px]:py-2.5'
           : 'min-h-[3.25rem] px-2 py-1.5 min-[400px]:px-2.5 min-[600px]:flex-wrap min-[600px]:gap-3 min-[600px]:px-4 min-[600px]:py-1',
       )}>
         {/* Pharmacy mobile: hamburger opens side drawer with the
@@ -288,14 +288,14 @@ export function Topbar() {
             aria-haspopup="dialog"
             aria-expanded={drawerOpen}
             onClick={() => setDrawerOpen(true)}
-            className="order-1 flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.08)] outline-none transition-colors duration-150 hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 min-[600px]:hidden dark:bg-white/10 dark:text-sw-cream dark:shadow-none"
+            className="order-1 flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.08)] outline-none transition-colors duration-150 hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 min-[600px]:hidden dark:bg-white/10 dark:text-sw-cream dark:shadow-none"
           >
             <Menu className="size-5" aria-hidden />
           </button>
         )}
         {/* Mobile logo */}
         <div className="order-1 flex shrink-0 items-center min-[600px]:order-none min-[600px]:hidden">
-          <Wordmark label={t('app.name')} size="sm" className="text-[1rem] min-[360px]:text-[1.125rem] min-[400px]:text-[1.3125rem]" />
+          <Wordmark label={t('app.name')} size="sm" className="text-[1rem] min-[430px]:text-[1.125rem]" />
         </div>
 
         {/* Pharmacy view tabs (reference toolbar row 1): small
@@ -308,14 +308,14 @@ export function Topbar() {
               const active = view === tab.key
               return (
                 <button
-                  key={tab.key}
+                  key={`${tab.key}-${tab.anchor ?? ''}`}
                   type="button"
                   title={tab.label}
                   aria-label={tab.label}
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setView(tab.key)}
                   className={cn(
-                    'flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] leading-none outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60',
+                    'flex h-10 items-center gap-1.5 rounded-full px-3 text-[13px] leading-none outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60',
                     active
                       ? 'bg-white font-semibold text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.10)] dark:bg-white/10 dark:text-sw-cream dark:shadow-none'
                       : 'font-medium text-sw-ink/65 hover:bg-white/70 hover:text-sw-ink dark:text-sw-cream/65 dark:hover:bg-white/5 dark:hover:text-white',
@@ -366,7 +366,7 @@ export function Topbar() {
             "<dawai> chahiye" still reach the voice-order flow. Other
             roles' panels get no voice-nav mic (patient section only). */}
         {(session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER) && (
-          <VoiceNavButton surface="patient" showLabel className="order-3 min-[600px]:order-none" />
+          <VoiceNavButton surface="patient" showLabel className="order-3 min-[600px]:order-none [&_button]:h-11 [&_button]:min-h-11 [&_button]:min-w-11 min-[600px]:[&_button]:h-12 min-[600px]:[&_button]:min-w-12" />
         )}
 
         {/* Language selector: work roles (pharmacy/doctor/lab/
@@ -382,9 +382,13 @@ export function Topbar() {
           // Pharmacy keeps the full native name at every width; room is
           // made by moving the theme toggle into the user menu below
           // 600px (still one tap away, never removed).
-          <LanguageMenu compact className="order-4 shrink-0 min-[600px]:order-none [&_button]:h-9 [&_button]:border-0 [&_button]:bg-white [&_button]:px-3 [&_button]:text-[13px] [&_button]:shadow-[0_1px_3px_rgb(11_59_54/0.08)] [&_button>span]:max-w-none dark:[&_button]:bg-white/10 dark:[&_button]:shadow-none" />
+          <LanguageMenu compact className={`order-4 shrink-0 min-[600px]:order-none ${session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'hidden min-[600px]:block' : ''} max-[599px]:[&_svg:first-child]:hidden [&_button]:h-11 [&_button]:min-h-11 [&_button]:border-0 [&_button]:bg-white [&_button]:px-2.5 [&_button]:text-[13px] min-[600px]:[&_button]:h-10 min-[600px]:[&_button]:min-h-10 min-[600px]:[&_button]:px-3 [&_button]:shadow-[0_1px_3px_rgb(11_59_54/0.08)] [&_button>span]:max-w-none dark:[&_button]:bg-white/10 dark:[&_button]:shadow-none`} />
         ) : (
-          <LanguageMenu compact className="order-4 min-[600px]:order-none" />
+          // Patient/family phones: logo+mic+theme+bell+avatar already
+          // fill the row — the language pill pushed the avatar 4px off
+          // screen (demo-test part C). Profile carries the selector;
+          // work roles keep the pill (no voice mic, room to spare).
+          <LanguageMenu compact className={`order-4 min-[600px]:order-none ${session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'hidden min-[600px]:block' : ''}`} />
         )}
 
         {/* Night mode — top header, proper jagah: voice ke baad, bell se pehle */}
@@ -397,7 +401,7 @@ export function Topbar() {
           className={cn(
             'sw-press order-4 shrink-0 items-center justify-center rounded-full text-sw-ink outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[600px]:order-none',
             isPharmacy
-              ? 'hidden size-9 bg-white shadow-[0_1px_3px_rgb(11_59_54/0.08)] hover:bg-sw-mint min-[600px]:flex dark:bg-white/10 dark:text-sw-cream dark:shadow-none dark:hover:bg-white/15'
+              ? 'hidden size-10 bg-white shadow-[0_1px_3px_rgb(11_59_54/0.08)] hover:bg-sw-mint min-[600px]:flex dark:bg-white/10 dark:text-sw-cream dark:shadow-none dark:hover:bg-white/15'
               : 'flex h-[48px] w-[48px] border border-input bg-sw-card hover:bg-sw-sage min-[600px]:flex min-[600px]:h-12 min-[600px]:w-12',
           )}
         >
@@ -411,12 +415,12 @@ export function Topbar() {
             <Button
               variant="ghost"
               size="icon"
-              className={cn('sw-press relative order-5 shrink-0 rounded-full min-[600px]:order-none', isPharmacy ? 'size-9 bg-white shadow-[0_1px_3px_rgb(11_59_54/0.08)] hover:bg-sw-mint dark:bg-white/10 dark:shadow-none dark:hover:bg-white/15' : 'h-[48px] w-[48px] border border-input bg-sw-card hover:bg-sw-sage min-[600px]:h-12 min-[600px]:w-12')}
+              className={cn('sw-press relative order-5 shrink-0 rounded-full min-[600px]:order-none', isPharmacy ? 'size-11 bg-white shadow-[0_1px_3px_rgb(11_59_54/0.08)] min-[600px]:size-10 hover:bg-sw-mint dark:bg-white/10 dark:shadow-none dark:hover:bg-white/15' : 'h-[48px] w-[48px] border border-input bg-sw-card hover:bg-sw-sage min-[600px]:h-12 min-[600px]:w-12')}
               aria-label={`${t('pubv2.notifications')}${unread > 0 ? ` (${unread})` : ''}${notifStale ? ' !' : ''}`}
             >
               <Bell className={isPharmacy ? 'size-4' : 'h-5 w-5'} aria-hidden />
               {unread > 0 && (
-                <span key={unread} className="sw-pop sw-tabular absolute -top-1 -end-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-lime px-1 text-sm font-bold leading-none text-sw-forest ring-2 ring-sw-cream">
+                <span key={unread} className="sw-pop sw-tabular absolute -top-1 -end-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-lime px-1 text-[11px] font-bold leading-none text-sw-forest ring-2 ring-sw-cream">
                   {unread > 9 ? '9+' : unread}
                 </span>
               )}
@@ -482,9 +486,9 @@ export function Topbar() {
         {/* User menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" aria-label={`${session.name} — ${t('common.profile')}`} className={cn('sw-press order-6 shrink-0 justify-center rounded-full px-0 py-0 min-[600px]:order-none', isPharmacy ? 'size-9 gap-1.5 bg-white shadow-[0_1px_3px_rgb(11_59_54/0.08)] hover:bg-sw-mint min-[840px]:h-9 min-[840px]:w-auto min-[840px]:ps-1 min-[840px]:pe-2.5 dark:bg-white/10 dark:shadow-none dark:hover:bg-white/15' : 'h-[48px] w-[48px] gap-2 border border-input bg-sw-card hover:bg-sw-sage min-[600px]:h-12 min-[600px]:w-auto min-[600px]:py-1.5 min-[600px]:ps-1.5 min-[600px]:pe-2.5')}>
-              <Avatar className={isPharmacy ? 'size-7' : 'h-9 w-9 ring-2 ring-sw-mint'}>
-                <AvatarFallback className={cn('bg-sw-forest font-bold text-sw-lime', isPharmacy ? 'text-[11px]' : 'text-sm')}>{initials}</AvatarFallback>
+            <Button variant="ghost" size="sm" aria-label={`${session.name} — ${t('common.profile')}`} className={cn('sw-press order-6 shrink-0 justify-center rounded-full px-0 py-0 min-[600px]:order-none', isPharmacy ? 'size-11 gap-1.5 bg-white shadow-[0_1px_3px_rgb(11_59_54/0.08)] min-[600px]:size-10 hover:bg-sw-mint min-[840px]:h-9 min-[840px]:w-auto min-[840px]:ps-1 min-[840px]:pe-2.5 dark:bg-white/10 dark:shadow-none dark:hover:bg-white/15' : 'h-[48px] w-[48px] gap-2 border border-input bg-sw-card hover:bg-sw-sage min-[600px]:h-12 min-[600px]:w-auto min-[600px]:py-1.5 min-[600px]:ps-1.5 min-[600px]:pe-2.5')}>
+              <Avatar className={isPharmacy ? 'size-8' : 'h-9 w-9 ring-2 ring-sw-mint'}>
+                <AvatarFallback className={cn('bg-sw-forest font-bold text-sw-lime', isPharmacy ? 'text-[12px]' : 'text-sm')}>{initials}</AvatarFallback>
               </Avatar>
               <span className={cn('hidden max-w-24 truncate font-semibold min-[840px]:inline', isPharmacy ? 'text-[13px]' : 'text-sm')}>{session.name.replace(/^Dr\.?\s+/i, '').split(' ')[0]}</span>
               <ChevronDown className="hidden h-4 w-4 text-sw-muted min-[600px]:block" />
@@ -556,11 +560,11 @@ export function Topbar() {
         <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
           <SheetContent
             side="left"
-            className="flex w-[280px] max-w-[85vw] flex-col overflow-y-auto border-sw-hairline bg-[#f6f2e9] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] [&>button.pressable]:hidden dark:border-[#1d453c] dark:bg-[#0a2620]"
+            className="flex w-[280px] max-w-[85vw] flex-col overflow-y-auto border-rekha bg-[#f6f2e9] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] [&>button.pressable]:hidden dark:bg-[#0a2620]"
           >
             <SheetHeader className="pb-1 text-start">
               <div className="flex items-center gap-2.5">
-                <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-[#0b3b36] text-[16px] font-bold text-sw-lime">
+                <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-sw-forest text-[16px] font-bold text-sw-lime">
                   {t('app.name').trim().charAt(0) || 'S'}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -575,7 +579,7 @@ export function Topbar() {
                   type="button"
                   aria-label={t('common.close')}
                   onClick={() => setDrawerOpen(false)}
-                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.08)] outline-none hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-white/10 dark:text-sw-cream dark:shadow-none"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.08)] outline-none hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-white/10 dark:text-sw-cream dark:shadow-none"
                 >
                   <X className="size-5" aria-hidden />
                 </button>
@@ -600,14 +604,14 @@ export function Topbar() {
                       const active = view === item.key
                       return (
                         <button
-                          key={item.key}
+                          key={`${item.key}-${item.anchor ?? ''}`}
                           type="button"
                           aria-current={active ? 'page' : undefined}
                           onClick={() => { setDrawerOpen(false); setView(item.key) }}
                           className={cn(
                             'flex min-h-12 w-full items-center gap-3 rounded-[14px] px-3 text-start text-[14px] leading-tight outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 [&_svg]:[stroke-width:1.5]',
                             active
-                              ? 'bg-[#0b3b36] font-semibold text-white dark:bg-sw-lime dark:text-sw-forest'
+                              ? 'bg-sw-forest font-semibold text-white dark:bg-sw-lime dark:text-sw-forest'
                               : 'font-medium text-sw-ink hover:bg-white dark:text-sw-cream dark:hover:bg-white/10',
                           )}
                         >
@@ -621,7 +625,7 @@ export function Topbar() {
                             <Icon className="size-[18px]" />
                           </span>
                           <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                          <Ellipsis aria-hidden className={cn('size-4 shrink-0', active ? 'text-white/70' : 'text-sw-muted/60')} />
+                          <Ellipsis aria-hidden className={cn('size-4 shrink-0', active ? 'text-white/70 dark:text-sw-forest' : 'text-sw-muted dark:text-sw-cream/60')} />
                         </button>
                       )
                     })}

@@ -1,6 +1,6 @@
 ﻿import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, fail, unauthorized } from '@/lib/api'
+import { ok, badRequest, fail } from '@/lib/api'
 import { inactiveLoginState } from '@/lib/registration-verify'
 import { verifyPassword, signSession, hashPassword } from '@/lib/auth'
 import { withAuthCookie, withRefreshCookie } from '@/lib/auth-cookies'
@@ -46,10 +46,10 @@ async function loginHandler(req: NextRequest) {
     // never reveal whether an account exists or its state.
     if (!user) {
       await hashPassword(password) // burn comparable bcrypt time so timing doesn't reveal account existence
-      return unauthorized('Invalid credentials')
+      return fail({ code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' }, 401)
     }
     if (user.lockedUntil && user.lockedUntil > new Date()) {
-      return unauthorized('Invalid credentials')
+      return fail({ code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' }, 401)
     }
     const valid = await verifyPassword(password, user.passwordHash || '')
     if (!user.active) {
@@ -78,7 +78,7 @@ async function loginHandler(req: NextRequest) {
       }
       const state = inactiveLoginState(valid, rejected)
       if (state) return fail(state, 403)
-      return unauthorized('Invalid credentials')
+      return fail({ code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' }, 401)
     }
     if (!valid) {
       const updatedUser = await db.user.update({
@@ -91,7 +91,7 @@ async function loginHandler(req: NextRequest) {
           data: { lockedUntil: new Date(Date.now() + 5 * 60 * 1000) },
         })
       }
-      return unauthorized('Invalid credentials')
+      return fail({ code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' }, 401)
     }
 
     // Enterprise Role Sync: Ensure legacy string role is present in UserRole table

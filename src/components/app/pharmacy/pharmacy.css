@@ -12,7 +12,7 @@
 
 .ph-canvas {
   background: #edf1ea;
-  border: 1px solid #dce5da;
+  border: 1px solid var(--sw-hairline);
   border-radius: 1.5rem;
 }
 .dark .ph-canvas {
@@ -36,7 +36,7 @@
 }
 
 .ph-card {
-  background: #ffffff;
+  background: var(--sw-card);
   border: 1px solid #e4eae1;
   border-radius: 1rem;
   box-shadow: 0 1px 2px rgb(11 59 54 / 0.04);
@@ -98,12 +98,12 @@
 .ph-fill {
   height: 100%;
   border-radius: 999px;
-  background: #0b3b36;
+  background: var(--sw-forest);
   transition: width 250ms ease-out;
 }
-.dark .ph-fill { background: #e8c476; }
+.dark .ph-fill { background: var(--sw-lime); }
 .ph-fill-warn { background: #c6922a; }
-.dark .ph-fill-warn { background: #e8c476; }
+.dark .ph-fill-warn { background: var(--sw-lime); }
 .ph-fill-bad { background: #b3261e; }
 .dark .ph-fill-bad { background: #ffb4a8; }
 
@@ -115,22 +115,22 @@
   border-radius: 999px;
   font-weight: 700;
   line-height: 1;
-  box-shadow: 0 0 0 2px #ffffff;
+  box-shadow: 0 0 0 2px var(--sw-card);
 }
 .dark .ph-avatar { box-shadow: 0 0 0 2px #0e2f28; }
-.ph-avatar-on-dark { box-shadow: 0 0 0 2px #0b3b36; }
+.ph-avatar-on-dark { box-shadow: 0 0 0 2px var(--sw-forest); }
 
 /* Waiting-queue hero (kept for non-dashboard pharmacy screens). */
 .ph-hero {
-  background: linear-gradient(150deg, #0e463f 0%, #0b3b36 55%, #072a26 100%);
+  background: linear-gradient(150deg, var(--sw-forest-soft) 0%, var(--sw-forest) 55%, var(--sw-forest-deep) 100%);
   border: 1px solid transparent;
   border-radius: 1rem;
-  color: #faf7f0;
+  color: var(--sw-cream);
 }
 
 /* Pill search / filter field on the board toolbar. */
 .ph-search {
-  background: #ffffff;
+  background: var(--sw-card);
   border: 1px solid #e0e7dc;
   border-radius: 999px;
 }
@@ -234,7 +234,7 @@
 /* Thin progress, 22px avatars, compact icon chips. */
 .ph-sec .ph-track,
 .ph-sec .ph-thinbar { height: 5px !important; }
-.ph-sec .ph-avatar { width: 22px !important; height: 22px !important; font-size: 9px !important; }
+.ph-sec .ph-avatar { width: 26px !important; height: 26px !important; font-size: 11px !important; }
 .ph-sec [class~="size-16"] { width: 36px !important; height: 36px !important; border-radius: 12px !important; }
 .ph-sec [class~="size-12"] { width: 32px !important; height: 32px !important; }
 .ph-sec [class~="size-11"] { width: 30px !important; height: 30px !important; }
@@ -243,7 +243,7 @@
 .ph-sec [data-slot="arrow-chip"] { width: 22px !important; height: 22px !important; }
 .ph-sec [data-slot="arrow-chip"] svg { width: 13px; height: 13px; }
 .ph-sec .ph-avatar[class~="size-12"],
-.ph-sec .ph-avatar[class~="size-9"] { width: 22px !important; height: 22px !important; }
+.ph-sec .ph-avatar[class~="size-9"] { width: 26px !important; height: 26px !important; }
 /* RichRow title 14 semibold (desc stays 12 via text-sm remap). */
 .ph-sec button.ph-card > span > span:first-child,
 .ph-sec div.ph-card > span > span:first-child { font-size: 14px !important; font-weight: 600; }
@@ -260,9 +260,16 @@
 }
 .ph-sec [data-slot="back-button"] svg { width: 15px; height: 15px; }
 .ph-sec .parcha {
-  background: #ffffff;
+  background: var(--sw-card);
   border-radius: 999px;
   box-shadow: none;
+}
+/* Multi-row parcha cards (ListBarChart section, skeleton blocks) are
+   cards, not pills — 999px radius made them ovals (part C bug 3).
+   The single-row search toolbar (div[role=search]) keeps its pill. */
+.ph-sec section.parcha,
+.ph-sec div.parcha:not([role="search"]) {
+  border-radius: 16px;
 }
 .dark .ph-sec .parcha { background: #0e2f28; border-color: #1d453c; }
 .ph-sec [data-slot="eyebrow"] { font-size: 11px !important; letter-spacing: 0.04em; }
@@ -331,7 +338,7 @@
   outline: none;
 }
 .ph-menu-btn:hover { background: var(--sw-sage); color: var(--sw-forest); }
-.dark .ph-menu-btn:hover { background: rgb(255 255 255 / 0.1); color: #faf7f0; }
+.dark .ph-menu-btn:hover { background: rgb(255 255 255 / 0.1); color: var(--sw-cream); }
 .ph-menu-btn:focus-visible { box-shadow: 0 0 0 3px rgb(198 146 42 / 0.45); }
 
 /* Forms: labels 13, inputs 40 / radius 12 (search stays pill). */
@@ -353,6 +360,13 @@
   box-shadow: none !important;
 }
 .ph-sec input[type="search"]:not(.ph-otp) { border-radius: 999px !important; }
+/* Icon search fields declare ps-11/ps-12 for the magnifier, but the
+   .ph-sec input rule above forces padding-inline:12px !important and
+   the icon sat on the placeholder's first letter (part C bug 6).
+   Restore the declared start/end padding for those fields. */
+.ph-sec input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.ph-otp)[class*="ps-11"] { padding-inline-start: 2.75rem !important; }
+.ph-sec input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.ph-otp)[class*="ps-12"] { padding-inline-start: 3rem !important; }
+.ph-sec input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.ph-otp)[class*="pe-14"] { padding-inline-end: 3.5rem !important; }
 .ph-sec textarea {
   border-radius: 12px !important;
   padding: 10px 12px !important;
@@ -409,7 +423,7 @@
 
 /* Dialogs render in a portal: section files add .ph-sec .ph-dialog
    to the dialog content so the same density applies there. */
-.ph-dialog { border-radius: 16px !important; padding: 16px !important; gap: 12px !important; }
+.ph-dialog { border-radius: 16px !important; padding: 16px !important; gap: 12px !important; overflow-y: auto; }
 .ph-dialog [data-slot="alert-dialog-title"],
 .ph-dialog [data-slot="dialog-title"] { font-size: 15px !important; font-weight: 600; line-height: 1.35; }
 .ph-dialog [data-slot="alert-dialog-description"],
@@ -459,8 +473,7 @@
   /* Detail/action dialogs become bottom sheets (same logic/DOM). */
   .ph-dialog {
     top: auto;
-    left: 0;
-    right: 0;
+    inset-inline: 0;
     bottom: 0;
     width: 100%;
     max-width: 100% !important;
@@ -474,10 +487,10 @@
     content: "";
     position: absolute;
     top: 8px;
-    left: 50%;
+    inset-inline: 0;
+    margin-inline: auto;
     width: 40px;
     height: 4px;
-    margin-left: -20px;
     border-radius: 999px;
     background: var(--sw-hairline, #dce5da);
   }
@@ -513,13 +526,16 @@
   }
   .ph-sec > header > div:last-child:not(:first-child) > [data-slot="button"],
   .ph-sec > header > div:last-child:not(:first-child) > [data-slot="arrow-button"] { flex: 1 1 auto; }
+  /* Chips wrap instead of a hidden scroll rail: cut-off chips gave no
+     hint more filters existed (part C bug 7). 2-4 options still fit
+     one row; 5 (inventory) wraps to two full rows. */
   .ph-sec [role="radiogroup"] {
     display: flex !important;
-    overflow-x: auto;
-    scrollbar-width: none;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    border-radius: 20px;
   }
-  .ph-sec [role="radiogroup"]::-webkit-scrollbar { display: none; }
-  .ph-sec [role="radiogroup"] > button { flex: 1 0 auto; padding-inline: 12px !important; }
+  .ph-sec [role="radiogroup"] > button { flex: 1 1 auto; padding-inline: 12px !important; }
   .ph-sec [role="search"] { border-radius: 20px; }
   .ph-sec [role="search"] > label { flex: 1 1 100%; }
 }
@@ -598,3 +614,13 @@
 .ph-large-text .ph-board [class*="text-[13px]"] { font-size: 15px !important; }
 .ph-large-text .ph-board [class*="text-[14px]"] { font-size: 16px !important; }
 .ph-large-text .ph-board [class*="text-[15px]"] { font-size: 17px !important; }
+
+/* Senior-tester fix: phone tap targets. Desktop keeps Dribbble density;
+   under 600px panel buttons/segmented/search get a 44px touch height. */
+@media (max-width: 599px) {
+  .ph-sec [data-slot="button"],
+  .ph-sec [data-slot="arrow-button"] { min-height: 44px !important; }
+  .ph-sec [role="radiogroup"] > button { min-height: 44px !important; }
+  .ph-sec [role="search"] input,
+  .ph-sec [role="search"] select { min-height: 44px !important; }
+}

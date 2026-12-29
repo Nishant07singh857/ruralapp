@@ -8,7 +8,11 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
-  TrendingUp, Loader2, Sparkles, AlertTriangle, RefreshCw, RotateCw,
+  TrendingUp,
+  Loader2,
+  AlertTriangle,
+  RefreshCw,
+  RotateCw,
 } from 'lucide-react'
 import { ErrorState } from '@/components/app/common/states'
 import { useAppStore } from '@/store/app-store'
@@ -157,7 +161,7 @@ export function PhForecastView() {
 
       {result && !loading && result.forecasts.length === 0 && (
         <EmptyArt kind="forecast" title={t('ai.forecast.title')} sub={t('ai.forecast.empty')}
-          action={<ArrowButton onClick={generate}>{t('common.retry')}</ArrowButton>} />
+          action={<ArrowButton onClick={generate} disabled={loading} aria-busy={loading || undefined}>{loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}{t('common.retry')}</ArrowButton>} />
       )}
 
       {result && result.forecasts.length > 0 && (
@@ -195,7 +199,7 @@ export function PhForecastView() {
             <Card className="rounded-[20px] border-sw-lime bg-sw-mint shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
               <CardContent className="p-5 sm:p-6 space-y-1">
                 <div className="flex items-center gap-2 text-base font-semibold text-sw-forest">
-                  <Sparkles className="h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
+                  <TrendingUp className="h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
                   {t('ai.forecast.narrative')}
                 </div>
                 <div className="text-base leading-relaxed text-sw-forest">{result.narrative}</div>
@@ -276,7 +280,7 @@ export function PhForecastView() {
 
       {!result && !loading && !error && !needsUpgrade && (
         <EmptyArt kind="forecast" title={t('ai.forecast.title')} sub={t('ai.forecast.subtitle')}
-          action={<ArrowButton onClick={generate}>{t('ai.forecast.generate')}</ArrowButton>} />
+          action={<ArrowButton onClick={generate} disabled={loading} aria-busy={loading || undefined}>{loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}{loading ? t('ai.forecast.generating') : t('ai.forecast.generate')}</ArrowButton>} />
       )}
     </div>
   )

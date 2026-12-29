@@ -13,7 +13,7 @@ const read = (p: string) => readFileSync(join(root, p), 'utf8')
 describe('fix round 4', () => {
   it('mobile nav is a full-label grid, only the top row sticks', () => {
     const chrome = read('src/app/(public)/public-chrome.tsx')
-    expect(chrome).toContain('grid-cols-5')
+    expect(chrome).toContain('grid-cols-7') // 5 destinations + text-size + theme, one strip (senior-tester fix)
     expect(chrome).not.toContain('overflow-x-auto')
     // Language selector stays in the sticky top row on phones.
     expect(chrome).toContain('xl:hidden [&>button]:min-h-11')

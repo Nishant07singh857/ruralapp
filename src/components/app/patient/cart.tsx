@@ -20,12 +20,10 @@ import {
   Store,
   Tag,
   X,
-  Loader2,
-  Sparkles,
+  Pill,
   Truck,
   IndianRupee,
   Percent,
-  Pill,
 } from 'lucide-react'
 import { Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
@@ -383,7 +381,7 @@ export function CartView() {
                         {maxQtyNote}
                       </p>
                     )}
-                    <div className="ms-auto text-right">
+                    <div className="ms-auto text-end">
                       <div className="text-lg font-semibold tabular-nums text-sw-forest">
                         <Currency amount={item.price * item.quantity} />
                       </div>
@@ -408,7 +406,7 @@ export function CartView() {
             <Card variant="sage">
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-base font-semibold text-sw-forest">
-                  <Sparkles className="h-5 w-5 text-sw-olive" aria-hidden />
+                  <Pill className="h-5 w-5 text-sw-olive" aria-hidden />
                   {t('coupon.suggestions')}
                 </CardTitle>
               </CardHeader>
@@ -496,16 +494,18 @@ export function CartView() {
                 </div>
               ) : (
                 <div className="flex gap-2">
+                  {/* scroll-mb-44! : focus scroll must clear the fixed CTA
+                      bar + bottom nav (! beats the unlayered global
+                      input scroll-margin in globals-base.css) */}
                   <Input
                     value={coupon}
                     onChange={(e) => setCoupon(e.target.value.toUpperCase())}
                     placeholder={t('cart.coupon')}
                     aria-label={t('cart.coupon')}
-                    className="font-mono uppercase"
+                    className="scroll-mb-44! font-mono uppercase"
                     onKeyDown={(e) => { if (e.key === 'Enter') applyCoupon() }}
                   />
-                  <Button size="sm" variant="outline" className="min-h-14 shrink-0" onClick={applyCoupon} disabled={validating}>
-                    {validating ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
+                  <Button size="sm" variant="outline" className="min-h-14 shrink-0" onClick={applyCoupon} loading={validating}>
                     {t('cart.apply')}
                   </Button>
                 </div>

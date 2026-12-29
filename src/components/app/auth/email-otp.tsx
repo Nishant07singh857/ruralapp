@@ -63,7 +63,7 @@ function OtpBoxes({ value, onChange, labelFor, invalid, describedBy }: {
           aria-invalid={invalid ? true : undefined}
           aria-describedby={describedBy}
           placeholder="·"
-          className={`h-12 w-full min-w-0 flex-1 rounded-card ${i === 3 ? 'ms-1.5 min-[400px]:ms-3' : ''} border bg-white text-center dark:bg-[#0d2f2a] dark:text-[#faf7f0] text-xl font-bold tabular-nums text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(138,100,20,0.18)] ${
+          className={`h-12 w-full min-w-0 flex-1 rounded-card ${i === 3 ? 'ms-1.5 min-[400px]:ms-3' : ''} border bg-white text-center dark:bg-[#0d2f2a] dark:text-[var(--sw-cream)] text-xl font-bold tabular-nums text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(138,100,20,0.18)] ${
             value[i] ? 'border-sw-olive bg-sw-mint/50 dark:bg-white/10' : 'border-input'
           }`}
         />
@@ -129,8 +129,8 @@ export function EmailOtpLogin({ onDone, googleClientId }: { onDone: (session: an
               <Input id="otp-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => { setEmail(e.target.value); setError(null) }} aria-invalid={error ? true : undefined} aria-describedby={error ? 'otp-error' : undefined} className={`${authInputCls} ps-11`} />
             </div>
           </div>
-          <button type="submit" disabled={loading} className={authPrimaryCls}>
-            {loading && <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden />}
+          <button type="submit" disabled={loading} aria-busy={loading || undefined} className={authPrimaryCls}>
+            {loading && <Loader2 className="me-2 h-5 w-5 animate-spin" aria-hidden />}
             {t('login.sendEmailOtp')}
           </button>
           <p className="flex flex-wrap items-center justify-center gap-x-1.5 text-center text-sm text-sw-muted">
@@ -161,7 +161,7 @@ export function EmailOtpLogin({ onDone, googleClientId }: { onDone: (session: an
               </p>
             ) : null}
           </div>
-          <button type="submit" disabled={loading} className={authPrimaryCls}>
+          <button type="submit" disabled={loading} aria-busy={loading || undefined} className={authPrimaryCls}>
             {loading && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
             {t('login.verifyOtp')}
           </button>

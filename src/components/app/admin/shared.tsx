@@ -7,11 +7,11 @@ import { SkeletonRows as SharedSkeletonRows } from '@/components/design/panel-pr
 /**
  * Admin Panel Premium V2 — shared presentation system (Clevaro tokens
  * only: cream #FAF7F0, mint #E3EFE7, forest #0B3B36, lime #E8C476,
- * olive #8A6414, ink #10201B). Presentation only: no data fetching, no
+ * olive #7A560F, ink #10201B). Presentation only: no data fetching, no
  * handlers beyond what callers pass in.
  *
- * AA notes: olive text on mint is 4.21:1 and on sage 4.35:1 — both fail
- * AA for body/caption text, so mint/sage surfaces carry forest text
+ * AA notes: olive text passes AA on mint (5.61:1) and sage (5.89:1),
+ * but mint/sage surfaces still carry forest text
  * (10.59:1 / 10.95:1). Lime is a fill with forest text, never text on
  * cream/mint.
  */
@@ -88,13 +88,20 @@ export function capSlices<T extends { name: string; value: number }>(
   otherLabel: string,
   maxSlices = 5,
 ): T[] {
-  const sorted = safeArr<T>(data).filter((d) => d && safeNum(d.value) > 0).map((d) => ({ ...d, value: safeNum(d.value) })).sort((a, b) => b.value - a.value)
+  const byName = new Map<string, T>()
+  for (const d of safeArr<T>(data).filter((d) => d && safeNum(d.value) > 0)) {
+    const prev = byName.get(d.name)
+    byName.set(d.name, prev ? { ...prev, value: prev.value + safeNum(d.value) } : { ...d, value: safeNum(d.value) })
+  }
+  const sorted = [...byName.values()].sort((a, b) => b.value - a.value)
   if (sorted.length <= maxSlices) return sorted
   const rest = sorted.slice(maxSlices)
-  return [
-    ...sorted.slice(0, maxSlices),
-    { ...rest[0], name: otherLabel, value: rest.reduce((sum, d) => sum + d.value, 0) },
-  ]
+  const top = sorted.slice(0, maxSlices).map((d) => ({ ...d }))
+  const restValue = rest.reduce((sum, d) => sum + d.value, 0)
+  const existing = top.find((d) => d.name === otherLabel)
+  if (existing) existing.value += restValue
+  else top.push({ ...rest[0], name: otherLabel, value: restValue })
+  return top
 }
 
 export const chartSeries = (i: number) => CHART_SERIES[i % CHART_SERIES.length]
@@ -258,9 +265,9 @@ export function AdminHero({
       <div className="relative flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-x-8">
         <div className="min-w-0 max-w-2xl">
           <p className="flex flex-wrap items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-sw-lime">
-            <span aria-hidden className="text-xs leading-none">✦</span>{eyebrow}
+            {eyebrow}
           </p>
-          <h1 className="mt-1.5 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-cream sm:text-2xl">{title}</h1>
+          <h1 className="mt-1.5 break-words text-2xl font-semibold leading-[1.15] tracking-[-0.015em] text-sw-cream">{title}</h1>
           {sub ? <p className="mt-2 max-w-xl break-words text-sm leading-relaxed text-sw-cream/85">{sub}</p> : null}
         </div>
         <div className="flex min-w-0 max-w-full flex-col items-start gap-3 sm:items-end">

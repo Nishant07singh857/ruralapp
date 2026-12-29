@@ -132,10 +132,10 @@ export function LoginScreen({ googleClientId }: { googleClientId?: string | null
           <div className="mb-4 grid grid-cols-2 gap-1 rounded-full border border-sw-hairline bg-sw-sage/70 p-1 dark:bg-white/5" role="radiogroup" aria-label={t('login.title')}>
             <input id="login-mode-otp" name="login-mode" type="radio" value="otp" defaultChecked onChange={() => setMode('otp')} className="peer/otp sr-only" />
             <input id="login-mode-email" name="login-mode" type="radio" value="email" onChange={() => setMode('email')} className="peer/email sr-only" />
-            <label htmlFor="login-mode-otp" className="pressable flex min-h-12 cursor-pointer items-center justify-center rounded-full px-2 text-center text-sm font-bold leading-tight text-sw-muted outline-none transition duration-200 ease-out hover:text-sw-ink peer-checked/otp:bg-sw-card peer-checked/otp:text-sw-forest peer-checked/otp:shadow-[0_8px_20px_-12px_rgba(11,59,54,0.5)] dark:peer-checked/otp:bg-[#e8c476] dark:peer-checked/otp:text-[#10201b]! peer-focus-visible/otp:ring-[3px] peer-focus-visible/otp:ring-sw-olive/50 min-[400px]:text-base">
+            <label htmlFor="login-mode-otp" className="pressable flex min-h-12 cursor-pointer items-center justify-center rounded-full px-2 text-center text-sm font-bold leading-tight text-sw-muted outline-none transition duration-200 ease-out hover:text-sw-ink peer-checked/otp:bg-sw-card peer-checked/otp:text-sw-forest peer-checked/otp:shadow-[0_8px_20px_-12px_rgba(11,59,54,0.5)] dark:peer-checked/otp:bg-sw-lime dark:peer-checked/otp:text-sw-ink! peer-focus-visible/otp:ring-[3px] peer-focus-visible/otp:ring-sw-olive/50 min-[400px]:text-base">
               {t('auth.mode.code')}
             </label>
-            <label htmlFor="login-mode-email" className="pressable flex min-h-12 cursor-pointer items-center justify-center rounded-full px-2 text-center text-sm font-bold leading-tight text-sw-muted outline-none transition duration-200 ease-out hover:text-sw-ink peer-checked/email:bg-sw-card peer-checked/email:text-sw-forest peer-checked/email:shadow-[0_8px_20px_-12px_rgba(11,59,54,0.5)] dark:peer-checked/email:bg-[#e8c476] dark:peer-checked/email:text-[#10201b]! peer-focus-visible/email:ring-[3px] peer-focus-visible/email:ring-sw-olive/50 min-[400px]:text-base">
+            <label htmlFor="login-mode-email" className="pressable flex min-h-12 cursor-pointer items-center justify-center rounded-full px-2 text-center text-sm font-bold leading-tight text-sw-muted outline-none transition duration-200 ease-out hover:text-sw-ink peer-checked/email:bg-sw-card peer-checked/email:text-sw-forest peer-checked/email:shadow-[0_8px_20px_-12px_rgba(11,59,54,0.5)] dark:peer-checked/email:bg-sw-lime dark:peer-checked/email:text-sw-ink! peer-focus-visible/email:ring-[3px] peer-focus-visible/email:ring-sw-olive/50 min-[400px]:text-base">
               {t('auth.mode.password')}
             </label>
           </div>
@@ -185,7 +185,7 @@ export function LoginScreen({ googleClientId }: { googleClientId?: string | null
                 </button>
               </div>
               {formError ? <p role="alert" className="rounded-3xl border border-destructive/30 bg-white/90 p-4 dark:bg-[#0d2f2a] text-base font-semibold leading-relaxed text-destructive">{formError}</p> : null}
-              <button type="submit" disabled={loading} className={authPrimaryCls}>
+              <button type="submit" disabled={loading} aria-busy={loading || undefined} className={authPrimaryCls}>
                 {loading && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
                 {t('login.submit')}
               </button>
@@ -196,7 +196,7 @@ export function LoginScreen({ googleClientId }: { googleClientId?: string | null
               <div className="mb-2 text-sm font-semibold uppercase tracking-wide text-sw-muted">{t('login.demo')}</div>
               <div className="grid grid-cols-1 gap-2">
                 {DEMO_ACCOUNTS.map((a) => (
-                  <button key={a.email} type="button" disabled={loading} onClick={() => quickLogin(a.email)} className="pressable flex min-h-12 flex-wrap items-center justify-between gap-x-3 rounded-full bg-white/80 dark:bg-white/10 px-4 py-2 text-left text-base outline-none transition duration-200 ease-out hover:bg-white dark:hover:bg-white/20 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 disabled:opacity-60">
+                  <button key={a.email} type="button" disabled={loading} onClick={() => quickLogin(a.email)} className="pressable flex min-h-12 flex-wrap items-center justify-between gap-x-3 rounded-full bg-white/80 dark:bg-white/10 px-4 py-2 text-start text-base outline-none transition duration-200 ease-out hover:bg-white dark:hover:bg-white/20 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 disabled:opacity-60">
                     <span>{a.label}</span>
                     <span className="text-base leading-relaxed text-sw-muted">{a.email}</span>
                   </button>

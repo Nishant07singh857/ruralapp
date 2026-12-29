@@ -22,7 +22,13 @@ import {
   Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
 } from '@/components/ui/select'
 import {
-  Sparkles, RefreshCw, Plus, Pencil, Power, Loader2, Tag, History, Search,
+  Tag,
+  RefreshCw,
+  Plus,
+  Pencil,
+  Power,
+  History,
+  Search,
 } from 'lucide-react'
 import { ErrorState, Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
@@ -293,7 +299,7 @@ export function AdminCouponsView() {
           <StatHero label={t('admin4.coupons.totalCoupons')} value={coupons.length} icon={<Tag aria-hidden />} tone="forest" />
           <StatHero label={t('coupon.active')} value={activeCount} icon={<Power aria-hidden />} tone="mint" sub={coupons.length > 0 ? t('admin6.coupons.activeShare', { pct: Math.round((activeCount / coupons.length) * 100) }) : undefined} />
           <StatHero label={t('admin4.coupons.totalRedemptions')} value={totalRedemptions} icon={<History aria-hidden />} />
-          <StatHero label={t('admin4.coupons.categories')} value={new Set(coupons.map((c) => c.category).filter(Boolean)).size} icon={<Sparkles aria-hidden />} tone="mint" />
+          <StatHero label={t('admin4.coupons.categories')} value={new Set(coupons.map((c) => c.category).filter(Boolean)).size} icon={<Tag aria-hidden />} tone="mint" />
         </KpiGrid>
       )}
 
@@ -543,12 +549,11 @@ export function AdminCouponsView() {
             </div>
 
           {formError ? <p role="alert" className="text-base font-bold text-destructive">{formError}</p> : null}
-          <DialogFooter>
+          <DialogFooter className="sticky bottom-0 z-10 -mx-4 -mb-4 border-t border-sw-hairline bg-card px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <DialogClose asChild>
               <Button type="button" variant="outline" disabled={saving} className="min-h-12 flex-1 sm:flex-none">{t('common.cancel')}</Button>
             </DialogClose>
-            <Button arrowChip type="submit" disabled={saving} aria-busy={saving || undefined} className="min-h-12 flex-1 sm:flex-none">
-              {saving ? <Loader2 className="size-5 animate-spin" aria-hidden="true" /> : null}
+            <Button arrowChip type="submit" loading={saving} className="min-h-12 flex-1 sm:flex-none">
               {editing ? t('common.save') : t('coupon.create')}
             </Button>
           </DialogFooter>

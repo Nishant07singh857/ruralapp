@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
-import { Sparkles, ShieldCheck, AlertTriangle, Plus, X } from 'lucide-react'
+import { Bot, ShieldCheck, AlertTriangle, Plus, X } from 'lucide-react'
 import { api } from '@/lib/api-client'
 import { useAppStore } from '@/store/app-store'
 import { toast } from 'sonner'
@@ -210,7 +210,7 @@ export function AiOpsPanel({ variant }: { variant: Variant }) {
     <Card className="rounded-sheet border-sw-hairline shadow-none">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-          <Sparkles className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden /> {t('pubv2.ai.title')}
+          <Bot className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden /> {t('pubv2.ai.title')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">

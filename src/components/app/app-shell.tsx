@@ -56,7 +56,8 @@ const VoiceOperator = dynamic(() => import('@/components/app/common/voice-operat
 const PanelSettings = dynamic(() => import('@/components/app/layout/panel-settings').then(m => m.PanelSettings), { ssr: false })
 import { useAshaPanelEnabled } from '@/components/app/common/panel-config'
 import { performLogout } from '@/lib/client-session'
-import './pharmacy/pharmacy.css'
+// pharmacy.css loads with each panel's lazy views chunk, not on
+// auth screens (login CSS budget, senior-tester fix).
 const LoginScreen = dynamic(() => import('@/components/app/login').then(m => m.LoginScreen))
 const PharmacyRegisterScreen = dynamic(() => import('@/components/app/pharmacy-register').then(m => m.PharmacyRegisterScreen))
 const RegisterRequestScreen = dynamic(() => import('@/components/app/register-request').then(m => m.RegisterRequestScreen))
@@ -235,7 +236,7 @@ function AppShellInner({ hasSessionCookie, googleClientId, partnerRole }: AppShe
       <div className="sw-shell-bg flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center text-foreground" role="alert">
         <p className="text-xl font-semibold">ASHA panel abhi band hai</p>
         <p className="max-w-sm text-base text-muted-foreground">Admin ne ASHA panel band kiya hai. Aapka data surakshit hai — panel chalu hote hi sab waisa hi milega.</p>
-        <button type="button" onClick={() => { void performLogout() }} className="min-h-12 rounded-full bg-[#0b3b36] px-6 text-base font-semibold text-white outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">
+        <button type="button" onClick={() => { void performLogout() }} className="min-h-12 rounded-full bg-sw-forest px-6 text-base font-semibold text-white outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">
           {t('common.logout')}
         </button>
       </div>

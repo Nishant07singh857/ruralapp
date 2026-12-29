@@ -22,6 +22,13 @@ describe("classifyError", () => {
     expect(classifyError(new Error("Session expired, please login"))).toBe("auth");
   });
 
+  it("credentials: wrong login password is not a session expiry", () => {
+    const err = Object.assign(new Error("Invalid credentials"), { status: 401, code: "INVALID_CREDENTIALS" });
+    expect(classifyError(err)).toBe("credentials");
+    expect(friendlyError(err, { lang: "en" })).toContain("Email or password is incorrect");
+    expect(friendlyError(err, { lang: "en" })).not.toContain("session has ended");
+  });
+
   it("permission: 403 / FORBIDDEN", () => {
     expect(classifyError(Object.assign(new Error("no"), { status: 403 }))).toBe("permission");
     expect(classifyError(Object.assign(new Error("no"), { code: "FORBIDDEN" }))).toBe("permission");

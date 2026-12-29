@@ -64,7 +64,6 @@
     "prisma": "^6.19.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "recharts": "^2.15.4",
     "sharp": "^0.35.6",
     "sonner": "^2.0.6",
     "tailwind-merge": "^3.3.1",

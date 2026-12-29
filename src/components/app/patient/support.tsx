@@ -227,7 +227,7 @@ function TicketDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!sending) onOpenChange(o) }}>
-      <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
+      <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-2xl sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <LocalizedDialogClose />
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest pe-12">
@@ -297,20 +297,21 @@ function TicketDetailDialog({
                 {t('pat.ticketClosed')}
               </p>
             ) : (
-              <div className="flex items-end gap-2 border-t border-sw-hairline pt-4">
+              <div className="sticky bottom-0 flex items-end gap-2 border-t border-sw-hairline bg-card pt-4 pb-1">
                 <Textarea
                   rows={2}
                   value={reply}
                   onChange={(e) => setReply(e.target.value)}
                   placeholder={t('support.replyPlaceholder')}
                   aria-label={t('support.replyPlaceholder')}
-                  className="min-h-14 resize-none rounded-card"
+                  className="scroll-mb-24! min-h-14 resize-none rounded-card"
                   maxLength={4000}
                 />
                 <Button
                   size="icon"
                   className="shrink-0"
                   onClick={send}
+                  aria-busy={sending || undefined}
                   disabled={sending || !reply.trim()}
                   aria-label={t('support.send')}
                 >

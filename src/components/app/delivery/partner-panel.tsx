@@ -19,7 +19,7 @@ import { ArrowButton } from '@/components/design/arrow-button'
 import { Wallet, MapPin, Power, Banknote, Star, TriangleAlert, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { formatINR } from '@/lib/money'
-import { EmptyArt, LedgerRow, StatHero, cardClass, rise, safeNum, useInFlightGuard } from './ui'
+import { EmptyArt, LedgerRow, cardClass, rise, safeNum, useInFlightGuard } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
 import { fmtTime } from '@/components/app/common/format-date'
 import { parsePositiveRupees } from '@/components/app/common/validate'
@@ -286,16 +286,26 @@ export function PartnerPanel() {
         aria-label={t('pro3.del.earnings')}
       >
         <Eyebrow tone="lime">{t('pro3.del.earningsEyebrow')}</Eyebrow>
+        {/* Flat: aaj ka ank seedha forest par, card ke andar card nahi.
+            Ank ka size StatHero wala hi rakha hai. */}
         <div {...rise(0)} className="mt-3">
-          <StatHero
-            tone="mint"
-            icon={<Wallet className="h-5 w-5" aria-hidden />}
-            label={t('delivery.earningsToday')}
-            value={formatINR(summary.todayPaise)}
-            sub={t('pro3.del.deliveriesCount', { count: summary.deliveries })}
-            delta={summary.pendingPaise > 0 ? formatINR(summary.pendingPaise) : undefined}
-            deltaLabel={summary.pendingPaise > 0 ? t('delivery.pendingPayout') : undefined}
-          />
+          <p className="flex items-center gap-2 text-sm font-semibold leading-snug text-sw-cream/75">
+            <Wallet className="h-5 w-5 shrink-0 text-sw-lime" aria-hidden />
+            {t('delivery.earningsToday')}
+          </p>
+          <p className="sw-tabular mt-3 text-[clamp(1.75rem,6vw,2.375rem)] font-semibold leading-[1.05] tracking-[-0.02em] [overflow-wrap:anywhere]">
+            {formatINR(summary.todayPaise)}
+          </p>
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+            {summary.pendingPaise > 0 ? (
+              <span className="sw-tabular inline-flex items-center gap-1 rounded-full bg-sw-lime px-2.5 py-1 text-sm font-bold leading-tight text-sw-forest">
+                {formatINR(summary.pendingPaise)} {t('delivery.pendingPayout')}
+              </span>
+            ) : null}
+            <span className="text-sm leading-snug text-sw-cream/80">
+              {t('pro3.del.deliveriesCount', { count: summary.deliveries })}
+            </span>
+          </div>
         </div>
         {/* Period bars — cumulative windows, each labelled with its real total */}
         <div className="mt-5 space-y-3" role="img" aria-label={t('pro3.del.earnings')}>

@@ -1,28 +1,25 @@
 // firebase-messaging-sw.js
 // Service worker for Firebase Cloud Messaging (web push background notifications).
-// Loaded from `/` scope. Configured via env-exposed config.
-// NOTE: importScripts is used (compat build) because ES modules in SW are
-// not supported in all browsers and Next.js doesn't bundle this file.
+// Loaded from `/` scope via /sw.js importScripts.
+// Config must be injected as self.__firebase_config by the deployment;
+// there is deliberately NO hardcoded fallback project — an old project's
+// keys here would silently attach push to the wrong Firebase app.
+// Without config this file is a quiet no-op (no CDN download either).
 
-importScripts('https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js')
-importScripts('https://www.gstatic.com/firebasejs/10.7.0/firebase-messaging-compat.js')
-
-// FCM SW config — duplicated here because service workers can't read process.env.
-// Pull from window.__firebase_config if present, else fall back to defaults.
-// (These are public client keys, safe to expose.)
-const firebaseConfig = (self.__firebase_config && typeof self.__firebase_config === 'object')
+const firebaseConfig = (self.__firebase_config && typeof self.__firebase_config === 'object'
+  && self.__firebase_config.apiKey && self.__firebase_config.projectId)
   ? self.__firebase_config
-  : {
-      apiKey: 'AIzaSyBA7TE31UP5RfpnxWH89BMH3Xg6h0ysb_o',
-      authDomain: 'medical-82e36.firebaseapp.com',
-      projectId: 'medical-82e36',
-      storageBucket: 'medical-82e36.firebasestorage.app',
-      messagingSenderId: '610376817109',
-      appId: '1:610376817109:web:ad8c8c8614bf4963f5055c',
-      measurementId: 'G-R4PH8ZG20B',
-    }
+  : null
+
+if (firebaseConfig) {
+  // importScripts is used (compat build) because ES modules in SW are
+  // not supported in all browsers and Next.js doesn't bundle this file.
+  importScripts('https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js')
+  importScripts('https://www.gstatic.com/firebasejs/10.7.0/firebase-messaging-compat.js')
+}
 
 try {
+  if (!firebaseConfig) throw new Error('FCM not configured')
   firebase.initializeApp(firebaseConfig)
   const messaging = firebase.messaging()
 
@@ -67,5 +64,5 @@ try {
   })
 } catch (e) {
   // FCM not initialized — service worker still functional for other uses
-  console.warn('[firebase-messaging-sw] init failed:', e)
+  // Quiet: unconfigured push is a supported state, not an error.
 }

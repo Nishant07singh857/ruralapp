@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import {
   Package, RefreshCw, Plus, Minus, AlertTriangle, Search, Pill, PlusCircle, MoreHorizontal,
-  Loader2, CalendarClock, UploadCloud,
+  Loader2, CalendarClock, UploadCloud, Check,
 } from 'lucide-react'
 import {
   ErrorState, AvailabilityPill, Currency, Freshness,
@@ -209,7 +209,7 @@ export function PhInventory() {
             size={72}
             label={`${totalSkus > 0 ? Math.round((healthy / totalSkus) * 100) : 0}%`}
           />
-          <div className="min-w-[220px] flex-1 space-y-3">
+          <div className="min-w-0 flex-1 basis-full space-y-3 min-[600px]:basis-auto">
             <dl className="grid grid-cols-2 gap-3 text-base sm:grid-cols-4">
               {stats.map((st) => (
                 <div key={st.label} className="min-w-0">
@@ -447,7 +447,7 @@ export function PhInventory() {
               {t('common.cancel')}
             </Button>
             <Button onClick={submitAdjust} disabled={adjusting}>
-              {adjusting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckSmall />}
+              {adjusting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Check className="h-4 w-4" aria-hidden />}
               {t('pro3.pharm.save')}
             </Button>
           </DialogFooter>
@@ -455,8 +455,4 @@ export function PhInventory() {
       </Dialog>
     </div>
   )
-}
-
-function CheckSmall() {
-  return <span className="font-bold leading-none">✓</span>
 }

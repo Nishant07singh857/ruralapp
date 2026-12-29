@@ -38,7 +38,7 @@ export function PhSettings() {
   const initials = session?.name.trim().split(/\s+/).map((n) => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'S'
 
   return (
-    <div className="ph-sec min-w-0 space-y-4 pb-10 text-sw-ink">
+    <div className="ph-sec min-w-0 space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead eyebrow={t('app.name')} title={t('common.settings')} />
 
       {/* Account */}
@@ -95,7 +95,7 @@ export function PhSettings() {
           </span>
           <span
             aria-hidden
-            className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150 ${largeText ? 'bg-[#0b3b36] dark:bg-sw-lime' : 'bg-sw-sage dark:bg-white/15'}`}
+            className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150 ${largeText ? 'bg-[var(--sw-forest)] dark:bg-sw-lime' : 'bg-sw-sage dark:bg-white/15'}`}
           >
             <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all duration-150 ${largeText ? 'start-[22px]' : 'start-0.5'}`} />
           </span>

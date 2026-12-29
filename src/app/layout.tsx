@@ -95,7 +95,7 @@ export const metadata: Metadata = {
 
 // viewportFit cover: env(safe-area-inset-*) is non-zero on notched
 // phones, so bottom nav / mic / chat / toast clear the home indicator.
-export const viewport: Viewport = { themeColor: "#0b3b36", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#0b3b36", width: "device-width", initialScale: 1, viewportFit: "cover", interactiveWidget: "resizes-content" };
 
 // Available font files (build-time fetched, may be absent offline)
 // baked into the pre-paint preload script below.

@@ -261,6 +261,8 @@
   --sw-cream: #faf7f0;
   --sw-mint: #e3efe7;
   --sw-forest: #0b3b36;
+  --sw-forest-soft: #0e463f; /* gradient top stop, primary CTA only */
+  --sw-lime-soft: #f0d18c; /* gradient top stop, gold CTA only */
   --sw-forest-deep: #072a26;
   --sw-lime: #e8c476; /* premium gold tint, accent only — ink on it 10.12:1, never body text on ivory */
   --sw-olive: #7a560f; /* dark gold eyebrow/accent: 6.20:1 ivory, 6.63:1 white, 5.61:1 mint, 5.89:1 sage — AA small text on every light field (re-audit 6: #8a6414 was borderline) */
@@ -513,6 +515,7 @@ button:not([data-slot="radio-group-item"]):not([data-slot="checkbox"]):not([data
 }
 
 /* ---- Global component polish (single consolidated layer) ---- */
+[data-slot="card"][data-variant="flat"] { box-shadow: none; border-color: transparent; }
 [data-slot="card"] { border-radius: var(--radius-card); box-shadow: var(--shadow-parcha); transition: box-shadow var(--sw-motion-base) var(--ease-premium), transform var(--sw-motion-base) var(--ease-premium), border-color var(--sw-motion-fast) ease; }
 @media (hover: hover) {
   /* Only interactive cards lift; static cards stay flat (no template tell). */
@@ -675,6 +678,13 @@ pre, code { overflow-wrap: anywhere; }
 [data-slot="popover-content"], [data-slot="dropdown-menu-content"],
 [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"] {
   max-width: calc(100vw - 1rem);
+}
+/* Keyboard-aware forms (Playbook 09): when the on-screen keyboard or
+   the fixed bottom nav would cover a field, scroll-into-view stops
+   clear of both. interactiveWidget=resizes-content (layout viewport)
+   shrinks the layout viewport instead of overlaying it. */
+input, select, textarea, [contenteditable="true"] {
+  scroll-margin-block: 5rem calc(var(--sw-bottom-nav-h, 4.75rem) + 1rem);
 }
 /* Tables scroll inside their card on phones instead of crushing. */
 [data-slot="table-container"] { overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }

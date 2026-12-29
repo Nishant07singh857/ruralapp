@@ -187,7 +187,7 @@ describe('items 37/27/41/43: CI workflow active and runnable', () => {
     // CI uses script defaults (no divergent env override); measured
     // numbers documented in ci.yml comments + docs/PERF_10OF10.md.
     expect(ci()).toContain('check:bundle')
-    expect(src('scripts/check-bundle.mjs')).toContain('|| 1870')
+    expect(src('scripts/check-bundle.mjs')).toContain('|| 1930') // re-baselined 2026-12-28 after recharts removal, reason in script
     expect(src('scripts/check-bundle.mjs')).toContain('|| 300')
   })
 })

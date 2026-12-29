@@ -175,8 +175,8 @@ async function voiceOrderHandler(req: NextRequest) {
   // 1. Transcribe with ASR
   let transcription = ''
   try {
-    const ZAI = (await import('z-ai-web-dev-sdk')).default
-    const zai = await ZAI.create()
+    const { getZaiClient } = await import('@/lib/ai-client')
+    const zai = await getZaiClient()
     const asrResp: any = await zai.audio.asr.create({
       file_base64: audioBuffer!.toString('base64'),
     })
@@ -205,8 +205,8 @@ async function voiceOrderHandler(req: NextRequest) {
 
   // 2. Identify intent with LLM
   try {
-    const ZAI = (await import('z-ai-web-dev-sdk')).default
-    const zai = await ZAI.create()
+    const { getZaiClient } = await import('@/lib/ai-client')
+    const zai = await getZaiClient()
     const completion = await zai.chat.completions.create({
       messages: [
         { role: 'system', content: INTENT_PROMPT },

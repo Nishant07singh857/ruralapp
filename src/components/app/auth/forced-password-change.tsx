@@ -212,7 +212,7 @@ export function ForcedPasswordChangeScreen() {
               showLabel={t('auth.forcedPw.show')}
               hideLabel={t('auth.forcedPw.hide')}
             />
-            <button type="submit" disabled={busy} className={authPrimaryCls}>
+            <button type="submit" disabled={busy} aria-busy={busy || undefined} className={authPrimaryCls}>
               {busy
                 ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
                 : <KeyRound className="h-5 w-5" aria-hidden />}

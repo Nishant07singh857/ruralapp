@@ -77,7 +77,8 @@ describe("auth no-overlap", () => {
     }
     // Panel audit 2026-12-24: pastel gradient/circles = AI tell.
     // Flat solid background + solid card, no gradient, no blur.
-    expect(chrome).toContain("bg-[#faf7f0]");
+    // Playbook panel round: exact-duplicate hex -> token var (same colour).
+    expect(chrome).toContain("bg-[var(--sw-cream)]");
     expect(chrome).not.toContain("linear-gradient");
     expect(chrome).not.toContain("backdrop-blur");
   });

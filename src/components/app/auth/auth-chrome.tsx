@@ -23,13 +23,13 @@ import { supportContact } from '@/lib/legal-entity'
 /** Flat premium background (panel audit: pastel gradient + circles
  *  read as an AI tell): solid ivory in light, solid night green in
  *  dark, solid card — no gradient, no orbs, no glass blur. */
-export const authPageCls = 'relative flex min-h-dvh flex-col bg-[#faf7f0] text-sw-ink dark:bg-[#071f1b]'
+export const authPageCls = 'relative flex min-h-dvh flex-col bg-[var(--sw-cream)] text-sw-ink dark:bg-background'
 
 /** Rounded-rect input (14px) with a soft focus glow.
  *  Border is --input (≥3:1 vs ivory/white, WCAG 1.4.11), not the
  *  decorative hairline (~1.3:1) — audit A-12. */
 export const authInputCls =
-  'h-12 min-w-0 rounded-[0.75rem] border border-input bg-white px-4 dark:bg-[#0d2f2a] dark:text-[#faf7f0] text-base shadow-none transition duration-200 ease-out placeholder:font-normal placeholder:text-sw-muted/65 hover:border-sw-olive focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)] focus-visible:ring-0'
+  'h-12 min-w-0 rounded-[0.75rem] border border-input bg-white px-4 dark:bg-[#0d2f2a] dark:text-[var(--sw-cream)] text-base shadow-none transition duration-200 ease-out placeholder:font-normal placeholder:text-sw-muted/65 hover:border-sw-olive focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)] focus-visible:ring-0'
 
 /** Black pill primary with lift + press feedback. */
 export const authPrimaryCls =

@@ -1717,6 +1717,8 @@ model Invoice {
 model PartnerSettlement {
   @@index([partnerType, periodStart])
   @@index([status])
+  @@index([doctorId])
+  @@index([labId])
   @@unique([partnerType, doctorId, cycleKey])
   @@unique([partnerType, labId, cycleKey])
   id                    String    @id @default(cuid())
@@ -1767,6 +1769,8 @@ model PartnerSettlementLine {
 model PartnerPayout {
   @@index([partnerType, createdAt])
   @@index([status])
+  @@index([doctorId])
+  @@index([labId])
   id             String            @id @default(cuid())
   settlementId   String            @unique
   settlement     PartnerSettlement @relation(fields: [settlementId], references: [id])
@@ -1790,6 +1794,8 @@ model PartnerPayout {
 }
 
 model PartnerPayoutLedgerEntry {
+  @@index([doctorId])
+  @@index([labId])
   @@index([settlementId])
   @@index([payoutId])
   @@index([partnerType, createdAt])

@@ -129,7 +129,7 @@ export function GoogleOption({
         </div>
       )}
       {googleClientId ? (
-        <button type="button" disabled={busy} onClick={() => void google()} className="pressable flex min-h-14 w-full flex-nowrap items-center justify-center gap-x-3 rounded-[0.75rem] border border-input bg-white px-4 py-2 text-center text-base font-bold leading-snug text-sw-ink shadow-[0_14px_28px_-20px_rgba(11,59,54,0.6)] outline-none transition duration-200 ease-out hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 active:scale-[0.98] disabled:opacity-60">
+        <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void google()} className="pressable flex min-h-14 w-full flex-nowrap items-center justify-center gap-x-3 rounded-[0.75rem] border border-input bg-white px-4 py-2 text-center text-base font-bold leading-snug text-sw-ink shadow-[0_14px_28px_-20px_rgba(11,59,54,0.6)] outline-none transition duration-200 ease-out hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 active:scale-[0.98] disabled:opacity-60">
           {busy ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden /> : <GoogleMark />}
           <span className="min-w-0 whitespace-nowrap">{labels.google}</span>
         </button>
@@ -161,12 +161,9 @@ export function GoogleOption({
         // Report §4: a lone "G" read as a broken button. This is a
         // plainly-labelled note box (heading + explanation), not a
         // control — nothing here is tappable or looks tappable.
-        <div role="note" className="w-full rounded-[0.75rem] border border-dashed border-input bg-white/50 px-4 py-3 text-center dark:bg-white/5">
-          <p className="flex items-center justify-center gap-2 text-sm font-bold text-sw-forest">
-            <GoogleMark /> {labels.google}: {labels.googleSoon}
-          </p>
-          <p className="mt-1 text-sm leading-relaxed text-sw-muted">{labels.googleSoonNote}</p>
-        </div>
+        <p role="note" className="flex items-center justify-center gap-2 text-center text-sm leading-relaxed text-sw-muted">
+          <GoogleMark /> {labels.google}: {labels.googleSoon}
+        </p>
       )}
     </div>
   )

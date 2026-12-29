@@ -70,11 +70,11 @@ export function PublicHeader() {
   return (
     <>
     <header
-      className={`sticky top-0 z-40 border-b bg-sw-cream/80 pt-safe dark:bg-[#071f1b]/85 text-sw-ink backdrop-blur-xl backdrop-saturate-150 transition-shadow duration-300 ease-out ${
+      className={`sticky top-0 z-40 border-b bg-sw-cream/80 pt-safe dark:bg-background/85 text-sw-ink backdrop-blur-xl backdrop-saturate-150 transition-shadow duration-300 ease-out ${
         scrolled ? 'border-sw-hairline shadow-[0_18px_36px_-28px_rgba(11,59,54,0.55)]' : 'border-sw-hairline/60'
       }`}
     >
-      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-5 py-1 sm:gap-x-4 sm:px-6 sm:py-2.5 lg:px-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-1 sm:gap-x-4 sm:px-6 sm:gap-x-4 sm:px-6 sm:py-2.5 lg:px-8">
         <Link
           href="/"
           prefetch={false}
@@ -119,7 +119,8 @@ export function PublicHeader() {
         </button>
         {/* Phone: language stays visible in the main row (compact
             header, re-audit: the old 3-row sticky bar ate ~190px). */}
-        <LanguageMenu align="center" className="ms-auto shrink-0 xl:hidden [&>button]:min-h-11 [&>button]:max-w-[9.5rem] [&>button]:px-2.5 max-[380px]:[&_svg:first-child]:hidden" />
+        <VoiceNavButton surface="public" align="end" className="ms-auto shrink-0 xl:hidden [&_button]:h-11 [&_button]:min-h-11 [&_button]:min-w-11" />
+        <LanguageMenu align="center" className="shrink-0 xl:hidden [&>button]:min-h-11 [&>button]:max-w-[9.5rem] [&>button]:px-2.5 max-[380px]:[&_svg:first-child]:hidden" />
         {/* prefetch off: /login pulls the whole AppShell chunk set;
             prefetching it from every public page competed with LCP
             on Slow 4G (~64 KB unused JS in Lighthouse). */}
@@ -144,7 +145,7 @@ export function PublicHeader() {
         label always visible; the old scrolling rail showed ~1.3
         chips and clipped the active label mid-word. Voice / large
         text / theme sit in a quiet toolbar under the grid. */}
-    <div className="border-b border-sw-hairline/70 bg-sw-cream text-sw-ink dark:bg-[#071f1b] xl:hidden">
+    <div className="border-b border-sw-hairline/70 bg-sw-cream text-sw-ink dark:bg-background xl:hidden">
       {/* Fix round 5: the active state is a pill behind the ICON only
           (Material-style indicator), never a tall oval behind icon +
           label — "Medicines"/"Pharmacy" spilled across that oval's
@@ -154,7 +155,7 @@ export function PublicHeader() {
           pre-hero chrome drops from ~194px to ~165px. */}
       {/* Same nav grid on EVERY page incl. home (report §4: mobile
           header consistency) — home no longer drops navigation. */}
-      <nav aria-label={t('pub.aria.nav')} className="mx-auto grid max-w-2xl grid-cols-5 px-2 pt-1">
+      <nav aria-label={t('pub.aria.nav')} className="mx-auto grid max-w-2xl grid-cols-7 px-1 py-1">
         {nav.map((i) => {
           const active = pathname === i.href || (i.href !== '/' && pathname?.startsWith(`${i.href}/`))
           return (
@@ -179,29 +180,23 @@ export function PublicHeader() {
             </Link>
           )
         })}
-      </nav>
-      <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0 px-4 pb-1">
-        <span className="flex items-center gap-1.5">
-          <VoiceNavButton surface="public" align="end" className="[&_button]:h-11 [&_button]:min-h-11 [&_button]:min-w-11" />
-          <span aria-hidden className="text-xs font-semibold text-sw-muted">{t('pubv2.voiceLabel')}</span>
+        <span className="flex flex-col items-center justify-center gap-0.5">
+          <LargeTextToggle label={t('a11y.largeText')} className="h-11 w-11 border-0 bg-transparent shadow-none" />
+          <span aria-hidden className="-mt-1 text-[11px] font-semibold leading-tight text-sw-muted">{t('a11y.largeTextShort')}</span>
         </span>
-        <span className="flex items-center gap-1.5">
-          <LargeTextToggle label={t('a11y.largeText')} className="h-11 w-11" />
-          <span aria-hidden className="text-xs font-semibold text-sw-muted">{t('a11y.largeText')}</span>
-        </span>
-        <span className="flex items-center gap-1.5">
+        <span className="flex flex-col items-center justify-center gap-0.5">
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={t('pubv2.toggleTheme')}
             aria-pressed={theme === 'dark'}
-            className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-input bg-sw-card text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+            className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
           >
             {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
           </button>
-          <span aria-hidden className="text-xs font-semibold text-sw-muted">{t('theme.label')}</span>
+          <span aria-hidden className="-mt-1 text-[11px] font-semibold leading-tight text-sw-muted">{t('theme.label')}</span>
         </span>
-      </div>
+      </nav>
     </div>
     </>
   )
@@ -249,7 +244,7 @@ export function PublicFooter() {
   const entity = legalEntityDetails()
   const support = supportContact()
   return (
-    <footer className="relative mt-4 overflow-hidden rounded-t-[2.5rem] border-t-2 border-sw-lime/60 bg-[linear-gradient(180deg,#0b3b36,#06231f)] px-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-8 text-white sm:px-6 sm:pb-12 sm:pt-14 lg:px-8">
+    <footer className="relative mt-4 overflow-hidden rounded-t-[2.5rem] border-t-2 border-sw-lime/60 bg-[linear-gradient(180deg,var(--sw-forest),#06231f)] px-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-8 text-white sm:px-6 sm:pb-12 sm:pt-14 lg:px-8">
       <div className="relative mx-auto max-w-7xl">
         {/* Phones (re-audit 5): services + partner side by side and
             legal collapsed behind one disclosure — the old single

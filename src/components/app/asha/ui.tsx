@@ -6,7 +6,7 @@
 // me band ho jata hai).
 
 import * as React from 'react'
-import { AlertTriangle, Check, CloudOff, RefreshCw, Wifi, X } from 'lucide-react'
+import { Check, CloudOff, Loader2, RefreshCw, TriangleAlert, Wifi, X } from 'lucide-react'
 import { useAppStore, type Lang } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { chooseLanguage } from '@/components/app/layout/language-picker'
@@ -203,7 +203,7 @@ export function SyncBanner() {
 }
 
 const RESULT_STYLES: Record<AshaResult, string> = {
-  RED: 'bg-destructive text-white',
+  RED: 'bg-destructive text-destructive-foreground',
   YELLOW: 'bg-amber-400 text-amber-950',
   GREEN: 'bg-sw-forest text-sw-lime',
 }
@@ -239,7 +239,7 @@ export function ErrorBlock({ onRetry }: { onRetry: () => void }) {
       className="flex flex-col items-center gap-3 rounded-sheet border border-destructive/30 bg-sw-card px-6 py-10 text-center"
     >
       <span aria-hidden className="flex size-16 items-center justify-center rounded-full bg-sw-sage text-destructive">
-        <AlertTriangle className="h-8 w-8" />
+        <TriangleAlert className="h-8 w-8" />
       </span>
       <p className="text-xl font-bold text-sw-ink">{t('common.error')}</p>
       <p className="max-w-sm text-lg leading-snug text-sw-muted">{t('asha.errorBody')}</p>
@@ -269,23 +269,27 @@ export function EmptyBlock({ title, body }: { title: string; body?: string }) {
 
 /** Ek screen ka ek bada primary kaam. */
 export function PrimaryButton({
-  children, onClick, disabled, className,
+  children, onClick, disabled, loading, className,
 }: {
   children: React.ReactNode
   onClick?: () => void
   disabled?: boolean
+  /** Kaam chal raha hai: spinner + aria-busy + disabled (shabd caller badalta hai). */
+  loading?: boolean
   className?: string
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={disabled}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={cn(
-        'sw-press flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-sw-forest px-6 text-xl font-bold text-sw-lime shadow-lift outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 disabled:opacity-50 sm:w-auto sm:min-w-64',
+        'sw-press flex min-h-14 w-full scroll-mb-24 items-center justify-center gap-2 rounded-full bg-sw-forest px-6 text-xl font-bold text-sw-lime shadow-lift outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 disabled:opacity-50 sm:w-auto sm:min-w-64',
         className,
       )}
     >
+      {loading ? <Loader2 className="h-6 w-6 shrink-0 animate-spin" aria-hidden /> : null}
       {children}
     </button>
   )
@@ -332,7 +336,7 @@ export function YesNo({
         className={cn(
           'sw-press flex min-h-14 items-center justify-center gap-2 rounded-card text-xl font-bold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60',
           value === true
-            ? 'bg-destructive text-white shadow-lift'
+            ? 'bg-destructive text-destructive-foreground shadow-lift'
             : 'border border-sw-hairline bg-sw-card text-sw-ink hover:bg-sw-sage',
         )}
       >
@@ -358,13 +362,14 @@ export function YesNo({
 }
 
 export function NumberField({
-  label, value, onChange, inputMode = 'numeric', step,
+  label, value, onChange, inputMode = 'numeric', step, enterKeyHint = 'next',
 }: {
   label: string
   value: string
   onChange: (v: string) => void
   inputMode?: 'numeric' | 'decimal'
   step?: string
+  enterKeyHint?: 'next' | 'done' | 'go' | 'search' | 'send'
 }) {
   return (
     <label className="block min-w-0">
@@ -374,15 +379,16 @@ export function NumberField({
         inputMode={inputMode}
         step={step}
         value={value}
+        enterKeyHint={enterKeyHint}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-14 w-full rounded-card border border-input bg-sw-card px-4 text-2xl font-bold text-sw-ink outline-none focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
+        className="min-h-14 w-full scroll-mb-32 rounded-card border border-input bg-sw-card px-4 text-2xl font-bold text-sw-ink outline-none focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
       />
     </label>
   )
 }
 
 export function TextField({
-  label, value, onChange, type = 'text', placeholder, autoComplete,
+  label, value, onChange, type = 'text', placeholder, autoComplete, enterKeyHint = 'next',
 }: {
   label: string
   value: string
@@ -390,6 +396,7 @@ export function TextField({
   type?: string
   placeholder?: string
   autoComplete?: string
+  enterKeyHint?: 'next' | 'done' | 'go' | 'search' | 'send'
 }) {
   return (
     <label className="block min-w-0">
@@ -399,8 +406,9 @@ export function TextField({
         value={value}
         placeholder={placeholder}
         autoComplete={autoComplete}
+        enterKeyHint={type === 'date' ? undefined : enterKeyHint}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-14 w-full rounded-card border border-input bg-sw-card px-4 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
+        className="min-h-14 w-full scroll-mb-32 rounded-card border border-input bg-sw-card px-4 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
       />
     </label>
   )

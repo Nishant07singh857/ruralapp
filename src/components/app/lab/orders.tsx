@@ -298,7 +298,7 @@ export function LabOrdersQueue() {
             )
             const canUpload = o.status === 'PROCESSING' || o.status === 'REPORT_READY'
             return (
-              <li key={o.id} className={`${cardClass} ${riseClass} transition-[box-shadow,transform] duration-200 hover:shadow-[0_18px_38px_-22px_rgb(11_61_42/0.35)]`}>
+              <li key={o.id} className={`${cardClass} ${riseClass} transition-[box-shadow,transform] duration-200 hover:shadow-lift`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
                     <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
@@ -319,7 +319,7 @@ export function LabOrdersQueue() {
                   />
                 </div>
 
-        <div className="mt-5 rounded-card bg-sw-sage/70 px-4 py-4">
+        <div className="mt-5 border-t border-sw-hairline pt-4">
                   <PipelineTrack status={o.status} labelOf={(st) => t(`lab.status.${st}`) || st} />
                   <p className="mt-3 flex flex-wrap items-center gap-2 text-base text-sw-muted">
                     <Clock className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden="true" />
@@ -332,14 +332,14 @@ export function LabOrdersQueue() {
                 </div>
 
                 {o.hasReport ? (
-          <div className="relative mt-4 overflow-hidden rounded-card border border-sw-hairline bg-sw-card">
-            <div className="flex items-center justify-between gap-3 bg-sw-forest px-4 py-2.5 text-sw-cream">
+          <div className="mt-4 border-t border-sw-hairline pt-4">
+            <div className="flex items-center justify-between gap-3 text-sw-forest">
                       <span className="min-w-0 truncate text-base font-bold">{t('pro3.lab.report')} · {o.orderCode}</span>
                       <span aria-hidden="true" className="shrink-0 rounded-full bg-sw-lime px-3 py-0.5 text-sm font-bold text-sw-forest">
                         {t('lab.reportUploaded')}
                       </span>
                     </div>
-                    <p className="px-4 py-3 text-base leading-relaxed text-sw-muted">
+                    <p className="mt-1.5 text-base leading-relaxed text-sw-muted">
                       {o.test?.name || '—'} · {o.patient?.name || t('pro3.lab.patient')} · {t('v6.lab.reportReadyHint')}
                     </p>
                   </div>
@@ -470,7 +470,7 @@ export function LabOrdersQueue() {
 
                 {expanded && (
                   <>
-          <div className="mt-4 grid gap-4 rounded-card bg-sw-sage p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 sm:grid-cols-2 sm:p-5">
+          <div className="mt-4 grid gap-4 bg-sw-sage p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 sm:grid-cols-2 sm:p-5">
                     {o.status === 'BOOKED' && (
                       <Field
                         id={`collector-${o.id}`}

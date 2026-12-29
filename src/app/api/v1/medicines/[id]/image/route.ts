@@ -4,11 +4,10 @@ import { ok, notFound, badRequest, forbidden, sessionGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { validateAndSanitiseUpload } from '@/lib/upload-validation'
-import { writeFile, mkdir } from 'fs/promises'
-import path from 'path'
 import crypto from 'crypto'
 import { z } from 'zod'
 import { parseParams, idSchema } from '@/lib/validation'
+import { putPublicObject, StorageNotConfigured } from '@/lib/storage'
 
 const paramsSchema = z.object({ id: idSchema })
 
@@ -63,12 +62,25 @@ async function uploadHandler(req: NextRequest, { params }: { params: Promise<{ i
   })
   if (!validated.ok) return badRequest(validated.error)
 
-  const dir = path.join(process.cwd(), 'public', 'generated', 'medicines')
-  await mkdir(dir, { recursive: true })
+  // Object storage, not local disk: Render's filesystem is ephemeral,
+  // so public/generated writes vanished on restart/redeploy.
   const hash = crypto.createHash('sha256').update(validated.upload.body).digest('hex').slice(0, 16)
   const filename = `${medicine.id}-${hash}.${validated.upload.ext}`
-  await writeFile(path.join(dir, filename), validated.upload.body)
-  const imageUrl = `/generated/medicines/${filename}`
+  let imageUrl: string
+  try {
+    const stored = await putPublicObject({
+      bucket: 'medicine-images',
+      key: filename,
+      body: validated.upload.body,
+      contentType: validated.upload.contentType,
+    })
+    imageUrl = stored.url
+  } catch (e) {
+    if (e instanceof StorageNotConfigured) {
+      return badRequest('Image storage is not configured on the server. Configure S3 or Supabase storage.')
+    }
+    throw e
+  }
 
   const updated = await db.medicine.update({ where: { id }, data: { imageUrl } })
 

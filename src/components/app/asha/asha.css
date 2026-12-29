@@ -32,7 +32,10 @@
   }
 }
 
-.dark .ph-sec .text-sw-muted { color: #b9cdb4; }
+/* Dark muted yahan nahi: pharmacy.css ka brighter #cfe0c8 chale
+   (asha.css baad mein import hota hai, purani halki line use daba
+   deti thi). Placeholder line rakhi hai — pharmacy sirf input
+   cover karta hai, textarea ke liye yehi dark rang hai. */
 .dark .ph-sec input::placeholder,
 .dark .ph-sec textarea::placeholder { color: #9db8a4; opacity: 1; }
 .ph-sec input::placeholder,

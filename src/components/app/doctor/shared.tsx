@@ -62,7 +62,7 @@ export const focusRing =
   'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50'
 
 export const cardClass =
-  'rounded-card border border-sw-hairline bg-sw-card p-[18px] sm:p-5'
+  'rounded-card border border-sw-hairline bg-sw-card p-4 sm:p-5'
 
 /** Secondary pill action (48px). Primary actions use ArrowButton (56px). */
 export const pillButtonClass = `inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest hover:bg-sw-sage transition-[color,background-color,border-color,transform] duration-200 ease-out motion-safe:active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50 ${focusRing}`

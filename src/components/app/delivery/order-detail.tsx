@@ -115,6 +115,7 @@ export function DeliveryOrderDetail() {
   const setView = useAppStore((s) => s.setView)
   const [order, setOrder] = React.useState<Order | null>(null)
   const [loading, setLoading] = React.useState(true)
+  const [refreshing, setRefreshing] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [busy, setBusy] = React.useState(false)
   const [otp, setOtp] = React.useState('')
@@ -126,10 +127,11 @@ export function DeliveryOrderDetail() {
   const guard = useInFlightGuard()
   const loadSeq = React.useRef(0)
 
-  const load = React.useCallback(async (initial = false) => {
+  const load = React.useCallback(async (initial = false, manual = false) => {
     if (!id) return
     const seq = ++loadSeq.current
     if (initial) setLoading(true)
+    if (manual) setRefreshing(true)
     try {
       const data = await api.get<{ order: Order }>(`/delivery/orders/${encodeURIComponent(id)}`)
       if (loadSeq.current !== seq) return
@@ -140,7 +142,7 @@ export function DeliveryOrderDetail() {
       setError(friendlyError(e))
       if (initial) toast.error(friendlyError(e))
     } finally {
-      if (loadSeq.current === seq) setLoading(false)
+      if (loadSeq.current === seq) { setLoading(false); setRefreshing(false) }
     }
   }, [id])
 
@@ -204,8 +206,8 @@ export function DeliveryOrderDetail() {
         title={t('common.error')}
         description={error}
         action={
-          <ArrowButton onClick={() => void load()}>
-            <RefreshCw className="h-5 w-5" aria-hidden /> {t('common.retry')}
+          <ArrowButton onClick={() => void load(false, true)} disabled={refreshing} aria-busy={refreshing || undefined}>
+            <RefreshCw className={refreshing ? 'h-5 w-5 motion-safe:animate-spin' : 'h-5 w-5'} aria-hidden /> {t('common.retry')}
           </ArrowButton>
         }
       />
@@ -232,18 +234,23 @@ export function DeliveryOrderDetail() {
       {error && order ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3">
           <p className="text-base font-semibold text-destructive">{error}</p>
-          <button type="button" onClick={() => void load()} className={pillOutlineClass}>{t('common.retry')}</button>
+          <button type="button" onClick={() => void load(false, true)} disabled={refreshing} aria-busy={refreshing || undefined} className={pillOutlineClass}>
+            {refreshing ? <RefreshCw className="h-5 w-5 motion-safe:animate-spin" aria-hidden /> : null}
+            {t('common.retry')}
+          </button>
         </div>
       ) : null}
       <div className="flex items-center justify-between gap-3">
         <BackButton onClick={() => setView('del-orders')}>{t('common.back')}</BackButton>
         <button
           type="button"
-          onClick={() => void load()}
+          onClick={() => void load(false, true)}
+          disabled={refreshing}
+          aria-busy={refreshing || undefined}
           aria-label={t('common.refresh')}
           className={refreshPillClass}
         >
-          <RefreshCw className="h-5 w-5 motion-safe:transition-transform motion-safe:group-active:rotate-180" aria-hidden />
+          <RefreshCw className={refreshing ? 'h-5 w-5 motion-safe:animate-spin' : 'h-5 w-5 motion-safe:transition-transform motion-safe:group-active:rotate-180'} aria-hidden />
           <span className="hidden sm:inline">{t('common.refresh')}</span>
         </button>
       </div>
@@ -478,7 +485,7 @@ export function DeliveryOrderDetail() {
 
       {/* Action zone: sticky on phone so the primary CTA stays under the thumb */}
       <section
-        className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 rounded-card border border-sw-hairline bg-sw-card/95 p-5 shadow-[0_12px_32px_-20px_rgb(11_61_42/0.35)] sm:p-6 min-[600px]:bottom-4"
+        className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 rounded-card border border-sw-hairline bg-sw-card/95 p-5 shadow-parcha sm:p-6 min-[600px]:bottom-4"
         aria-label={t('delivery.statusActions')}
       >
         <Eyebrow>{t('delivery.statusActions')}</Eyebrow>

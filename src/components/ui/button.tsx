@@ -18,8 +18,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "rounded-full bg-[linear-gradient(180deg,#0e463f,var(--sw-forest))] text-sw-cream shadow-[0_14px_28px_-14px_rgba(11,59,54,0.65),inset_0_1px_0_rgba(255,255,255,0.14)] hover:bg-sw-forest-deep",
-        lime: "rounded-full bg-[linear-gradient(180deg,#f0d18c,var(--sw-lime))] text-sw-ink shadow-[0_14px_28px_-14px_rgba(198,146,42,0.7),inset_0_1px_0_rgba(255,255,255,0.5)] hover:brightness-[1.03]",
+        default: "rounded-full bg-[linear-gradient(180deg,var(--sw-forest-soft),var(--sw-forest))] text-sw-cream shadow-[0_14px_28px_-14px_rgba(11,59,54,0.65),inset_0_1px_0_rgba(255,255,255,0.14)] hover:bg-sw-forest-deep",
+        lime: "rounded-full bg-[linear-gradient(180deg,var(--sw-lime-soft),var(--sw-lime))] text-sw-ink shadow-[0_14px_28px_-14px_rgba(198,146,42,0.7),inset_0_1px_0_rgba(255,255,255,0.5)] hover:brightness-[1.03]",
         destructive:
           "rounded-full bg-destructive text-destructive-foreground hover:opacity-90 focus-visible:ring-destructive/30",
         outline:

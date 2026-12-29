@@ -4,6 +4,7 @@
 // is a lazy chunk fetched on first navigation (skeleton while loading),
 // so a rural phone on 4G does not download OCR/voice/labs/care-plan code
 // to see the home screen. Previously all 28 views were one static chunk.
+import '@/components/app/pharmacy/pharmacy.css'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useAppStore } from '@/store/app-store'
@@ -13,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import './patient.css'
 
 // Clevaro skeleton shaped like the account screens it precedes:
-// ✦ eyebrow line, editorial headline, supporting line, then hairline
+// eyebrow line, editorial headline, supporting line, then hairline
 // cards on cream. Presentation only — lazy-loading logic is unchanged.
 function ViewSkeleton() {
   const t = useT()

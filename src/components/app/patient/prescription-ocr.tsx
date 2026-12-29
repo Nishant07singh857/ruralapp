@@ -28,7 +28,7 @@ import {
   ArrowLeft,
   FileImage,
   AlertTriangle,
-  Sparkles,
+  ScanLine,
   Pill,
   Save,
 } from 'lucide-react'
@@ -324,7 +324,9 @@ export function PrescriptionOcrView() {
             />
             <div className="flex flex-col items-center gap-3 text-sw-muted">
               {preview ? (
-                <Image src={preview} alt={t('pat2.rx.previewAlt')} width={320} height={256} sizes="(max-width: 640px) 100vw, 320px" className="h-auto max-h-72 w-auto max-w-full rounded-card border border-sw-hairline object-contain" unoptimized />
+                <span className="block aspect-[5/4] max-h-72 w-full max-w-xs overflow-hidden rounded-card border border-sw-hairline">
+                  <Image src={preview} alt={t('pat2.rx.previewAlt')} width={320} height={256} sizes="(max-width: 640px) 100vw, 320px" className="h-full w-full object-contain" unoptimized />
+                </span>
               ) : (
                 <div className="flex size-20 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
                   <Upload className="h-10 w-10" aria-hidden />
@@ -349,9 +351,9 @@ export function PrescriptionOcrView() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <ArrowButton onClick={extract} disabled={!file || extracting}>
+            <ArrowButton onClick={extract} aria-busy={extracting || undefined} disabled={!file || extracting}>
               <span className="inline-flex items-center gap-2">
-                {extracting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Sparkles className="h-5 w-5" aria-hidden />}
+                {extracting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <ScanLine className="h-5 w-5" aria-hidden />}
                 {extracting ? t('ai.ocr.extracting') : t('ai.ocr.extract')}
               </span>
             </ArrowButton>
@@ -454,7 +456,7 @@ export function PrescriptionOcrView() {
               </div>
 
               {/* Mobile cards */}
-              <div className="md:hidden space-y-3 max-h-[40vh] overflow-y-auto pr-1">
+              <div className="md:hidden space-y-3 max-h-[40vh] overflow-y-auto pe-1">
                 {extracted.medicines.map((it, i) => (
                   <div key={i} className="relative space-y-3 rounded-card bg-sw-sage p-4">
                     <div className="flex items-center justify-between">
@@ -549,7 +551,7 @@ export function PrescriptionOcrView() {
 
               <div className="flex flex-wrap items-center justify-end gap-3 border-t border-sw-hairline pt-4">
                 <Button variant="ghost" onClick={() => setView('prescriptions')} disabled={saving}>{t('common.cancel')}</Button>
-                <ArrowButton onClick={save} disabled={saving}>
+                <ArrowButton onClick={save} aria-busy={saving || undefined} disabled={saving}>
                   <span className="inline-flex items-center gap-2">
                     {saving ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Save className="h-5 w-5" aria-hidden />}
                     {saving ? t('ai.ocr.creating') : t('ai.ocr.createRx')}

@@ -21,7 +21,6 @@ import {
   Wallet,
   TrendingUp,
   Loader2,
-  Sparkles,
   Info,
 } from 'lucide-react'
 import { Currency } from '@/components/app/common/states'
@@ -286,7 +285,7 @@ export function ReferralsView() {
         <CardHeader className="px-5 sm:px-6">
           <CardTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
-              <Sparkles className="size-5" aria-hidden="true" />
+              <Gift className="size-5" aria-hidden="true" />
             </span>
             {t('ref.applyCode')}
           </CardTitle>
@@ -402,7 +401,7 @@ export function ReferralsView() {
             {[t('ref.how.step1'), t('ref.how.step2'), t('ref.how.step3')].map((step, i) => (
               <li key={step} className="flex items-start gap-4 py-4">
                 <span className="shrink-0 text-sm font-bold tracking-[0.16em] text-sw-forest">
-                  ✦ 0{i + 1}
+                  0{i + 1}
                 </span>
                 <span className="text-base leading-relaxed">{step}</span>
               </li>
