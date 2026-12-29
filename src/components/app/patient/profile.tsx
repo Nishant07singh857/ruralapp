@@ -101,7 +101,7 @@ export function ProfileView() {
       })
       try {
         if (address.trim() && pincode.trim()) {
-          localStorage.setItem('swasth-delivery', JSON.stringify({ address: address.trim(), pincode: pincode.trim() }))
+          sessionStorage.setItem('swasth-delivery', JSON.stringify({ address: address.trim(), pincode: pincode.trim() }))
         }
       } catch { /* ignore */ }
       setUser(res.user)

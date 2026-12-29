@@ -28,11 +28,11 @@ export async function generateMetadata({
   const pub = toPublicMedicine(medicine)
   const title = [pub.name, pub.strength, pub.form].filter(Boolean).join(' ')
   const metadata = publicMetadata({
-    title: `${title} — composition, MRP and substitute options`,
+    title: pub.mrpPaise ? `${title} — composition, MRP and substitute options` : `${title} — composition and substitute options`,
     description:
       `Catalogue information for ${title}${pub.manufacturer ? ` (${pub.manufacturer})` : ''}: ` +
-      `composition${pub.composition ? ` ${pub.composition}` : ''}, pack size, MRP and ` +
-      'price comparison with other medicines of the same composition/strength/form. ' +
+      `composition${pub.composition ? ` ${pub.composition}` : ''}, pack size` +
+      (pub.mrpPaise ? ', MRP and price comparison with other medicines of the same composition/strength/form. ' : ' and other medicines of the same composition/strength/form. Price is confirmed by the pharmacy. ') +
       'This is not medical advice; a pharmacist confirms substitutes and prescription medicine needs a valid prescription.',
     path: `/medicines/${pub.slug}`,
   })

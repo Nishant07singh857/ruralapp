@@ -16,14 +16,16 @@ export function HelpFaqSearch({
   searchLabel,
   clearLabel,
   noResultsLabel,
-  showingLabel,
+  showingTemplate,
 }: {
   items: HelpFaqItem[]
   searchLabel: string
   clearLabel: string
   noResultsLabel: string
-  /** e.g. "Showing 3 of 9" — caller formats with real counts. */
-  showingLabel: (shown: number, total: number) => string
+  /** e.g. "Showing {shown} of {total}" — a plain string, because a
+   * function prop cannot cross the server/client boundary (that was
+   * the /help crash). */
+  showingTemplate: string
 }) {
   const [query, setQuery] = React.useState('')
   const inputRef = React.useRef<HTMLInputElement>(null)
@@ -59,7 +61,7 @@ export function HelpFaqSearch({
       </div>
       {needle ? (
         <p role="status" className="mt-3 text-base font-semibold text-sw-muted">
-          {showingLabel(visible.length, items.length)}
+          {showingTemplate.replace('{shown}', String(visible.length)).replace('{total}', String(items.length))}
         </p>
       ) : null}
       {visible.length === 0 ? (

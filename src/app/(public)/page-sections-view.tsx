@@ -473,10 +473,10 @@ export function HelpSectionView({ t }: { t: TFunc }) {
             searchLabel={t('common.search')}
             clearLabel={t('v6.doc.common.clearSearch')}
             noResultsLabel={t('pub.dir.empty')}
-            showingLabel={(shown, total) => {
-              const v = t('pub.dir.showing', { shown, total })
-              return v === 'pub.dir.showing' ? `Showing ${shown} of ${total}` : v
-            }}
+            showingTemplate={(() => {
+              const v = t('pub.dir.showing')
+              return v === 'pub.dir.showing' ? 'Showing {shown} of {total}' : v
+            })()}
           />
         </div>
       </div>

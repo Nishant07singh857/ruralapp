@@ -8,9 +8,9 @@ import { CatalogueIndexSection } from '../../catalogue-sections'
 export const dynamic = 'force-dynamic'
 
 export const metadata = publicMetadata({
-  title: 'All medicines — composition, MRP and substitute information',
+  title: 'All medicines — composition and substitute information',
   description:
-    'List of medicines in the Swasth catalogue: composition, strength, form, manufacturer, MRP and same-composition substitute options. This is not medical advice; prescription medicine only with a valid prescription and pharmacist confirmation.',
+    'List of medicines in the Swasth catalogue: composition, strength, form, manufacturer and same-composition substitute options. This is not medical advice; prescription medicine only with a valid prescription and pharmacist confirmation.',
   path: '/medicines/all',
 })
 

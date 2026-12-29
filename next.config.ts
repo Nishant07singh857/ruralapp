@@ -103,6 +103,10 @@ const nextConfig: NextConfig = {
         destination: "/partner-apply?role=PHARMACY",
         permanent: false,
       },
+      // Common short legal URLs people type/share (senior audit
+      // 2026-12-29: /privacy and /terms were 404).
+      { source: "/privacy", destination: "/legal/privacy", permanent: false },
+      { source: "/terms", destination: "/legal/terms", permanent: false },
     ];
   },
   async headers() {
