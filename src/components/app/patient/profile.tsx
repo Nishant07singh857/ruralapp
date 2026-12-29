@@ -16,7 +16,8 @@ import { Label } from '@/components/ui/label'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { LoadingState, ErrorState } from '@/components/design/states'
-import { Check, FileText, LifeBuoy, Loader2, Mail, Phone, ShieldCheck, Users } from 'lucide-react'
+import { Check, FileText, LifeBuoy, Loader2, LogOut, Mail, Phone, Settings, ShieldCheck, Users } from 'lucide-react'
+import { performLogout } from '@/lib/client-session'
 import { toast } from 'sonner'
 import { RowList, RowShell, useInFlightGuard } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
@@ -301,6 +302,7 @@ export function ProfileView() {
           { icon: FileText, title: t('nav.records'), sub: t('pat3.profile.recordsSub'), view: 'records' as const },
           { icon: ShieldCheck, title: t('privacy.title'), sub: t('pat3.profile.privacySub'), view: 'consents' as const },
           { icon: LifeBuoy, title: t('nav.support'), sub: t('pat3.profile.supportSub'), view: 'support' as const },
+          { icon: Settings, title: t('common.settings'), sub: t('common.settings'), view: 'settings' as const },
         ].map((row) => (
           <RowShell
             key={row.view}
@@ -340,6 +342,11 @@ export function ProfileView() {
           t('profile.save')
         )}
       </ArrowButton>
+
+      <button type="button" onClick={() => { void performLogout() }} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-destructive/40 px-6 text-base font-semibold text-destructive outline-none transition-colors hover:bg-destructive/10 focus-visible:ring-[3px] focus-visible:ring-destructive/40 sm:w-auto sm:min-w-64">
+        <LogOut className="size-5" aria-hidden />
+        {t('common.logout')}
+      </button>
     </div>
   )
 }

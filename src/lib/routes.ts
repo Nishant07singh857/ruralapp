@@ -312,6 +312,7 @@ const APP_PATTERNS: RoutePattern[] = [
   { segments: ['app', 'referrals'], view: 'referrals' },
   { segments: ['app', 'refills'], view: 'refills' },
   { segments: ['app', 'care-plan'], view: 'care-plan' },
+  { segments: ['app', 'settings'], view: 'settings' },
   // pharmacy
   { segments: ['pharmacy'], view: 'ph-dashboard' },
   { segments: ['pharmacy', 'requests'], view: 'ph-requests' },
@@ -336,14 +337,17 @@ const APP_PATTERNS: RoutePattern[] = [
   { segments: ['doctor', 'appointments'], view: 'doc-appointments' },
   { segments: ['doctor', 'appointments', ':id', 'consult'], view: 'doc-consult-room' },
   { segments: ['doctor', 'subscription'], view: 'doc-subscription' },
+  { segments: ['doctor', 'settings'], view: 'doc-settings' },
   // delivery
   { segments: ['delivery'], view: 'del-dashboard' },
   { segments: ['delivery', 'orders'], view: 'del-orders' },
   { segments: ['delivery', 'orders', ':id'], view: 'del-order-detail' },
+  { segments: ['delivery', 'settings'], view: 'del-settings' },
   // lab
   { segments: ['lab'], view: 'lab-dashboard' },
   { segments: ['lab', 'orders'], view: 'lab-orders' },
   { segments: ['lab', 'tests'], view: 'lab-tests' },
+  { segments: ['lab', 'settings'], view: 'lab-settings' },
   // asha panel (referrals/new literal must win over nothing — no :id here)
   { segments: ['asha'], view: 'asha-home' },
   { segments: ['asha', 'village'], view: 'asha-village' },
@@ -355,6 +359,7 @@ const APP_PATTERNS: RoutePattern[] = [
   { segments: ['asha', 'referrals', 'new'], view: 'asha-referral-new' },
   { segments: ['asha', 'referrals'], view: 'asha-referrals' },
   { segments: ['asha', 'followup'], view: 'asha-followup' },
+  { segments: ['asha', 'settings'], view: 'asha-settings' },
   // admin
   { segments: ['admin'], view: 'admin-dashboard' },
   { segments: ['admin', 'users'], view: 'admin-users' },
@@ -370,6 +375,7 @@ const APP_PATTERNS: RoutePattern[] = [
   { segments: ['admin', 'settlements'], view: 'admin-settlements' },
   { segments: ['admin', 'privacy'], view: 'admin-privacy' },
   { segments: ['admin', 'verify'], view: 'admin-verify' },
+  { segments: ['admin', 'settings'], view: 'admin-settings' },
 ]
 
 const AUTH_BY_PATH: Record<string, AuthView> = {

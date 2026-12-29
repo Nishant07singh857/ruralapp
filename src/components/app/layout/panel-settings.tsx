@@ -11,11 +11,12 @@ import { LanguageMenu } from '@/components/app/common/language-menu'
 import { useLargeText } from '@/lib/offline/display-prefs'
 import { useAshaPanelEnabled } from '@/components/app/common/panel-config'
 import { toast } from 'sonner'
+import { performLogout } from '@/lib/client-session'
 import { friendlyError } from '@/lib/friendly-error'
 import {
   FileText, Lock, RotateCcw, Truck, Eye, Cookie, Scale,
   ShieldCheck, ShieldAlert, Sun, Moon, ChevronRight,
-  Settings as SettingsIcon, Globe, Type, Loader2,
+  Settings as SettingsIcon, Globe, Type, Loader2, LogOut,
 } from 'lucide-react'
 
 const POLICIES: { page: LegalPage; labelKey: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -58,6 +59,12 @@ export function PanelSettings() {
     } finally {
       setAshaPending(false)
     }
+  }
+  const [loggingOut, setLoggingOut] = React.useState(false)
+  const logout = async () => {
+    if (loggingOut) return
+    setLoggingOut(true)
+    try { await performLogout() } finally { setLoggingOut(false) }
   }
   const isAdmin = session?.role === 'ADMIN' || session?.role === 'SUPER_ADMIN'
   const initials = session?.name.trim().split(/\s+/).map((n) => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'S'
@@ -145,6 +152,14 @@ export function PanelSettings() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-label={t('common.logout')} className={card}>
+        <button type="button" onClick={() => { void logout() }} disabled={loggingOut} aria-busy={loggingOut || undefined} className={`${row} font-semibold text-destructive disabled:cursor-wait disabled:opacity-70`}>
+          <span aria-hidden className={chip}>{loggingOut ? <Loader2 className="size-[18px] animate-spin" /> : <LogOut className="size-[18px]" />}</span>
+          <span className="min-w-0 flex-1">{t('common.logout')}</span>
+          <ChevronRight aria-hidden className="size-4 shrink-0 text-sw-muted rtl:-scale-x-100" />
+        </button>
       </section>
     </div>
   )
