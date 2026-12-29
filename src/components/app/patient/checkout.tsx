@@ -23,7 +23,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
-import { SuccessTick } from '@/components/design/success-tick'
 import { ArrowLeft, Truck, Store, CreditCard, Loader2, FileText, ShieldCheck, Tag, X, Banknote, Smartphone, Pill, MapPin } from 'lucide-react'
 import { Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
@@ -345,7 +344,7 @@ export function CheckoutView() {
       setCheckoutNonce(mintCheckoutNonce())
 
       if (!isOnlinePayment) {
-        toast.success(t('cart.orderPlaced'), window.matchMedia('(min-width: 1024px)').matches ? { icon: <SuccessTick className="h-6 w-6 shrink-0" /> } : undefined)
+        toast.success(t('cart.orderPlaced'))
         setView('orders')
         return
       }
