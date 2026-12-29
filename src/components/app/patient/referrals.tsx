@@ -205,7 +205,7 @@ export function ReferralsView() {
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink">
       <header className="space-y-3">
         <Eyebrow>{t('pat2.referrals.eyebrow')}</Eyebrow>
-        <h1 className="text-[1.75rem] font-medium leading-[1.15] tracking-tight text-balance text-sw-forest sm:text-[2.125rem]">
+        <h1 className="text-2xl font-medium leading-[1.15] tracking-tight text-balance text-sw-forest sm:text-3xl">
           {t('ref.title')}
         </h1>
         <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
@@ -219,7 +219,7 @@ export function ReferralsView() {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2">
               <Eyebrow tone="lime">{t('ref.yourCode')}</Eyebrow>
-              <p className="font-mono text-4xl font-semibold tracking-wider break-all text-sw-lime sm:text-[2.375rem]">
+              <p className="font-mono text-3xl font-semibold tracking-wider break-all text-sw-lime">
                 {data.code}
               </p>
             </div>
@@ -264,7 +264,7 @@ export function ReferralsView() {
                   <s.icon className="size-5" aria-hidden="true" />
                 </span>
               </div>
-              <p className="text-[2rem] font-semibold tracking-tight text-sw-forest tabular-nums">
+              <p className="text-3xl font-semibold tracking-tight text-sw-forest tabular-nums">
                 {s.value}
               </p>
             </CardContent>

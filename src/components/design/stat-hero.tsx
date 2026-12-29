@@ -124,7 +124,7 @@ export function StatHero({
           {action ? <div className="shrink-0">{action}</div> : null}
         </div>
 
-        <p className="sw-tabular mt-3 text-[clamp(1.75rem,6vw,2.375rem)] font-semibold leading-[1.05] tracking-[-0.02em] [overflow-wrap:anywhere]">
+        <p className="sw-tabular mt-3 text-3xl font-semibold leading-[1.05] tracking-[-0.02em] [overflow-wrap:anywhere]">
           {value}
         </p>
 

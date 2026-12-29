@@ -214,7 +214,7 @@ export function PhInventory() {
               {stats.map((st) => (
                 <div key={st.label} className="min-w-0">
                   <dt className="break-words text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{st.label}</dt>
-                  <dd className="text-[28px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">{st.value}</dd>
+                  <dd className="text-2xl font-bold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">{st.value}</dd>
                 </div>
               ))}
             </dl>
@@ -296,7 +296,7 @@ export function PhInventory() {
                     <button type="button" className="ph-menu-btn" onClick={() => openAdjust(inv)} aria-label={`${t('pro3.pharm.adjustStock')} ${inv.medicine?.name ?? '—'}`}>
                       <MoreHorizontal className="h-4 w-4" aria-hidden />
                     </button>
-                    <div className={`text-[28px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em] ${tone === 'red' ? 'text-destructive' : 'text-sw-forest'}`}>{inv.quantity}</div>
+                    <div className={`text-2xl font-bold leading-[1.15] tabular-nums tracking-[-0.02em] ${tone === 'red' ? 'text-destructive' : 'text-sw-forest'}`}>{inv.quantity}</div>
                     <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.inStockUnit')}</div>
                   </div>
                 </div>

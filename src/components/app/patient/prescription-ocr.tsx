@@ -292,7 +292,7 @@ export function PrescriptionOcrView() {
       <BackButton onClick={() => setView('prescriptions')}>{t('common.back')}</BackButton>
       <div>
         <Eyebrow>{t('pat2.rx.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 flex items-center gap-3 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
+        <h1 className="mt-2 flex items-center gap-3 text-2xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-3xl">
           <ScanText className="h-9 w-9 shrink-0 text-sw-olive" aria-hidden />
           {t('ai.ocr.title')}
         </h1>

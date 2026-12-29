@@ -422,7 +422,7 @@ export function CheckoutView() {
       <BackButton onClick={() => setView('cart')}>{t('common.back')}</BackButton>
       <div>
         <Eyebrow>{t('pat2.checkout.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">{t('pat2.checkout.title')} <span className="text-sw-olive">{t('pat2.checkout.accent')}</span></h1>
+        <h1 className="mt-2 text-2xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-3xl">{t('pat2.checkout.title')} <span className="text-sw-olive">{t('pat2.checkout.accent')}</span></h1>
         {/* 3-word progress: address, payment, confirm — all on this screen */}
         <div className="mt-5"><StepJourney steps={[t('pat2.checkout.stepAddress'), t('pat2.checkout.stepPayment'), t('pat2.checkout.stepConfirm')]} current={fulfilmentType === 'DELIVERY' && (!deliveryAddress.trim() || !/^[1-9]\d{5}$/.test(deliveryPincode.trim())) ? 0 : hasRxItems && !prescriptionId ? 1 : 2} /></div>
       </div>

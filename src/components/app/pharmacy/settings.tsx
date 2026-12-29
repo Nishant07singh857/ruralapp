@@ -44,13 +44,13 @@ export function PhSettings() {
       {/* Account */}
       <section aria-label={t('common.profile')} className="rounded-[16px] bg-white p-4 shadow-[0_1px_3px_rgb(11_59_54/0.08)] dark:bg-[#0e2f28] dark:shadow-none">
         <div className="flex items-center gap-3">
-          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-[15px] font-bold text-sw-forest dark:bg-white/10 dark:text-sw-lime">
+          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sm font-bold text-sw-forest dark:bg-white/10 dark:text-sw-lime">
             {initials}
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-[15px] font-semibold leading-tight">{session?.name}</span>
+            <span className="block truncate text-sm font-semibold leading-tight">{session?.name}</span>
             {session ? (
-              <span className="block truncate text-[12px] capitalize leading-tight text-sw-muted">{t(`role.${session.role}`)}</span>
+              <span className="block truncate text-2xs capitalize leading-tight text-sw-muted">{t(`role.${session.role}`)}</span>
             ) : null}
           </span>
         </div>
@@ -62,7 +62,7 @@ export function PhSettings() {
           type="button"
           aria-pressed={dark}
           onClick={() => setTheme(dark ? 'light' : 'dark')}
-          className="flex min-h-12 w-full items-center gap-3 rounded-[12px] px-3 text-start text-[14px] font-medium outline-none transition-colors duration-150 hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:bg-white/10"
+          className="flex min-h-12 w-full items-center gap-3 rounded-[12px] px-3 text-start text-xs font-medium outline-none transition-colors duration-150 hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:bg-white/10"
         >
           <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-lime">
             {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
@@ -72,7 +72,7 @@ export function PhSettings() {
         </button>
         {/* Language: same selector/persistence as the topbar (explicit
             choice only — default stays English). */}
-        <div className="flex min-h-12 w-full items-center gap-3 rounded-[12px] px-3 text-[14px] font-medium">
+        <div className="flex min-h-12 w-full items-center gap-3 rounded-[12px] px-3 text-xs font-medium">
           <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-lime">
             <Globe className="size-[18px]" />
           </span>
@@ -84,14 +84,14 @@ export function PhSettings() {
           type="button"
           aria-pressed={largeText}
           onClick={() => writePhLargeText(!largeText)}
-          className="flex min-h-12 w-full items-center gap-3 rounded-[12px] px-3 text-start text-[14px] font-medium outline-none transition-colors duration-150 hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:bg-white/10"
+          className="flex min-h-12 w-full items-center gap-3 rounded-[12px] px-3 text-start text-xs font-medium outline-none transition-colors duration-150 hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:bg-white/10"
         >
           <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-lime">
             <Type className="size-[18px]" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block leading-tight">{t('pharmv8.largeText')}</span>
-            <span className="block text-[12px] font-normal leading-tight text-sw-muted">{t('pharmv8.largeTextHint')}</span>
+            <span className="block text-2xs font-normal leading-tight text-sw-muted">{t('pharmv8.largeTextHint')}</span>
           </span>
           <span
             aria-hidden
@@ -104,7 +104,7 @@ export function PhSettings() {
 
       {/* Policies — only here */}
       <section aria-label={t('footer.privacy')} className="rounded-[16px] bg-white p-2 shadow-[0_1px_3px_rgb(11_59_54/0.08)] dark:bg-[#0e2f28] dark:shadow-none">
-        <h2 className="flex items-center gap-2 px-3 pb-1 pt-3 text-[13px] font-semibold text-sw-ink dark:text-sw-cream">
+        <h2 className="flex items-center gap-2 px-3 pb-1 pt-3 text-xs font-semibold text-sw-ink dark:text-sw-cream">
           <SettingsIcon aria-hidden className="size-4" />
           {t('common.settings')}
         </h2>
@@ -112,7 +112,7 @@ export function PhSettings() {
           {POLICIES.map(({ page, labelKey, icon: Icon }) => (
             <li key={page}>
               <LegalLink page={page}>
-                <span className="flex w-full items-center gap-3 px-3 text-[14px] font-medium text-sw-ink dark:text-sw-cream">
+                <span className="flex w-full items-center gap-3 px-3 text-xs font-medium text-sw-ink dark:text-sw-cream">
                   <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-lime">
                     <Icon className="size-[18px]" />
                   </span>

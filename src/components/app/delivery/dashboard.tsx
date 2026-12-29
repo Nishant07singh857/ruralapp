@@ -265,7 +265,7 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
               <span className="hidden sm:inline">{t('common.refresh')}</span>
             </button>
           </div>
-          <h1 className="mt-3 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest dark:text-sw-cream min-[600px]:text-[2rem]">
+          <h1 className="mt-3 break-words text-2xl font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest dark:text-sw-cream min-[600px]:text-3xl">
             {t('nav.orders')}{' '}
             <span className="tabular-nums text-sw-olive dark:text-sw-lime">· {activeCount}</span>
           </h1>
@@ -292,7 +292,7 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </button>
         </div>
-        <h1 className="mt-3 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest dark:text-sw-cream min-[600px]:text-[2rem]">
+        <h1 className="mt-3 break-words text-2xl font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest dark:text-sw-cream min-[600px]:text-3xl">
           <span className="tabular-nums">{activeCount}</span>{' '}
           <span className="text-sw-olive dark:text-sw-lime">{t(activeCount === 1 ? 'pro3.del.queueTitleOne' : 'pro3.del.queueTitle')}</span>
         </h1>
@@ -317,7 +317,7 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
                 }`}
               >
                 <span className="flex w-full items-start justify-between gap-1">
-                  <span className="text-[26px] font-bold leading-none tabular-nums min-[360px]:text-[30px]">{c.value}</span>
+                  <span className="text-2xl font-bold leading-none tabular-nums min-[360px]:text-3xl">{c.value}</span>
                   <c.icon className="hidden h-5 w-5 shrink-0 opacity-70 min-[360px]:block" aria-hidden />
                 </span>
                 <span className="min-w-0 break-words text-sm font-bold leading-tight min-[360px]:text-sm min-[360px]:leading-snug">{c.label}</span>

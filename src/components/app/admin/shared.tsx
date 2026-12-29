@@ -107,7 +107,7 @@ export function capSlices<T extends { name: string; value: number }>(
 export const chartSeries = (i: number) => CHART_SERIES[i % CHART_SERIES.length]
 
 /** Axis ticks: pharmacy tag size (11px), muted ink, no tick lines. */
-export const chartTick = { fontSize: 11, fill: 'var(--sw-muted)' } as const
+export const chartTick = { fontSize: 12, fill: 'var(--sw-muted)' } as const
 
 /** Clean grid: horizontal hairlines only, dashed, no chart junk. */
 export const chartGridProps = {

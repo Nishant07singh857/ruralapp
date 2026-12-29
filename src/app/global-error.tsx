@@ -7,11 +7,11 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
   return (
     <html lang="en"><body style={{ fontFamily: 'system-ui,sans-serif', display: 'flex', minHeight: '100dvh', alignItems: 'center', justifyContent: 'center', background: '#faf7f0', color: '#10201b', margin: 0 }}>
       <div style={{ textAlign: 'center', padding: 24, maxWidth: 480 }}>
-        <h1 style={{ fontSize: 24, lineHeight: 1.35, margin: '0 0 8px' }}>Something went wrong</h1>
-        <p style={{ fontSize: 17, lineHeight: 1.6, margin: '0 0 4px' }}>
+        <h1 style={{ fontSize: 26, lineHeight: 1.35, margin: '0 0 8px' }}>Something went wrong</h1>
+        <p style={{ fontSize: 16, lineHeight: 1.6, margin: '0 0 4px' }}>
           Please try again — your data is safe.
         </p>
-        <p style={{ fontSize: 15, lineHeight: 1.6, margin: '0 0 20px', color: '#55665a' }}>
+        <p style={{ fontSize: 16, lineHeight: 1.6, margin: '0 0 20px', color: '#55665a' }}>
           कुछ गलत हुआ। कृपया पुनः प्रयास करें — आपका data सुरक्षित है।
         </p>
         <button

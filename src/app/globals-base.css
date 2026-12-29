@@ -191,68 +191,73 @@
 }
 
 /* =====================================================================
-   TYPE SCALE — one coherent scale (2026-12-25), reconciling the
-   big-company guide (12/14/16/20/24/32/48, body lh 1.5, heading lh
-   1.2, weights 400/500/700, spacing 4-64, radius 4/8/12/16/full,
-   buttons 40-48, motion 150/250/400, touch 44/48, WCAG AA) with the
-   rural/UX4G report scale (hero 56/40, h1 40/32, h2 28/24, body 17,
-   button 16, floor 14). Root is 100% = 16px (browser setting
-   respected; spacing utilities are then an exact 4px grid), and
-   every token is rem so large-text (125% root) and browser zoom
-   scale type, spacing and targets together. Px below = at 16px root.
-   FLOOR: 14px, and 14 is ONLY for caption / badge / mobile bottom-nav
-   label. Everything a user must read to act is >=16; body is 17.
-   The guide's 12px step is deliberately dropped (rural/elderly eyes).
+   TYPE SCALE — GOLDEN RATIO 1.618 (2026-12-29, owner direction from
+   the @arbaazdzgnr reel, implemented line by line): decide the main
+   heading first, derive every smaller size by DIVIDING by 1.618 and
+   every larger size by MULTIPLYING by 1.618. No random sizes anywhere
+   in the app — every font-size is one step of this ladder, enforced
+   by tests/unit/golden-type-scale.test.ts.
+   Laptop chain (exact): hero 68 /1.618= 42 h1 /1.618= 26 h2
+   /1.618= 16 body. Mobile chain: hero 53 /1.618= 32 h1 /1.618= 20
+   h2, then the chain stops at the 16px reading floor (next step
+   would be 12, too small to act on) — hierarchy below h2 comes from
+   weight (700 h1 / 600 h2-h3 / 400 body), spacing and contrast
+   (ink headings, muted body), exactly as the reel's caption says.
+   Half-steps (x1.272 = sqrt(1.618)) fill the ladder between major
+   steps: 20 (h3 laptop), 32 (h1 mobile), 53 (hero mobile).
+     text-2xs  12/1.45  panel tag / chart tick ONLY (never public)
      text-xs   14/1.45  caption, badge, bottom-nav label (floor)
      text-sm   16/1.50  small body, label, button, nav, table cell
-     text-base 17/1.55  body, input (Indic body lh 1.7, see base)
+     text-base 16/1.55  body, input (golden base; Indic lh 1.7)
      text-lg   18/1.50  lead, h3 on mobile
-     text-xl   20/1.30  h3 / card title (guide 20)
-     text-2xl  24/1.20  h2 on mobile (guide 24)
-     text-3xl  28/1.20  h2 desktop (report; between guide 24/32)
-     text-4xl  32/1.15  h1 on mobile (guide 32)
-     text-5xl  40/1.10  h1 desktop, hero on mobile (report)
-     text-6xl  48/1.08  display (guide 48)
-     text-7xl  56/1.05  hero desktop (report cap; nothing larger)
-   Weights (real variable weights only, no faux bold/italic):
-     400 body/input · 500 nav/medium emphasis · 600 h2-h6, button,
-     label, eyebrow, badge, table head · 700 display/h1, wordmark,
-     stat. 800+ banned in UI. Tracking: Latin headings -0.02em, body
-     -0.011em; Indic always 0 (conjuncts/matras), heading lh +0.15.
-   Roles: hero text-5xl sm:text-7xl 700 · h1 text-4xl sm:text-5xl 700
-   · h2 text-2xl sm:text-3xl 600 · h3 text-lg sm:text-xl 600 ·
-   lead text-lg · button/input/label 16/17/16 · nav 16 desktop,
-   14 mobile bottom-nav · table th 14/600, td 16/400 tabular ·
-   badge 14/600 · footer 16/400 · wordmark 20/700 (sm 18, lg 24).
+     text-xl   20/1.30  h3 laptop, h2 on mobile (32/1.618)
+     text-2xl  26/1.20  h2 laptop (42/1.618)
+     text-3xl  32/1.15  h1 on mobile, section display mobile
+     text-4xl  42/1.10  h1 laptop, section display laptop (68/1.618)
+     text-5xl  53/1.06  hero on mobile (32x1.618)
+     text-6xl  68/1.04  hero laptop (42x1.618)
+     text-7xl 110/0.85  footer watermark only (68x1.618)
+   Weights: 400 body/input, 500 nav emphasis, 600 h2-h6/button/
+   label/badge, 700 hero/h1/wordmark/stat. 800+ banned. Tracking:
+   Latin headings -0.02em, body -0.011em; Indic always 0.
+   Roles: hero text-5xl lg:text-6xl 700, h1 text-3xl sm:text-4xl
+   700, section display text-3xl sm:text-4xl 600, h2 text-xl
+   sm:text-2xl 600, h3 text-lg sm:text-xl 600, lead text-lg,
+   button/input/label 16, badge 14/600, panel tag 12.
+   Root 100% = 16px; tokens are rem so large-text (125%) and zoom
+   scale the whole ladder together, ratios preserved.
    ===================================================================== */
 @theme {
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1.45;
   --text-xs: 0.875rem;
   --text-xs--line-height: 1.45;
   --text-sm: 1rem;
   --text-sm--line-height: 1.5;
-  --text-base: 1.0625rem;
+  --text-base: 1rem;
   --text-base--line-height: 1.55;
   --text-lg: 1.125rem;
   --text-lg--line-height: 1.5;
   --text-xl: 1.25rem;
   --text-xl--line-height: 1.3;
-  --text-2xl: 1.5rem;
+  --text-2xl: 1.625rem;
   --text-2xl--line-height: 1.2;
-  --text-3xl: 1.75rem;
-  --text-3xl--line-height: 1.2;
-  --text-4xl: 2rem;
-  --text-4xl--line-height: 1.15;
-  --text-5xl: 2.5rem;
-  --text-5xl--line-height: 1.1;
-  --text-6xl: 3rem;
-  --text-6xl--line-height: 1.08;
-  --text-7xl: 3.5rem;
-  --text-7xl--line-height: 1.05;
-  /* Cap the scale: 8xl/9xl land on the hero size, never above it. */
-  --text-8xl: 3.5rem;
-  --text-8xl--line-height: 1.05;
-  --text-9xl: 3.5rem;
-  --text-9xl--line-height: 1.05;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 1.15;
+  --text-4xl: 2.625rem;
+  --text-4xl--line-height: 1.1;
+  --text-5xl: 3.3125rem;
+  --text-5xl--line-height: 1.06;
+  --text-6xl: 4.25rem;
+  --text-6xl--line-height: 1.04;
+  /* One step above hero (68x1.618=110): footer watermark ONLY,
+     never a heading. 8xl/9xl cap at the watermark step. */
+  --text-7xl: 6.875rem;
+  --text-7xl--line-height: 0.85;
+  --text-8xl: 6.875rem;
+  --text-8xl--line-height: 0.85;
+  --text-9xl: 6.875rem;
+  --text-9xl--line-height: 0.85;
 }
 
 :root {
@@ -383,7 +388,7 @@
   html {
     /* 100% root (16px default): respects the user's browser font
        setting, keeps spacing on an exact 4px grid, and makes
-       large-text a true 125%. Body text is 17px via --text-base. */
+       large-text a true 125%. Body text is 16px via --text-base. */
     font-size: 100%;
     scroll-behavior: smooth;
   }

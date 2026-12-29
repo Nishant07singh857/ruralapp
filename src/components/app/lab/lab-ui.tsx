@@ -124,7 +124,7 @@ export function ActionCountTile({
       }`}
     >
       <span className="flex w-full items-start justify-between gap-2">
-        <span className="text-[1.875rem] font-bold leading-none tracking-tight tabular-nums">{safeNum(value)}</span>
+        <span className="text-3xl font-bold leading-none tracking-tight tabular-nums">{safeNum(value)}</span>
         <span
           aria-hidden="true"
           className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest transition-transform motion-safe:group-hover:translate-x-0.5 rtl:motion-safe:group-hover:-translate-x-0.5"
@@ -300,7 +300,7 @@ export function VerdictStamp({
         {pass ? '✓' : '✕'}
       </span>
       <div className="min-w-0">
-        <p className={`text-[2.125rem] font-bold leading-none tracking-[-0.02em] tabular-nums ${pass ? 'text-sw-forest' : 'text-destructive'}`}>
+        <p className={`text-3xl font-bold leading-none tracking-[-0.02em] tabular-nums ${pass ? 'text-sw-forest' : 'text-destructive'}`}>
           {safeNum(count)}
         </p>
         <p className="mt-1 text-base font-bold text-sw-ink">{label}</p>
