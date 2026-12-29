@@ -542,6 +542,14 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline-offset: 1px;
   border-color: var(--primary);
 }
+/* One focus ring only: fields marked outline-none carry their own
+   ring (ui Input) or sit inside a focus-within search shell that
+   rings the whole box. Without this, the global outline above
+   (higher specificity than the utility) drew a second box inside
+   the shell on every search bar. */
+input.outline-none:focus-visible,
+select.outline-none:focus-visible,
+textarea.outline-none:focus-visible { outline: none; }
 ::placeholder { color: var(--muted-foreground); opacity: 1; }
 button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 @layer base {
