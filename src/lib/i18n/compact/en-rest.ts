@@ -458,7 +458,7 @@ Updated
 Version date not published yet — it will appear with the final legal entity details before launch.
 Contact
 Legal entity & grievance details
-OWNER-TO-FILL: the legal entity, registered address, tax registration and grievance officer details have not been published yet. They must be filled in by the owner before launch — no placeholder detail on this page is a real contact.
+NIRVYA (proprietorship, Udyam registered), proprietor Nishant Singh, Gurugram, Haryana — 122001. Grievance officer: Nishant Singh, support@nirvyatech.in, +91 6387672637.
 Legal entity name
 Registered address
 GSTIN / tax registration
@@ -468,7 +468,7 @@ Support contact
 Security contact
 Website domain
 Privacy notice version & date
-OWNER-TO-FILL — to be published before launch
+NIRVYA, Gurugram, Haryana — 122001
 Privacy Policy
 1. Introduction
 Swasth ("we", "us", "our") is a rural-focused medicine discovery and pharmacy network platform headquartered in India. This Privacy Policy explains what personal and health information we collect, why we collect it, how we use and share it, and the rights you have over your data. We align our practices with the Digital Personal Data Protection Act, 2023 and intend to interoperate with the Ayushman Bharat Digital Mission (ABDM) for patient-linked health records.
@@ -495,16 +495,16 @@ Health records (prescriptions, lab reports) are retained for 3 years for medical
 Order history is retained for 7 years for tax and audit compliance, with personal identifiers pseudonymised.
 Audit logs are retained for 7 years per Indian regulatory practice.
 7. Your rights
-You have the right to access, correct, export, and delete your personal data. Health records can be shared with another provider using a portable export (JSON). To exercise any right, contact the grievance officer named in the legal-entity details on this page (OWNER-TO-FILL until published) — we respond within 30 days.
+You have the right to access, correct, export, and delete your personal data. Health records can be shared with another provider using a portable export (JSON). To exercise any right, contact the grievance officer, Nishant Singh (support@nirvyatech.in, +91 6387672637) — we respond within 30 days.
 8. Security
 All data is encrypted in transit (TLS 1.2+) and at rest (AES-256).
 Row-Level Security (RLS) ensures pharmacies and doctors see only their assigned records.
 Role-Based Access Control (RBAC) gates every API call server-side.
 All sensitive actions are recorded in an immutable audit log.
 9. Contact our DPO
-Our Data Protection Officer / grievance officer handles all privacy concerns, data access requests, and ABDM linkage questions. Their name and contact details are published in the legal-entity details on this page once the owner fills them in (OWNER-TO-FILL).
-Postal address: OWNER-TO-FILL — the registered address will be published here before launch.
-Grievance officer: OWNER-TO-FILL (name and email to be published here; acknowledgement within 48 hours once published).
+Our Data Protection Officer / grievance officer handles all privacy concerns, data access requests, and ABDM linkage questions. Grievance officer: Nishant Singh, support@nirvyatech.in, +91 6387672637.
+Postal address: NIRVYA, Gurugram, Haryana — 122001.
+Grievance officer: Nishant Singh, support@nirvyatech.in, +91 6387672637 (acknowledgement within 48 hours).
 Terms of Service
 1. About Swasth
 Swasth is a healthcare platform that connects patients with verified pharmacies, doctors, and labs in India. The platform provides medicine search, prescription upload and verification, doctor consultations, lab tests, and order fulfilment. By creating an account or using any part of Swasth, you agree to these Terms.
@@ -533,9 +533,9 @@ Payments are processed by third-party gateways (UPI / cards / net-banking). Swas
 8. Delivery
 Pharmacies fulfil orders themselves. Swasth is not a party to the delivery contract but will mediate disputes. Delivery ETAs are estimates and may vary due to weather, traffic, or stock availability. Pickup option is available at participating pharmacies.
 9. Dispute resolution
-Disputes will first be addressed through our grievance officer (details in the legal-entity section of this page, OWNER-TO-FILL until published). If unresolved, disputes will be settled by arbitration in India, in English, under the Arbitration and Conciliation Act, 1996. The seat of arbitration is OWNER-TO-FILL and will be published here before launch.
-Grievance officer: OWNER-TO-FILL (name and email to be published here; acknowledgement within 48 hours, resolution within 30 days).
-Courts at the place named in the legal-entity details on this page (OWNER-TO-FILL) have exclusive jurisdiction for any matter not resolved by arbitration.
+Disputes will first be addressed through our grievance officer, Nishant Singh (support@nirvyatech.in, +91 6387672637). If unresolved, disputes will be settled by arbitration in India, in English, under the Arbitration and Conciliation Act, 1996. The seat of arbitration is Gurugram, Haryana.
+Grievance officer: Nishant Singh, support@nirvyatech.in, +91 6387672637 (acknowledgement within 48 hours, resolution within 30 days).
+Courts at Gurugram, Haryana have exclusive jurisdiction for any matter not resolved by arbitration.
 10. Limitation of liability
 Swasth is provided on an "as-is" basis. To the maximum extent permitted by law, Swasth is not liable for indirect, incidental, or consequential damages, or for any harm arising from medicines, doctor advice, or lab reports — the responsibility for those lies with the respective licensed provider.
 Refund Policy
@@ -607,7 +607,7 @@ AI prescription OCR reduces typing for users who cannot type prescription detail
 4. Known limitations
 Some third-party widgets (chat, charts) may not be fully accessible. We are working with vendors to improve. If you encounter a barrier, please report it so we can prioritise a fix.
 5. Contact for issues
-Contact us through Support (or the grievance contact in the legal-entity details on this page, OWNER-TO-FILL until published) with the page URL and a description of the issue. We acknowledge within 48 hours and prioritise fixes based on user impact.
+Contact us at support@nirvyatech.in or +91 6387672637 with the page URL and a description of the issue. We acknowledge within 48 hours and prioritise fixes based on user impact.
 Cookie Policy
 1. What we use cookies for
 Swasth uses a minimal set of HTTP-only cookies to keep you signed in and to remember your language and theme preferences. We do not use third-party tracking or advertising cookies.
@@ -662,11 +662,11 @@ Responsible Disclosure Policy
 1. We welcome reports
 If you believe you have found a security vulnerability in Swasth, we want to hear from you. This policy explains how to report responsibly and what to expect.
 2. Scope
-In scope: the Swasth website and subdomains (domain OWNER-TO-FILL), our mobile apps, and our public API endpoints.
+In scope: the Swasth website (swasth-b1kz.onrender.com) and subdomains, our mobile apps, and our public API endpoints.
 Out of scope: third-party gateways, social-engineering attacks, denial-of-service tests, and any technique that exposes other users' data.
 Find a vulnerability that exposes PII or health data? Stop and report immediately — do not explore further.
 3. How to report
-Report through Support with a clear description, steps to reproduce, and an impact assessment, and ask for the security contact (OWNER-TO-FILL until published in the legal-entity details). Please do not publicly disclose the issue until we have had time to investigate and remediate.
+Report to support@nirvyatech.in with a clear description, steps to reproduce, and an impact assessment. Please do not publicly disclose the issue until we have had time to investigate and remediate.
 4. Disclosure window
 We acknowledge reports within 48 hours, provide an initial assessment within 5 business days, and aim to remediate within 90 days. We coordinate public disclosure with you once the fix is live.
 5. Safe harbour

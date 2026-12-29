@@ -8,10 +8,10 @@
 // NEXT_PUBLIC_LEGAL_* env vars set by the owner with the REAL registered
 // details before launch.
 //
-// Until then every field is null and the UI shows an honest
-// OWNER-TO-FILL placeholder — never an invented entity, GSTIN, address,
-// officer, mailbox or jurisdiction (these were previously fabricated in
-// the legal copy; see git history / audit item 24).
+// Owner-published details (provided by Nishant Singh, 2026-12-29) are
+// the defaults below; NEXT_PUBLIC_LEGAL_* env vars override them.
+// NIRVYA has no GSTIN, so gstin stays null and its row is hidden —
+// never an invented tax number.
 //
 // NEXT_PUBLIC_ because legal pages render client-side; these are public
 // publication details by design (they must be published to users).
@@ -39,7 +39,7 @@ export interface LegalEntityDetails {
   noticeEffectiveDate: string | null
   /** True only when every field the owner must publish is present. */
   configured: boolean
-  /** Field keys still OWNER-TO-FILL, for ops visibility. */
+  /** Required field keys still unpublished, for ops visibility. */
   missing: string[]
 }
 
@@ -62,6 +62,25 @@ export const LEGAL_ENV_VARS: Record<
   noticeEffectiveDate: 'NEXT_PUBLIC_LEGAL_NOTICE_EFFECTIVE_DATE',
 }
 
+/** Owner-published legal details (2026-12-29). Env vars override. */
+export const PUBLISHED_LEGAL_DETAILS: Omit<LegalEntityDetails, 'configured' | 'missing'> = {
+  entityName: 'NIRVYA (proprietorship, Udyam registered) — proprietor Nishant Singh',
+  registeredAddress: 'Gurugram, Haryana — 122001',
+  gstin: null,
+  grievanceOfficerName: 'Nishant Singh',
+  grievanceOfficerEmail: 'support@nirvyatech.in',
+  grievanceOfficerPhone: '+91 6387672637',
+  jurisdiction: 'Gurugram, Haryana',
+  supportEmail: 'support@nirvyatech.in',
+  securityEmail: 'support@nirvyatech.in',
+  domain: 'swasth-b1kz.onrender.com',
+  noticeVersion: '1.0',
+  noticeEffectiveDate: '2026-12-29',
+}
+
+/** Fields that may legitimately be absent (no GSTIN = no row shown). */
+const OPTIONAL_FIELDS = new Set(['gstin'])
+
 function clean(v: string | undefined): string | null {
   const t = v?.trim()
   return t ? t : null
@@ -71,10 +90,14 @@ export function legalEntityDetails(
   env: Record<string, string | undefined> = process.env,
 ): LegalEntityDetails {
   const fields = Object.fromEntries(
-    Object.entries(LEGAL_ENV_VARS).map(([field, envVar]) => [field, clean(env[envVar])]),
+    Object.entries(LEGAL_ENV_VARS).map(([field, envVar]) => [
+      field,
+      clean(env[envVar]) ??
+        PUBLISHED_LEGAL_DETAILS[field as keyof typeof PUBLISHED_LEGAL_DETAILS],
+    ]),
   ) as Omit<LegalEntityDetails, 'configured' | 'missing'>
   const missing = Object.entries(fields)
-    .filter(([, v]) => !v)
+    .filter(([k, v]) => !v && !OPTIONAL_FIELDS.has(k))
     .map(([k]) => k)
   return { ...fields, configured: missing.length === 0, missing }
 }
@@ -82,10 +105,7 @@ export function legalEntityDetails(
 /**
  * DPDP notice-version stamp recorded with every consent grant/revoke
  * (AuditLog metadata, see src/lib/consent.ts). Structure only: the
- * version value itself is OWNER-TO-FILL (lawyer-reviewed notice), so
- * until the owner publishes it this honestly stamps null + pending —
- * a consent recorded today can never be misread as consent to a notice
- * version that did not exist.
+ * version value is the owner-published notice version above.
  */
 /**
  * Public support contact (report §3.6: a user stuck at login had no
@@ -118,9 +138,9 @@ export const SUPPORT_ENV_VARS = {
 export function supportContact(
   env: Record<string, string | undefined> = process.env,
 ): SupportContact {
-  const rawEmail = clean(env[SUPPORT_ENV_VARS.email])
+  const rawEmail = clean(env[SUPPORT_ENV_VARS.email]) ?? PUBLISHED_LEGAL_DETAILS.supportEmail
   const email = rawEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail) ? rawEmail : null
-  const rawPhone = clean(env[SUPPORT_ENV_VARS.phone])
+  const rawPhone = clean(env[SUPPORT_ENV_VARS.phone]) ?? PUBLISHED_LEGAL_DETAILS.grievanceOfficerPhone
   const digits = rawPhone?.replace(/[^\d+]/g, '') ?? ''
   const phone = rawPhone && /^\+?\d{10,15}$/.test(digits) ? rawPhone : null
   return {
