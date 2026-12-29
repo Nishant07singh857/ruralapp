@@ -63,7 +63,7 @@ describe("item 24: Hindi legal text complete, not abridged", () => {
   });
 });
 
-describe("item 24: legal entity/grievance OWNER-TO-FILL, no invented details", () => {
+describe("item 24: legal entity/grievance owner-published, no invented details", () => {
   it("no fake swasth.in mailbox or Bengaluru address in legal copy/UI", () => {
     for (const dict of [en, hi]) {
       for (const [k, v] of Object.entries(dict)) {
@@ -77,22 +77,23 @@ describe("item 24: legal entity/grievance OWNER-TO-FILL, no invented details", (
     expect(read("src/app/(public)/page-sections.tsx")).not.toMatch(/legal@swasth\.in/);
   });
 
-  it("entity keys exist en+hi and say OWNER-TO-FILL", () => {
+  it("entity keys exist en+hi and carry the published NIRVYA details", () => {
     for (const k of ["legal.entity.title", "legal.entity.pending", "legal.entity.name",
       "legal.entity.address", "legal.entity.gstin", "legal.entity.grievance", "legal.entity.ownerToFill"]) {
       expect(en[k], k).toBeTruthy();
       expect(hi[k], k).toBeTruthy();
     }
-    expect(en["legal.entity.pending"]).toContain("OWNER-TO-FILL");
-    expect(hi["legal.entity.pending"]).toContain("OWNER-TO-FILL");
-    expect(en["legal.privacy.s9.b3"]).toContain("OWNER-TO-FILL");
+    expect(en["legal.entity.pending"]).toContain("NIRVYA");
+    expect(hi["legal.entity.pending"]).toContain("NIRVYA");
+    expect(en["legal.privacy.s9.b3"]).toContain("support@nirvyatech.in");
   });
 
-  it("legalEntityDetails is unconfigured until owner fills every field", () => {
+  it("legalEntityDetails defaults to the published NIRVYA details", () => {
     const empty = legalEntityDetails({});
-    expect(empty.configured).toBe(false);
-    expect(empty.missing).toHaveLength(12);
-    expect(empty.entityName).toBeNull();
+    expect(empty.configured).toBe(true);
+    expect(empty.missing).toHaveLength(0);
+    expect(empty.entityName).toContain("NIRVYA");
+    expect(empty.gstin).toBeNull();
     const full = legalEntityDetails({
       NEXT_PUBLIC_LEGAL_ENTITY_NAME: "Example Entity",
       NEXT_PUBLIC_LEGAL_REGISTERED_ADDRESS: "Example address",

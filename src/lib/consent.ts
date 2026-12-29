@@ -27,7 +27,7 @@
 
 import { legalNoticeStamp } from './legal-entity'
 
-/** DPDP notice version in force (OWNER-TO-FILL until published). */
+/** DPDP notice version in force (owner-published, see legal-entity.ts). */
 export { legalNoticeStamp }
 
 export type ConsentPurpose =

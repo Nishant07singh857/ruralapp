@@ -22,6 +22,7 @@ import {
   enqueueStoragePurges, parseStorageRef, type StoragePurgeTarget,
 } from '@/lib/storage-purge'
 import { evaluateLegalHold, LEGAL_HOLD_PLACED, LEGAL_HOLD_RELEASED } from '@/lib/admin-sensitive-action'
+import { PUBLISHED_LEGAL_DETAILS } from './legal-entity'
 
 /** Dynamic delegate access for schema-pending models. Null = not migrated. */
 export async function pendingDelegate<T = any>(name: string): Promise<T | null> {
@@ -56,9 +57,9 @@ export function grievanceOfficer(env: NodeJS.ProcessEnv = process.env) {
   // Single config source (src/lib/legal-entity.ts): the published
   // NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_* values are the same officer;
   // GRIEVANCE_OFFICER_* stays as a server-only override.
-  const name = env.GRIEVANCE_OFFICER_NAME?.trim() || env.NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_NAME?.trim() || null
-  const email = env.GRIEVANCE_OFFICER_EMAIL?.trim() || env.NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_EMAIL?.trim() || null
-  const phone = env.GRIEVANCE_OFFICER_PHONE?.trim() || env.NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_PHONE?.trim() || null
+  const name = env.GRIEVANCE_OFFICER_NAME?.trim() || env.NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_NAME?.trim() || PUBLISHED_LEGAL_DETAILS.grievanceOfficerName
+  const email = env.GRIEVANCE_OFFICER_EMAIL?.trim() || env.NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_EMAIL?.trim() || PUBLISHED_LEGAL_DETAILS.grievanceOfficerEmail
+  const phone = env.GRIEVANCE_OFFICER_PHONE?.trim() || env.NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_PHONE?.trim() || PUBLISHED_LEGAL_DETAILS.grievanceOfficerPhone
   return {
     name,
     email,

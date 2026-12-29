@@ -11,7 +11,7 @@ import {
 import { grievanceOfficer } from "@/lib/data-rights";
 
 // Audit D-18/C-H08/C-M09: one legal config source for every legal page,
-// OWNER-TO-FILL until the owner publishes real details, env vars
+// owner-published NIRVYA details as defaults, env vars override,
 // documented where an operator will actually look, and a DPDP notice
 // version stamp on consent records (structure only — no invented
 // version).
@@ -20,13 +20,18 @@ const root = path.resolve(__dirname, "../..");
 const read = (p: string) => readFileSync(path.join(root, p), "utf8");
 
 describe("legal single config source (batch C)", () => {
-  it("every publishable field is OWNER-TO-FILL by default", () => {
-    const empty = legalEntityDetails({});
-    expect(empty.configured).toBe(false);
-    expect(empty.missing.sort()).toEqual(Object.keys(LEGAL_ENV_VARS).sort());
-    for (const field of Object.keys(LEGAL_ENV_VARS)) {
-      expect(empty[field as keyof typeof LEGAL_ENV_VARS], field).toBeNull();
-    }
+  it("owner-published NIRVYA details are the defaults, GSTIN absent", () => {
+    const d = legalEntityDetails({});
+    expect(d.configured).toBe(true);
+    expect(d.missing).toEqual([]);
+    expect(d.entityName).toContain("NIRVYA");
+    expect(d.registeredAddress).toContain("Gurugram, Haryana");
+    expect(d.gstin).toBeNull();
+    expect(d.grievanceOfficerName).toBe("Nishant Singh");
+    expect(d.grievanceOfficerEmail).toBe("support@nirvyatech.in");
+    expect(d.grievanceOfficerPhone).toBe("+91 6387672637");
+    expect(d.jurisdiction).toBe("Gurugram, Haryana");
+    expect(d.supportEmail).toBe("support@nirvyatech.in");
   });
 
   it("env vars are documented in .env.example and render.yaml", () => {
@@ -70,11 +75,11 @@ describe("legal single config source (batch C)", () => {
     }
   });
 
-  it("notice stamp is honestly pending until owner publishes a version", () => {
+  it("notice stamp carries the published version", () => {
     expect(legalNoticeStamp({})).toEqual({
-      noticeVersion: null,
-      noticeEffectiveDate: null,
-      noticePending: true,
+      noticeVersion: "1.0",
+      noticeEffectiveDate: "2026-12-29",
+      noticePending: false,
     });
     expect(
       legalNoticeStamp({
@@ -111,6 +116,10 @@ describe("legal single config source (batch C)", () => {
       phone: "+91-0000000000",
       configured: true,
     });
-    expect(grievanceOfficer({} as NodeJS.ProcessEnv).configured).toBe(false);
+    expect(grievanceOfficer({} as NodeJS.ProcessEnv)).toMatchObject({
+      name: "Nishant Singh",
+      email: "support@nirvyatech.in",
+      configured: true,
+    });
   });
 });

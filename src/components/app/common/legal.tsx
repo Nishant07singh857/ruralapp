@@ -249,10 +249,8 @@ const DOC_BUILDERS: Record<LegalPage, (t: (k: string) => string) => LegalDoc> = 
 }
 
 
-// OWNER-TO-FILL legal entity / grievance details (item 24): real values
-// come from NEXT_PUBLIC_LEGAL_* env (src/lib/legal-entity.ts); until the
-// owner publishes them this shows an honest placeholder, never a fake
-// entity, GSTIN, address, or officer.
+// Legal entity / grievance details: owner-published values from
+// src/lib/legal-entity.ts (NEXT_PUBLIC_LEGAL_* env overrides).
 function LegalEntityBox({ t }: { t: (k: string) => string }) {
   // Single config source: src/lib/legal-entity.ts (NEXT_PUBLIC_LEGAL_*).
   const entity = legalEntityDetails()
@@ -261,7 +259,7 @@ function LegalEntityBox({ t }: { t: (k: string) => string }) {
   const rows: Array<[string, string | null]> = [
     [t('legal.entity.name'), entity.entityName],
     [t('legal.entity.address'), entity.registeredAddress],
-    [t('legal.entity.gstin'), entity.gstin],
+    ...(entity.gstin ? [[t('legal.entity.gstin'), entity.gstin] as [string, string | null]] : []),
     [
       t('legal.entity.grievance'),
       join(entity.grievanceOfficerName, entity.grievanceOfficerEmail, entity.grievanceOfficerPhone),
@@ -301,7 +299,6 @@ function LegalEntityBox({ t }: { t: (k: string) => string }) {
  * appeared in the page itself (empty Terms/Privacy for anyone whose
  * dialog did not open, and nothing for crawlers/no-JS). The page now
  * carries the complete text; the dialog remains for in-app use.
- * OWNER-TO-FILL entity facts stay marked via LegalEntityBox.
  */
 export function LegalDocument({ page }: { page: LegalPage }) {
   const t = useT()
