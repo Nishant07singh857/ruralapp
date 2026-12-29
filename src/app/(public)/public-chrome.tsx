@@ -208,7 +208,7 @@ export function PublicFooter() {
     '-mx-2 inline-flex min-h-11 min-w-11 items-center rounded-[10px] px-2 text-[0.9375rem] font-medium text-sw-cream/85 sm:min-h-12 sm:min-w-12 sm:text-base outline-none transition-colors duration-200 hover:text-white focus-visible:ring-[3px] focus-visible:ring-sw-lime/60'
   const col = (label: string, links: { href: string; label: string }[], wide = false, className = '') => (
     <nav aria-label={label} className={className}>
-      <h2 className="text-sm font-bold text-sw-lime">{label}</h2>
+      <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-sw-lime">{label}</h2>
       <ul className={wide ? 'mt-2 grid grid-cols-2 gap-x-8' : 'mt-3 flex flex-col'}>
         {links.map((l) => (
           <li key={`${l.href}-${l.label}`}>
@@ -244,27 +244,28 @@ export function PublicFooter() {
   const entity = legalEntityDetails()
   const support = supportContact()
   return (
-    <footer className="relative mt-4 overflow-hidden rounded-t-[2.5rem] border-t-2 border-sw-lime/60 bg-[linear-gradient(180deg,var(--sw-forest),#06231f)] px-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-8 text-white sm:px-6 sm:pb-12 sm:pt-14 lg:px-8">
+    <footer className="relative mt-4 overflow-hidden rounded-t-[1.5rem] border-t-2 border-sw-lime/70 bg-[linear-gradient(180deg,var(--sw-forest),#06231f)] px-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-8 text-white sm:rounded-t-[2rem] sm:px-6 sm:pb-10 sm:pt-14 lg:px-8">
       <div className="relative mx-auto max-w-7xl">
         {/* Phones (re-audit 5): services + partner side by side and
             legal collapsed behind one disclosure — the old single
             column ran ~17 full-height links. Desktop unchanged. */}
-        <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-[1.25fr_0.8fr_0.8fr_1.55fr] md:gap-12">
-          <div>
+        <div className="grid gap-6 sm:gap-8 md:grid-cols-2 lg:grid-cols-[1.25fr_0.8fr_0.8fr_1.55fr] lg:gap-0">
+          <div className="lg:pe-10">
             <Wordmark label={t('app.name')} size="xl" tone="light" />
-            <p className="mt-5 hidden max-w-sm text-base leading-relaxed text-sw-cream/85 sm:block">{t('pub.foot.desc')}</p>
+            <p className="mt-4 max-w-sm text-base leading-relaxed text-sw-cream/85 sm:mt-5">{t('pub.foot.desc')}</p>
+            <LanguageMenu align="start" className="mt-5 w-fit [&>button]:border-white/25 [&>button]:bg-white/5 [&>button]:text-sw-cream" />
           </div>
           {/* Phones (re-audit 7): compact wrapped link rows instead of
               two tall columns — the column version ran ~650px with a
               half-empty partner column. Desktop keeps the columns. */}
-          <div className="space-y-4 md:hidden">
+          <div className="grid grid-cols-2 border-y border-white/10 md:hidden">
             {[
               { label: t('pub.foot.services'), links: serviceLinks },
               { label: t('pub2.partner.eyebrow'), links: partnerLinks },
-            ].map((group) => (
-              <nav key={group.label} aria-label={group.label}>
-                <h2 className="text-sm font-bold text-sw-lime">{group.label}</h2>
-                <ul className="mt-1 flex flex-wrap gap-x-3">
+            ].map((group, gi) => (
+              <nav key={group.label} aria-label={group.label} className={gi > 0 ? 'border-s border-white/10 ps-5' : 'pe-3'}>
+                <h2 className="pt-4 text-sm font-bold uppercase tracking-[0.14em] text-sw-lime">{group.label}</h2>
+                <ul className="mt-1 flex flex-col pb-3">
                   {group.links.map((l) => (
                     <li key={`${l.href}-${l.label}`}>
                       <Link className={linkCls} href={l.href} prefetch={false}>{l.label}</Link>
@@ -275,11 +276,11 @@ export function PublicFooter() {
             ))}
           </div>
           <div className="hidden md:contents">
-            {col(t('pub.foot.services'), serviceLinks)}
-            {col(t('pub2.partner.eyebrow'), partnerLinks)}
+            {col(t('pub.foot.services'), serviceLinks, false, 'lg:border-s lg:border-white/10 lg:px-8')}
+            {col(t('pub2.partner.eyebrow'), partnerLinks, false, 'lg:border-s lg:border-white/10 lg:px-8')}
           </div>
           <details className="group md:hidden">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-sw-lime outline-none marker:hidden focus-visible:ring-[3px] focus-visible:ring-sw-lime/60 [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold uppercase tracking-[0.14em] text-sw-lime outline-none marker:hidden focus-visible:ring-[3px] focus-visible:ring-sw-lime/60 [&::-webkit-details-marker]:hidden">
               {t('pub6.legal.eyebrow')}
               <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/25 text-lg leading-none text-sw-cream transition duration-300 ease-out group-open:rotate-45">+</span>
             </summary>
@@ -293,7 +294,7 @@ export function PublicFooter() {
               </ul>
             </nav>
           </details>
-          {col(t('pub6.legal.eyebrow'), legalLinks, true, 'hidden md:block')}
+          {col(t('pub6.legal.eyebrow'), legalLinks, true, 'hidden md:block lg:border-s lg:border-white/10 lg:ps-8')}
         </div>
         {/* Emergency + public support (report §3.6/§4): 112 always
             reachable from the footer; support email/phone render
@@ -326,6 +327,12 @@ export function PublicFooter() {
             © {new Date().getFullYear()} {entity.entityName ?? 'Swasth'} · {t('pub.foot.made')}
           </span>
         </div>
+        {/* footer.design dark+grid pick: quiet giant wordmark at the
+            very bottom, watermark only — legal/support above stays
+            the message. */}
+        <p aria-hidden className="pointer-events-none -mb-3 mt-8 select-none text-center text-[clamp(4.5rem,14vw,11rem)] font-bold leading-[0.85] tracking-[-0.03em] text-white/[0.07]">
+          {t('app.name')}
+        </p>
       </div>
     </footer>
   )

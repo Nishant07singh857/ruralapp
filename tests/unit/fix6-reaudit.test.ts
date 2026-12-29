@@ -112,9 +112,9 @@ describe('fix round 6', () => {
 
   it('mobile footer collapses legal, desktop keeps columns', () => {
     const chrome = read('src/app/(public)/public-chrome.tsx')
-    expect(chrome).toContain('space-y-4 md:hidden') // round 8 compact mobile footer rows
+    expect(chrome).toContain('grid grid-cols-2 border-y border-white/10 md:hidden') // footer dark-grid: mobile 2-col
     expect(chrome).toContain('<details className="group md:hidden">')
-    expect(chrome).toContain("'hidden md:block'")
+    expect(chrome).toContain("'hidden md:block lg:border-s")
     expect(chrome).toContain('grid grid-cols-2 gap-x-8') // round 8: heading spans both legal columns
   })
 
