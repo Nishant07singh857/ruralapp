@@ -295,7 +295,7 @@ export function Topbar() {
         )}
         {/* Mobile logo */}
         <div className="order-1 flex shrink-0 items-center min-[600px]:order-none min-[600px]:hidden">
-          <Wordmark label={t('app.name')} size="sm" className="text-[1rem] min-[430px]:text-[1.125rem]" />
+          <Wordmark label={t('app.name')} size="sm" className="text-sm min-[430px]:text-lg" />
         </div>
 
         {/* Pharmacy view tabs (reference toolbar row 1): small
@@ -315,7 +315,7 @@ export function Topbar() {
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setView(tab.key)}
                   className={cn(
-                    'flex h-10 items-center gap-1.5 rounded-full px-3 text-[13px] leading-none outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60',
+                    'flex h-10 items-center gap-1.5 rounded-full px-3 text-xs leading-none outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60',
                     active
                       ? 'bg-white font-semibold text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.10)] dark:bg-white/10 dark:text-sw-cream dark:shadow-none'
                       : 'font-medium text-sw-ink/65 hover:bg-white/70 hover:text-sw-ink dark:text-sw-cream/65 dark:hover:bg-white/5 dark:hover:text-white',
@@ -382,7 +382,7 @@ export function Topbar() {
           // Pharmacy keeps the full native name at every width; room is
           // made by moving the theme toggle into the user menu below
           // 600px (still one tap away, never removed).
-          <LanguageMenu compact className={`order-4 shrink-0 min-[600px]:order-none ${session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'hidden min-[600px]:block' : ''} max-[599px]:[&_svg:first-child]:hidden [&_button]:h-11 [&_button]:min-h-11 [&_button]:border-0 [&_button]:bg-white [&_button]:px-2.5 [&_button]:text-[13px] min-[600px]:[&_button]:h-10 min-[600px]:[&_button]:min-h-10 min-[600px]:[&_button]:px-3 [&_button]:shadow-[0_1px_3px_rgb(11_59_54/0.08)] [&_button>span]:max-w-none dark:[&_button]:bg-white/10 dark:[&_button]:shadow-none`} />
+          <LanguageMenu compact className={`order-4 shrink-0 min-[600px]:order-none ${session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'hidden min-[600px]:block' : ''} max-[599px]:[&_svg:first-child]:hidden [&_button]:h-11 [&_button]:min-h-11 [&_button]:border-0 [&_button]:bg-white [&_button]:px-2.5 [&_button]:text-xs min-[600px]:[&_button]:h-10 min-[600px]:[&_button]:min-h-10 min-[600px]:[&_button]:px-3 [&_button]:shadow-[0_1px_3px_rgb(11_59_54/0.08)] [&_button>span]:max-w-none dark:[&_button]:bg-white/10 dark:[&_button]:shadow-none`} />
         ) : (
           // Patient/family phones: logo+mic+theme+bell+avatar already
           // fill the row — the language pill pushed the avatar 4px off
@@ -420,7 +420,7 @@ export function Topbar() {
             >
               <Bell className={isPharmacy ? 'size-4' : 'h-5 w-5'} aria-hidden />
               {unread > 0 && (
-                <span key={unread} className="sw-pop sw-tabular absolute -top-1 -end-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-lime px-1 text-[11px] font-bold leading-none text-sw-forest ring-2 ring-sw-cream">
+                <span key={unread} className="sw-pop sw-tabular absolute -top-1 -end-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-lime px-1 text-2xs font-bold leading-none text-sw-forest ring-2 ring-sw-cream">
                   {unread > 9 ? '9+' : unread}
                 </span>
               )}
@@ -488,9 +488,9 @@ export function Topbar() {
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm" aria-label={`${session.name} — ${t('common.profile')}`} className={cn('sw-press order-6 shrink-0 justify-center rounded-full px-0 py-0 min-[600px]:order-none', isPharmacy ? 'size-11 gap-1.5 bg-white shadow-[0_1px_3px_rgb(11_59_54/0.08)] min-[600px]:size-10 hover:bg-sw-mint min-[840px]:h-9 min-[840px]:w-auto min-[840px]:ps-1 min-[840px]:pe-2.5 dark:bg-white/10 dark:shadow-none dark:hover:bg-white/15' : 'h-[48px] w-[48px] gap-2 border border-input bg-sw-card hover:bg-sw-sage min-[600px]:h-12 min-[600px]:w-auto min-[600px]:py-1.5 min-[600px]:ps-1.5 min-[600px]:pe-2.5')}>
               <Avatar className={isPharmacy ? 'size-8' : 'h-9 w-9 ring-2 ring-sw-mint'}>
-                <AvatarFallback className={cn('bg-sw-forest font-bold text-sw-lime', isPharmacy ? 'text-[12px]' : 'text-sm')}>{initials}</AvatarFallback>
+                <AvatarFallback className={cn('bg-sw-forest font-bold text-sw-lime', isPharmacy ? 'text-2xs' : 'text-sm')}>{initials}</AvatarFallback>
               </Avatar>
-              <span className={cn('hidden max-w-24 truncate font-semibold min-[840px]:inline', isPharmacy ? 'text-[13px]' : 'text-sm')}>{session.name.replace(/^Dr\.?\s+/i, '').split(' ')[0]}</span>
+              <span className={cn('hidden max-w-24 truncate font-semibold min-[840px]:inline', isPharmacy ? 'text-xs' : 'text-sm')}>{session.name.replace(/^Dr\.?\s+/i, '').split(' ')[0]}</span>
               <ChevronDown className="hidden h-4 w-4 text-sw-muted min-[600px]:block" />
             </Button>
           </DropdownMenuTrigger>
@@ -564,14 +564,14 @@ export function Topbar() {
           >
             <SheetHeader className="pb-1 text-start">
               <div className="flex items-center gap-2.5">
-                <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-sw-forest text-[16px] font-bold text-sw-lime">
+                <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-sw-forest text-sm font-bold text-sw-lime">
                   {t('app.name').trim().charAt(0) || 'S'}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <SheetTitle className="truncate text-[16px] font-semibold leading-tight text-sw-ink dark:text-sw-cream">
+                  <SheetTitle className="truncate text-sm font-semibold leading-tight text-sw-ink dark:text-sw-cream">
                     {session.name}
                   </SheetTitle>
-                  <SheetDescription className="truncate text-[12px] capitalize leading-tight text-sw-muted">
+                  <SheetDescription className="truncate text-2xs capitalize leading-tight text-sw-muted">
                     {t(`role.${session.role}`)}
                   </SheetDescription>
                 </span>
@@ -595,7 +595,7 @@ export function Topbar() {
                 return (
                   <section key={group.headingKey ?? `drawer-${groupIndex}`} aria-label={heading}>
                     {heading ? (
-                      <h3 className="px-2 pb-1 pt-4 text-[12px] font-semibold uppercase tracking-[0.06em] text-sw-muted">
+                      <h3 className="px-2 pb-1 pt-4 text-2xs font-semibold uppercase tracking-[0.06em] text-sw-muted">
                         {heading}
                       </h3>
                     ) : null}
@@ -609,7 +609,7 @@ export function Topbar() {
                           aria-current={active ? 'page' : undefined}
                           onClick={() => { setDrawerOpen(false); setView(item.key) }}
                           className={cn(
-                            'flex min-h-12 w-full items-center gap-3 rounded-[14px] px-3 text-start text-[14px] leading-tight outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 [&_svg]:[stroke-width:1.5]',
+                            'flex min-h-12 w-full items-center gap-3 rounded-[14px] px-3 text-start text-xs leading-tight outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 [&_svg]:[stroke-width:1.5]',
                             active
                               ? 'bg-sw-forest font-semibold text-white dark:bg-sw-lime dark:text-sw-forest'
                               : 'font-medium text-sw-ink hover:bg-white dark:text-sw-cream dark:hover:bg-white/10',

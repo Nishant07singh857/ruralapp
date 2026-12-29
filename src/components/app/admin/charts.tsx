@@ -46,13 +46,13 @@ export function DailyRevenueBarChart({
     <div className="flex h-64 w-full min-w-0 items-end gap-2 overflow-hidden px-1 pt-6" role="img" aria-label={`${ariaLabel}: ${rows.map((d) => `${dayLabel(d.label)} ${compactINR(d.revenue)}`).join(', ')}`}>
       {rows.map((d) => (
         <div key={d.date} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5" title={`${d.label} · ${revenueLabel} ${compactINR(d.revenue)}`}>
-          <span className="text-[12px] font-bold tabular-nums text-sw-forest dark:text-sw-lime">{d.revenue > 0 ? compactINR(d.revenue) : ''}</span>
+          <span className="text-2xs font-bold tabular-nums text-sw-forest dark:text-sw-lime">{d.revenue > 0 ? compactINR(d.revenue) : ''}</span>
           <span
             aria-hidden
             className="w-full max-w-9 rounded-t-lg bg-gradient-to-b from-sw-forest to-sw-olive dark:from-sw-lime dark:to-sw-olive"
             style={{ height: `${Math.max(d.revenue > 0 ? 4 : 1, (d.revenue / max) * 72)}%`, opacity: d.revenue === max ? 1 : 0.72 }}
           />
-          <span className="max-w-full truncate text-[12px] font-medium text-sw-muted">{dayLabel(d.label)}</span>
+          <span className="max-w-full truncate text-2xs font-medium text-sw-muted">{dayLabel(d.label)}</span>
         </div>
       ))}
     </div>
@@ -97,7 +97,7 @@ export function RevenueAreaChart({
           </circle>
         ))}
       </svg>
-      <div aria-hidden className="-mt-6 flex justify-between gap-1 px-1 text-[12px] font-medium text-sw-muted">
+      <div aria-hidden className="-mt-6 flex justify-between gap-1 px-1 text-2xs font-medium text-sw-muted">
         {rows.map((d) => <span key={d.date} className="min-w-0 truncate">{dayLabel(d.label)}</span>)}
       </div>
     </div>
@@ -119,11 +119,11 @@ export function TopMedicinesBarChart({
     <div className="flex h-64 w-full min-w-0 flex-col justify-center gap-3 overflow-hidden" role="img" aria-label={ariaLabel}>
       {rows.map((d) => (
         <div key={d.name} className="flex items-center gap-3" title={`${d.name} · ${compactINR(d.revenue)} · ${revenueUnitsLabel(d.qty)}`}>
-          <span className="w-28 shrink-0 truncate text-[13px] font-medium text-sw-ink dark:text-sw-cream sm:w-36">{d.name}</span>
+          <span className="w-28 shrink-0 truncate text-xs font-medium text-sw-ink dark:text-sw-cream sm:w-36">{d.name}</span>
           <span aria-hidden className="h-5 min-w-0 flex-1 overflow-hidden rounded-full bg-sw-sage dark:bg-white/10">
             <span className="block h-full rounded-full bg-gradient-to-r from-sw-olive to-sw-forest dark:from-sw-olive dark:to-sw-lime" style={{ width: `${Math.max(2, (d.revenue / max) * 100)}%` }} />
           </span>
-          <span className="w-16 shrink-0 text-end text-[12px] font-bold tabular-nums text-sw-forest dark:text-sw-lime">{compactINR(d.revenue)}</span>
+          <span className="w-16 shrink-0 text-end text-2xs font-bold tabular-nums text-sw-forest dark:text-sw-lime">{compactINR(d.revenue)}</span>
         </div>
       ))}
     </div>
@@ -170,8 +170,8 @@ export function OrdersByStatusPieChart({
         ))}
       </svg>
       <div aria-hidden className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-[18px] font-bold tabular-nums text-sw-forest dark:text-sw-cream">{fmtNumber(total)}</span>
-        {centerLabel ? <span className="max-w-24 text-[12px] font-semibold leading-tight text-sw-muted">{centerLabel}</span> : null}
+        <span className="text-lg font-bold tabular-nums text-sw-forest dark:text-sw-cream">{fmtNumber(total)}</span>
+        {centerLabel ? <span className="max-w-24 text-2xs font-semibold leading-tight text-sw-muted">{centerLabel}</span> : null}
       </div>
     </div>
   )

@@ -210,7 +210,7 @@
 .sw-area-in { animation: sw-fade-up var(--sw-motion-base) ease-out both; }
 
 /* Bottom-nav label floor: 14px/500 minimum (guide nav-mobile tier).
-   The patient tab pill ships text-[0.8rem] in mobile-nav.tsx (outside
+   The patient tab pill ships a small size in mobile-nav.tsx (outside
    this slice) = 12.8px at the 16px root, under the floor; this
    unlayered rule lifts the label span only, and scales with
    large-text because it is rem. Coordinator: drop once mobile-nav

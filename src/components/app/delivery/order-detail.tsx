@@ -260,7 +260,7 @@ export function DeliveryOrderDetail() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <Eyebrow tone="lime">{t('order.code')}</Eyebrow>
-            <h1 className="mt-1.5 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-cream sm:text-[2rem]">
+            <h1 className="mt-1.5 break-words text-2xl font-semibold leading-[1.15] tracking-[-0.015em] text-sw-cream sm:text-3xl">
               {order.orderCode}
             </h1>
             <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-base text-sw-cream/80">
@@ -285,7 +285,7 @@ export function DeliveryOrderDetail() {
             {!isComplete && order.delivery?.etaMinutes != null && Number.isFinite(Number(order.delivery.etaMinutes)) && (
               <div className="text-end">
                 <p className="text-sm font-bold text-sw-cream/85">{t('delivery.eta')}</p>
-                <p className="text-[32px] font-bold leading-none tabular-nums">
+                <p className="text-3xl font-bold leading-none tabular-nums">
                   {safeNum(order.delivery.etaMinutes)}
                   <span className="ms-1.5 text-xl text-sw-lime">{t('delivery.min')}</span>
                 </p>
@@ -455,7 +455,7 @@ export function DeliveryOrderDetail() {
                     ? t('delivery.amountToCollect')
                     : t('delivery.paymentStatus')}
                 </span>
-                <span className="text-4xl font-bold leading-none tracking-tight tabular-nums text-sw-forest">
+                <span className="text-3xl font-bold leading-none tracking-tight tabular-nums text-sw-forest">
                   <Currency amount={order.payment.method === 'COD' && order.payment.status !== 'SUCCESS' ? safeNum(order.totalAmount) : 0} />
                 </span>
               </div>

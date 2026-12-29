@@ -304,7 +304,7 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
     <aside className="hidden min-h-0 shrink-0 min-[600px]:flex">
       {/* Icon rail */}
       <div className={cn("w-[52px] shrink-0 flex-col items-center gap-1 border-e border-rekha bg-white pb-[5.25rem] pt-3 transition-[opacity] duration-200 dark:bg-[#0a2620]", collapsed ? "flex" : "flex min-[700px]:hidden")}>
-        <span aria-hidden className="mb-2 flex size-8 items-center justify-center rounded-[10px] bg-sw-mint text-[15px] font-bold text-sw-forest dark:bg-white/10 dark:text-sw-lime">
+        <span aria-hidden className="mb-2 flex size-8 items-center justify-center rounded-[10px] bg-sw-mint text-sm font-bold text-sw-forest dark:bg-white/10 dark:text-sw-lime">
           {t('app.name').trim().charAt(0) || 'S'}
         </span>
         <button
@@ -357,7 +357,7 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
             aria-label={`${session.name} — ${t('common.profile')}`}
             title={session.name}
             onClick={() => setView(flat[0]?.key ?? 'home')}
-            className="flex size-10 items-center justify-center rounded-full bg-sw-mint text-[11px] font-bold text-sw-forest outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-white/10 dark:text-sw-lime"
+            className="flex size-10 items-center justify-center rounded-full bg-sw-mint text-2xs font-bold text-sw-forest outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-white/10 dark:text-sw-lime"
           >
             {initials}
           </button>
@@ -368,7 +368,7 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
       <div className={cn("w-[218px] shrink-0 flex-col border-e border-rekha bg-[#f7f8f4] transition-[opacity] duration-200 dark:bg-[#0c2a23]", collapsed ? "hidden" : "hidden min-[700px]:flex")}>
         <div className="px-4 pb-1 pt-4">
           <div className="flex items-center gap-2">
-            <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-tight text-sw-ink dark:text-sw-cream">
+            <h2 className="min-w-0 flex-1 truncate text-sm font-semibold leading-tight text-sw-ink dark:text-sw-cream">
               {t('app.name')}
             </h2>
             <button
@@ -382,7 +382,7 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
               <PanelLeftClose className="size-[18px]" aria-hidden />
             </button>
           </div>
-          <p className="mt-0.5 flex items-center gap-1 text-[12px] font-medium capitalize leading-tight text-sw-muted">
+          <p className="mt-0.5 flex items-center gap-1 text-2xs font-medium capitalize leading-tight text-sw-muted">
             <span aria-hidden className="size-1.5 rounded-full bg-sw-olive dark:bg-sw-lime" />
             {t(`role.${session.role}`)}
           </p>
@@ -393,7 +393,7 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
             return (
               <section key={group.headingKey ?? `group-${groupIndex}`} aria-label={heading}>
                 {heading ? (
-                  <h3 className="px-1.5 pb-1 pt-3 text-[13px] font-semibold text-sw-ink/70 dark:text-sw-cream/70">
+                  <h3 className="px-1.5 pb-1 pt-3 text-xs font-semibold text-sw-ink/70 dark:text-sw-cream/70">
                     {heading}
                   </h3>
                 ) : null}
@@ -408,7 +408,7 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
                       aria-current={active ? 'page' : undefined}
                       onClick={() => setView(item.key)}
                       className={cn(
-                        'flex h-9 w-full items-center gap-2 rounded-[10px] px-2 text-start text-[13px] leading-none outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 [&_svg]:[stroke-width:1.5]',
+                        'flex h-9 w-full items-center gap-2 rounded-[10px] px-2 text-start text-xs leading-none outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 [&_svg]:[stroke-width:1.5]',
                         active
                           ? 'bg-white font-semibold text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.10)] dark:bg-white/10 dark:text-sw-cream dark:shadow-none'
                           : 'font-normal text-sw-ink/75 hover:bg-white/70 hover:text-sw-ink dark:text-sw-cream/75 dark:hover:bg-white/5 dark:hover:text-white',
@@ -417,11 +417,11 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
                       <Icon className="size-4 shrink-0" />
                       <span className="min-w-0 flex-1 truncate">{item.label}</span>
                       {item.pro ? (
-                        <span className="inline-flex h-5 shrink-0 items-center justify-center rounded-full bg-sw-lime px-1.5 text-[11px] font-bold uppercase tracking-wide text-sw-forest">
+                        <span className="inline-flex h-5 shrink-0 items-center justify-center rounded-full bg-sw-lime px-1.5 text-2xs font-bold uppercase tracking-wide text-sw-forest">
                           Pro
                         </span>
                       ) : item.badge ? (
-                        <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-sw-mint px-1.5 text-[11px] font-bold tabular-nums text-sw-forest dark:bg-white/10 dark:text-sw-cream">
+                        <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-sw-mint px-1.5 text-2xs font-bold tabular-nums text-sw-forest dark:bg-white/10 dark:text-sw-cream">
                           {item.badge}
                         </span>
                       ) : (
@@ -437,22 +437,22 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
           {/* Member row: the signed-in user (real session data). */}
           <section aria-label={t('common.profile')}>
             <div className="flex items-center justify-between px-1.5 pb-1 pt-4">
-              <h3 className="text-[13px] font-semibold text-sw-ink/70 dark:text-sw-cream/70">{t('common.profile')}</h3>
+              <h3 className="text-xs font-semibold text-sw-ink/70 dark:text-sw-cream/70">{t('common.profile')}</h3>
               <button
                 type="button"
                 onClick={() => setView(flat[flat.length - 1]?.key ?? 'home')}
-                className="rounded-full text-[11px] font-medium text-sw-muted outline-none hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:text-sw-cream"
+                className="rounded-full text-2xs font-medium text-sw-muted outline-none hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:text-sw-cream"
               >
                 {t('common.viewAll')}
               </button>
             </div>
             <div className="flex items-center gap-2 px-1.5 py-1">
-              <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sw-mint text-[11px] font-bold text-sw-forest dark:bg-white/10 dark:text-sw-lime">
+              <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sw-mint text-2xs font-bold text-sw-forest dark:bg-white/10 dark:text-sw-lime">
                 {initials}
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-[13px] font-medium leading-tight text-sw-ink dark:text-sw-cream">{session.name}</span>
-                <span className="block truncate text-[12px] capitalize leading-tight text-sw-muted">{t(`role.${session.role}`)}</span>
+                <span className="block truncate text-xs font-medium leading-tight text-sw-ink dark:text-sw-cream">{session.name}</span>
+                <span className="block truncate text-2xs capitalize leading-tight text-sw-muted">{t(`role.${session.role}`)}</span>
               </span>
             </div>
           </section>
@@ -533,7 +533,7 @@ export function MobileNav() {
               className="relative flex min-h-[68px] min-w-12 items-center justify-center px-1 outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50"
             >
               <span className={cn(
-                'flex w-full flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-[12px] leading-tight tracking-tight transition-[color,transform] duration-200 motion-safe:active:scale-[0.98] [&_svg]:[stroke-width:1.5]',
+                'flex w-full flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-2xs leading-tight tracking-tight transition-[color,transform] duration-200 motion-safe:active:scale-[0.98] [&_svg]:[stroke-width:1.5]',
                 active ? 'font-semibold text-sw-forest dark:text-sw-lime' : 'font-medium text-sw-muted',
               )}>
                 <span className={cn(
@@ -543,7 +543,7 @@ export function MobileNav() {
                   <Icon className="size-5 shrink-0" aria-hidden />
                 </span>
                 <span className="max-w-full break-words text-center leading-[1.15]">{shortTabLabel(item)}</span>
-                {item.badge ? <span aria-hidden className="absolute end-2 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-forest px-1 text-[11px] font-bold text-sw-lime">{item.badge}</span> : null}
+                {item.badge ? <span aria-hidden className="absolute end-2 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-forest px-1 text-2xs font-bold text-sw-lime">{item.badge}</span> : null}
               </span>
             </button>
           )

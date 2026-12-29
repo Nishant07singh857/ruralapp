@@ -46,12 +46,12 @@ export function PageHead({
   const actionSlot = actions ?? children
   const titleCls =
     variant === "patient"
-      ? "mt-2 text-[1.75rem] leading-[1.15] sm:text-[2.25rem]"
+      ? "mt-2 text-2xl leading-[1.15] sm:text-4xl"
       : variant === "doctor"
-        ? "mt-2 text-[1.75rem] leading-[1.15] sm:text-[2.125rem]"
+        ? "mt-2 text-2xl leading-[1.15] sm:text-3xl"
         : variant === "asha"
-          ? "mt-1 text-[1.75rem] leading-[1.15] sm:text-[2.125rem]"
-          : "mt-1.5 text-[1.75rem] leading-[1.15] sm:text-[2rem]"
+          ? "mt-1 text-2xl leading-[1.15] sm:text-3xl"
+          : "mt-1.5 text-2xl leading-[1.15] sm:text-3xl"
   return (
     <header
       data-slot="page-head"

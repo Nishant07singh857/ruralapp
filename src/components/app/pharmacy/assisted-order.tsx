@@ -111,7 +111,7 @@ export function AssistedOrderView() {
       <BackHomeBar backView="ph-customers" homeView="ph-dashboard" />
       <section className="ph-rowcard rounded-[20px] bg-sw-mint p-5 sm:p-6">
         <Eyebrow className="text-sm font-bold text-sw-forest">{t('pro3.pharm.assistedEyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-[1.75rem] font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">
+        <h1 className="mt-2 text-2xl font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">
           {t('pro3.pharm.assistedTitle')} <span className="underline decoration-sw-lime decoration-4 underline-offset-4">{t('pro3.pharm.assistedAccent')}</span>
         </h1>
         <p className="ph-desc mt-2 flex items-start gap-2">
@@ -229,7 +229,7 @@ export function AssistedOrderView() {
       {step === 3 && (
         <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]"><CardContent className="space-y-4 p-5 text-center sm:p-6">
           <span className="mx-auto flex size-20 items-center justify-center rounded-full bg-sw-lime"><CheckCircle2 className="h-10 w-10 text-sw-forest" aria-hidden /></span>
-          <p className="text-[1.75rem] font-semibold leading-[1.2] tracking-[-0.02em] text-sw-forest">{t('pro3.pharm.doneTitle')}</p>
+          <p className="text-2xl font-semibold leading-[1.2] tracking-[-0.02em] text-sw-forest">{t('pro3.pharm.doneTitle')}</p>
           <p className="ph-desc">{t('pro3.pharm.doneBody', { medicine })}</p>
           <ArrowButton className="min-h-14 w-full text-base font-bold" onClick={reset}>
             <Users className="h-7 w-7" aria-hidden /> {t('pro3.pharm.helpAnother')}

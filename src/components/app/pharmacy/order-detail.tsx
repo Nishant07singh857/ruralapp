@@ -249,7 +249,7 @@ export function PhOrderDetail() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <Eyebrow tone="lime" className="text-sm font-bold">{t('order.code')}</Eyebrow>
-            <h1 className="mt-1 break-words text-[2.125rem] font-semibold leading-[1.1] tracking-[-0.015em]">{order.orderCode}</h1>
+            <h1 className="mt-1 break-words text-3xl font-semibold leading-[1.1] tracking-[-0.015em]">{order.orderCode}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-sw-cream">
               <span className="inline-flex items-center gap-1">
                 <Clock className="h-4 w-4 shrink-0" aria-hidden /> {fmtDateTime(order.createdAt)}
@@ -272,7 +272,7 @@ export function PhOrderDetail() {
           <div className="flex flex-col items-end gap-2">
             <StatusBadge status={order.status} label={t(`order.status.${order.status}`) || order.status} />
             <AgePill t={t} iso={order.createdAt} open={['REQUESTED', 'PHARMACY_RESPONDED', 'PRESCRIPTION_VERIFICATION'].includes(order.status)} dark />
-            <p className="text-[28px] font-bold leading-none tabular-nums">{formatINR(order.totalAmount)}</p>
+            <p className="text-2xl font-bold leading-none tabular-nums">{formatINR(order.totalAmount)}</p>
           </div>
         </div>
       </section>
@@ -355,7 +355,7 @@ export function PhOrderDetail() {
                   <span>-<Currency amount={order.discountAmount} /></span>
                 </div>
               )}
-              <div className="flex items-baseline justify-between gap-4 border-t border-sw-hairline pt-3 text-[24px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">
+              <div className="flex items-baseline justify-between gap-4 border-t border-sw-hairline pt-3 text-2xl font-bold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">
                 <span>{t('cart.total')}</span>
                 <span><Currency amount={order.totalAmount} /></span>
               </div>

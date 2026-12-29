@@ -172,7 +172,7 @@ export function LabsView() {
     <div className="space-y-8 pb-10">
       <header>
         <Eyebrow>{t('pat2.labs.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
+        <h1 className="mt-2 text-2xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-3xl">
           {t('lab.title')}
         </h1>
         <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">
@@ -183,7 +183,7 @@ export function LabsView() {
       {/* Forest hero (showcase lab screen) — one card, one action */}
       <section className="p-focal p-6 text-sw-cream sm:p-8">
         <Eyebrow tone="lime">{t('lab.homeCollection')}</Eyebrow>
-        <p className="mt-3 max-w-xl text-[1.625rem] font-medium leading-[1.2] tracking-tight">
+        <p className="mt-3 max-w-xl text-2xl font-medium leading-[1.2] tracking-tight">
           {t('pat3.labs.heroTitle')}
         </p>
         <p className="mt-2 max-w-xl text-base leading-relaxed text-sw-cream/85">

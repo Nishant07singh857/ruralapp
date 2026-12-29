@@ -383,7 +383,7 @@ export function PhInventoryAdd() {
                       </p>
                     </div>
                     <div className="text-end">
-                      <p className="text-[28px] font-bold leading-[1.15] tabular-nums text-sw-forest">
+                      <p className="text-2xl font-bold leading-[1.15] tabular-nums text-sw-forest">
                         {sellNum > 0 ? formatINR(Number(toPaise(sellNum))) : '—'}
                       </p>
                       {offPct > 0 && (

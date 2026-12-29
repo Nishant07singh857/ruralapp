@@ -33,14 +33,14 @@ function shell(heading: string, inner: string): string {
   return `<!doctype html><html lang="hi"><body style="margin:0;background:#faf7f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans Devanagari',Arial,sans-serif;color:#10201b">
 <div style="max-width:480px;margin:0 auto;padding:32px 24px">
 <div style="text-align:center;padding:28px 24px;background:#0b3b36;border-radius:18px 18px 0 0">
-<div style="font-size:30px;font-weight:600;color:#faf7f0">स्वस्थ</div>
+<div style="font-size:32px;font-weight:600;color:#faf7f0">स्वस्थ</div>
 <div style="width:56px;height:3px;background:#e8c476;margin:12px auto 0;border-radius:2px"></div>
-<div style="color:#e8c476;font-size:13px;margin-top:10px;letter-spacing:2px">SWASTH · NIRVYATECH</div>
+<div style="color:#e8c476;font-size:12px;margin-top:10px;letter-spacing:2px">SWASTH · NIRVYATECH</div>
 </div>
 <div style="background:#ffffff;padding:32px 28px;border-radius:0 0 18px 18px;box-shadow:0 18px 40px rgba(18,36,28,.14)">
-<h1 style="font-size:22px;margin:0 0 14px;color:#0b3b36">${escapeHtml(heading)}</h1>
+<h1 style="font-size:20px;margin:0 0 14px;color:#0b3b36">${escapeHtml(heading)}</h1>
 ${inner}
-<p style="font-size:13px;color:#55665a;line-height:1.6;margin:22px 0 0">अगर यह कोड आपने नहीं माँगा, तो इसे किसी को न बताएँ और इस ईमेल को छोड़ दें। स्वस्थ की टीम कभी कोड नहीं पूछती।</p>
+<p style="font-size:12px;color:#55665a;line-height:1.6;margin:22px 0 0">अगर यह कोड आपने नहीं माँगा, तो इसे किसी को न बताएँ और इस ईमेल को छोड़ दें। स्वस्थ की टीम कभी कोड नहीं पूछती।</p>
 </div>
 <p style="text-align:center;font-size:12px;color:#55665a;margin-top:18px">स्वस्थ आँगन · गाँव की सेहत, अपने आँगन से</p>
 </div></body></html>`
@@ -49,7 +49,7 @@ ${inner}
 export function otpEmail(purpose: EmailOtpPurpose, otp: string, expiryMinutes = 10): { subject: string; html: string; text: string } {
   const p = PURPOSE_HI[purpose]
   const inner = `<p style="font-size:16px;line-height:1.6;margin:0">${escapeHtml(p.line)}</p>
-<div style="text-align:center;margin:24px 0"><span style="display:inline-block;font-size:36px;letter-spacing:10px;font-weight:bold;color:#0b3b36;background:#faf7f0;border:2px solid #e8c476;border-radius:14px;padding:14px 22px 14px 32px">${escapeHtml(otp)}</span></div>
+<div style="text-align:center;margin:24px 0"><span style="display:inline-block;font-size:32px;letter-spacing:10px;font-weight:bold;color:#0b3b36;background:#faf7f0;border:2px solid #e8c476;border-radius:14px;padding:14px 22px 14px 32px">${escapeHtml(otp)}</span></div>
 <p style="font-size:14px;color:#55665a;margin:0">यह कोड <b>${expiryMinutes} मिनट</b> में खत्म हो जाएगा और सिर्फ़ एक बार चलेगा।</p>`
   return {
     subject: p.subject,
