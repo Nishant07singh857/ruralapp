@@ -325,11 +325,11 @@ export function PublicFooter() {
           <span className="text-sm text-sw-cream/75">
             © {new Date().getFullYear()} {entity.entityName ?? 'Swasth'} · {t('pub.foot.made')}
           </span>
-          <LanguageMenu align="end" className="shrink-0 [&>button]:border-white/25 [&>button]:bg-white/5 [&>button]:text-sw-cream" />
+          <LanguageMenu align="end" className="hidden shrink-0 min-[1024px]:block [&>button]:border-white/25 [&>button]:bg-white/5 [&>button]:text-sw-cream" />
         </div>
         {/* Top-5 demo (footer.design pick): quiet giant wordmark,
             watermark only — legal/support above stays the message. */}
-        <p aria-hidden className="pointer-events-none mt-8 select-none text-center text-[clamp(4.5rem,14vw,11rem)] font-bold leading-[0.85] tracking-[-0.03em] text-white/[0.07]">
+        <p aria-hidden className="pointer-events-none mt-8 hidden select-none text-center min-[1024px]:block text-[clamp(4.5rem,14vw,11rem)] font-bold leading-[0.85] tracking-[-0.03em] text-white/[0.07]">
           {t('app.name')}
         </p>
       </div>
