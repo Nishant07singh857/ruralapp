@@ -8,10 +8,12 @@ const chrome = readFileSync(join(process.cwd(), 'src/app/(public)/public-chrome.
 const footer = chrome.slice(chrome.indexOf('export function PublicFooter'))
 
 describe('footer dark grid (owner pick)', () => {
-  it('dark emerald grid: column dividers desktop + mobile 2-col grid', () => {
-    expect(footer).toContain('lg:border-s lg:border-white/10')
-    expect(footer).toContain('grid grid-cols-2 border-y border-white/10 md:hidden')
+  it('dark emerald grid: mobile 2-col grid, no divider lines (owner 2026-12-29)', () => {
+    expect(footer).toContain('grid grid-cols-2 md:hidden')
     expect(footer).toContain('uppercase tracking-[0.14em] text-sw-lime')
+    expect(footer).not.toContain('border-white/10')
+    expect(footer).not.toContain('border-white/15')
+    expect(footer).not.toContain('border-sw-lime/70')
   })
   it('language menu + giant quiet watermark in footer', () => {
     expect(footer).toContain('<LanguageMenu align="start"')

@@ -330,7 +330,7 @@ export function PublicFooter() {
   const entity = legalEntityDetails()
   const support = supportContact()
   return (
-    <footer className="relative mt-4 overflow-hidden rounded-t-[1.5rem] border-t-2 border-sw-lime/70 bg-[linear-gradient(180deg,var(--sw-forest),#06231f)] px-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-10 pt-8 text-white sm:rounded-t-[2rem] sm:px-6 sm:pb-10 sm:pt-14 lg:px-8">
+    <footer className="relative mt-4 overflow-hidden rounded-t-[1.5rem] bg-[linear-gradient(180deg,var(--sw-forest),#06231f)] px-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-10 pt-8 text-white sm:rounded-t-[2rem] sm:px-6 sm:pb-10 sm:pt-14 lg:px-8">
       <div className="relative mx-auto max-w-7xl">
         {/* Phones (re-audit 5): services + partner side by side and
             legal collapsed behind one disclosure — the old single
@@ -344,12 +344,12 @@ export function PublicFooter() {
           {/* Phones (re-audit 7): compact wrapped link rows instead of
               two tall columns — the column version ran ~650px with a
               half-empty partner column. Desktop keeps the columns. */}
-          <div className="grid grid-cols-2 border-y border-white/10 md:hidden">
+          <div className="grid grid-cols-2 md:hidden">
             {[
               { label: t('pub.foot.services'), links: serviceLinks },
               { label: t('pub2.partner.eyebrow'), links: partnerLinks },
             ].map((group, gi) => (
-              <nav key={group.label} aria-label={group.label} className={gi > 0 ? 'border-s border-white/10 ps-5' : 'pe-3'}>
+              <nav key={group.label} aria-label={group.label} className={gi > 0 ? 'ps-5' : 'pe-3'}>
                 <h2 className="pt-4 text-sm font-bold uppercase tracking-[0.14em] text-sw-lime">{group.label}</h2>
                 <ul className="mt-1 flex flex-col pb-3">
                   {group.links.map((l) => (
@@ -362,8 +362,8 @@ export function PublicFooter() {
             ))}
           </div>
           <div className="hidden md:contents">
-            {col(t('pub.foot.services'), serviceLinks, false, 'lg:border-s lg:border-white/10 lg:px-8')}
-            {col(t('pub2.partner.eyebrow'), partnerLinks, false, 'lg:border-s lg:border-white/10 lg:px-8')}
+            {col(t('pub.foot.services'), serviceLinks, false, 'lg:px-8')}
+            {col(t('pub2.partner.eyebrow'), partnerLinks, false, 'lg:px-8')}
           </div>
           <details className="group md:hidden">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold uppercase tracking-[0.14em] text-sw-lime outline-none marker:hidden focus-visible:ring-[3px] focus-visible:ring-sw-lime/60 [&::-webkit-details-marker]:hidden">
@@ -380,14 +380,14 @@ export function PublicFooter() {
               </ul>
             </nav>
           </details>
-          {col(t('pub6.legal.eyebrow'), legalLinks, true, 'hidden md:block lg:border-s lg:border-white/10 lg:ps-8')}
+          {col(t('pub6.legal.eyebrow'), legalLinks, true, 'hidden md:block lg:ps-8')}
         </div>
         {/* Emergency + public support (report §3.6/§4): 112 always
             reachable from the footer; support email/phone render
             only when the owner publishes them (legal-entity config)
             — otherwise the honest no-public-contact line, never an
             invented mailbox or number. */}
-        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/15 pt-5 sm:mt-12">
+        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 sm:mt-12">
           <a href="tel:112" className="pressable inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-4 font-bold text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-lime/70">
             {t('pub.doc.em.t')}: 112
           </a>
@@ -405,7 +405,7 @@ export function PublicFooter() {
             <span className="max-w-xl text-base leading-relaxed text-sw-cream/85">{t('pub6.contact.noPublic')}</span>
           )}
         </div>
-        <div className="mt-5 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-4 sm:mt-14 sm:pt-7">
+        <div className="mt-5 flex flex-wrap items-end justify-between gap-4 pt-4 sm:mt-14 sm:pt-7">
           {/* Honest entity line: the registered name appears only
               once the owner publishes it (legal-entity config) —
               never an invented company. */}
