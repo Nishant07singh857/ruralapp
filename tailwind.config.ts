@@ -73,7 +73,7 @@ const config: Config = {
         "4xl": ["2.625rem", { lineHeight: "1.1" }],
         "5xl": ["3.3125rem", { lineHeight: "1.06" }],
         "6xl": ["4.25rem", { lineHeight: "1.04" }],
-        "7xl": ["4.25rem", { lineHeight: "1.04" }],
+        "7xl": ["6.875rem", { lineHeight: "0.85" }],
       },
       boxShadow: {
         parcha: "var(--shadow-parcha)",

@@ -103,7 +103,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
                 trust marks right under the search — no second CTA. */}
             <ul className="mt-4 hidden max-w-lg flex-wrap gap-2 min-[1024px]:flex" aria-label={t('pub2.hero.trustD')}>
               {[ShieldCheck, Pill, Mic].map((Icon, i) => (
-                <li key={i} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-mint/70 px-3 text-[0.8125rem] font-semibold text-sw-forest dark:bg-white/5">
+                <li key={i} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-mint/70 px-3 text-xs font-semibold text-sw-forest dark:bg-white/5">
                   <Icon className="h-4 w-4 shrink-0" aria-hidden />
                   {t(['pub.trust.licence', 'pub.trust.rx', 'pub.trust.voice'][i]).replace(/^✓\s*/, '')}
                 </li>

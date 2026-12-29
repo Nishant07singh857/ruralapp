@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
  * mobile chain 53 -> 32 -> 20 -> 16 (reading floor). Every font
  * size in the app is one ladder step; no random sizes may return.
  */
-const LADDER_PX = [12, 14, 16, 18, 20, 26, 32, 42, 53, 68]
+const LADDER_PX = [12, 14, 16, 18, 20, 26, 32, 42, 53, 68, 110]
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -30,9 +30,9 @@ describe('golden ratio 1.618 type scale', () => {
 
   it('tokens in globals-base.css are exactly the ladder', () => {
     const css = readFileSync('src/app/globals-base.css', 'utf8')
-    const tokens = [...css.matchAll(/--text-(?:2xs|xs|sm|base|lg|xl|2xl|3xl|4xl|5xl|6xl):\s*([0-9.]+)rem/g)]
+    const tokens = [...css.matchAll(/--text-(?:2xs|xs|sm|base|lg|xl|2xl|3xl|4xl|5xl|6xl|7xl):\s*([0-9.]+)rem/g)]
       .map((m) => Math.round(parseFloat(m[1]) * 16))
-    expect(tokens).toEqual([12, 14, 16, 16, 18, 20, 26, 32, 42, 53, 68])
+    expect(tokens).toEqual([12, 14, 16, 16, 18, 20, 26, 32, 42, 53, 68, 110])
   })
 
   it('no arbitrary text-[size] classes anywhere in src', () => {

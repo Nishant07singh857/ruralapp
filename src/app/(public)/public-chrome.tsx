@@ -329,7 +329,7 @@ export function PublicFooter() {
         </div>
         {/* Top-5 demo (footer.design pick): quiet giant wordmark,
             watermark only — legal/support above stays the message. */}
-        <p aria-hidden className="pointer-events-none mt-8 hidden select-none text-center min-[1024px]:block text-[clamp(4.5rem,14vw,11rem)] font-bold leading-[0.85] tracking-[-0.03em] text-white/[0.07]">
+        <p aria-hidden className="pointer-events-none mt-8 hidden select-none text-center min-[1024px]:block text-7xl font-bold leading-[0.85] tracking-[-0.03em] text-white/[0.07]">
           {t('app.name')}
         </p>
       </div>

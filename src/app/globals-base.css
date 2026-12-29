@@ -215,7 +215,8 @@
      text-3xl  32/1.15  h1 on mobile, section display mobile
      text-4xl  42/1.10  h1 laptop, section display laptop (68/1.618)
      text-5xl  53/1.06  hero on mobile (32x1.618)
-     text-6xl  68/1.04  hero laptop (42x1.618; nothing larger)
+     text-6xl  68/1.04  hero laptop (42x1.618)
+     text-7xl 110/0.85  footer watermark only (68x1.618)
    Weights: 400 body/input, 500 nav emphasis, 600 h2-h6/button/
    label/badge, 700 hero/h1/wordmark/stat. 800+ banned. Tracking:
    Latin headings -0.02em, body -0.011em; Indic always 0.
@@ -249,13 +250,14 @@
   --text-5xl--line-height: 1.06;
   --text-6xl: 4.25rem;
   --text-6xl--line-height: 1.04;
-  /* Cap the scale: 7xl/8xl/9xl land on the hero size, never above. */
-  --text-7xl: 4.25rem;
-  --text-7xl--line-height: 1.04;
-  --text-8xl: 4.25rem;
-  --text-8xl--line-height: 1.04;
-  --text-9xl: 4.25rem;
-  --text-9xl--line-height: 1.04;
+  /* One step above hero (68x1.618=110): footer watermark ONLY,
+     never a heading. 8xl/9xl cap at the watermark step. */
+  --text-7xl: 6.875rem;
+  --text-7xl--line-height: 0.85;
+  --text-8xl: 6.875rem;
+  --text-8xl--line-height: 0.85;
+  --text-9xl: 6.875rem;
+  --text-9xl--line-height: 0.85;
 }
 
 :root {
