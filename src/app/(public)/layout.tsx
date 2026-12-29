@@ -22,6 +22,9 @@ export default async function PublicLayout({ children }: { children: React.React
           {children}
         </main>
         <PublicFooter />
+        {/* Phone bottom-nav clearance so the footer end is never
+            covered (footer design itself untouched). */}
+        <div aria-hidden className="h-[calc(4.75rem+env(safe-area-inset-bottom))] shrink-0 lg:hidden" />
       </div>
     </InitialLangProvider>
   );

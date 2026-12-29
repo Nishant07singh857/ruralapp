@@ -1,5 +1,5 @@
 // Shared chrome for the public (indexable) pages. Website, not app shell:
-// no bottom nav, floating mic, sticky CTA or other bottom widget here.
+// phone bottom nav + drawer live in public-chrome (owner 2026-12-29); no floating mic/sticky CTA.
 // Server components only —
 // these pages must render fast on low-end phones and be fully crawlable
 // without JavaScript. English-default copy; no invented stats, prices,
