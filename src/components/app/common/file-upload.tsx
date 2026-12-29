@@ -252,7 +252,7 @@ export function FileUpload({
 
       {/* Preview state â€” already uploaded */}
       {uploadedUrl && !uploading ? (
-        <Card className="border-border bg-secondary">
+        <Card variant="flat" className="py-0">
           <CardContent className="p-3 flex items-center gap-3">
             {previewType === 'image' && previewUrl ? (
               <img
@@ -336,7 +336,7 @@ export function FileUpload({
       {uploading && progress > 0 && (
         <div className="space-y-1">
           <Progress value={progress} className="h-1.5" />
-          <div className="text-sm text-muted-foreground text-right">{Math.round(progress)}%</div>
+          <div className="text-sm text-muted-foreground text-end">{Math.round(progress)}%</div>
         </div>
       )}
 

@@ -517,7 +517,7 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
                           <TableHead>{t('cart.medicine')}</TableHead>
                           <TableHead>{t('pat.dosage')}</TableHead>
                           <TableHead>{t('pat.duration')}</TableHead>
-                          <TableHead className="text-right">{t('cart.qty')}</TableHead>
+                          <TableHead className="text-end">{t('cart.qty')}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -535,7 +535,7 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
                               {it.frequency && <div className="text-sm text-sw-muted">{it.frequency}</div>}
                             </TableCell>
                             <TableCell className="text-base">{it.duration || '—'}</TableCell>
-                            <TableCell className="text-right tabular-nums">{it.quantity ?? '—'}</TableCell>
+                            <TableCell className="text-end tabular-nums">{it.quantity ?? '—'}</TableCell>
                           </TableRow>
                         ))}
                       </TableBody>

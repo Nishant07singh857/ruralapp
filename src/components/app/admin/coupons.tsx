@@ -27,7 +27,6 @@ import {
   Plus,
   Pencil,
   Power,
-  Loader2,
   History,
   Search,
 } from 'lucide-react'
@@ -554,8 +553,7 @@ export function AdminCouponsView() {
             <DialogClose asChild>
               <Button type="button" variant="outline" disabled={saving} className="min-h-12 flex-1 sm:flex-none">{t('common.cancel')}</Button>
             </DialogClose>
-            <Button arrowChip type="submit" disabled={saving} aria-busy={saving || undefined} className="min-h-12 flex-1 sm:flex-none">
-              {saving ? <Loader2 className="size-5 animate-spin" aria-hidden="true" /> : null}
+            <Button arrowChip type="submit" loading={saving} className="min-h-12 flex-1 sm:flex-none">
               {editing ? t('common.save') : t('coupon.create')}
             </Button>
           </DialogFooter>

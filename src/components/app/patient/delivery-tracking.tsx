@@ -284,7 +284,7 @@ export function DeliveryTracking({
               <Camera className="h-5 w-5" aria-hidden /> {t('pat2.track.viewProof')}
             </Button>
             {proofUrl && (
-              <img src={proofUrl} alt={t('pat2.track.proofAlt')} width={640} height={480} loading="lazy" decoding="async" className="h-auto max-h-80 w-auto max-w-full rounded-card border border-sw-hairline object-cover" />
+              <img src={proofUrl} alt={t('pat2.track.proofAlt')} width={640} height={480} loading="lazy" decoding="async" className="aspect-[4/3] h-auto max-h-80 w-full max-w-md rounded-card border border-sw-hairline object-cover" />
             )}
           </div>
         )}

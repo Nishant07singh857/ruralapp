@@ -305,15 +305,15 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
                   </span>
                 ) : null}
                 <dl className="mt-3 space-y-1.5 border-t border-sw-hairline pt-3">
-                  <div className="flex flex-wrap justify-between gap-x-3"><dt className="text-sw-muted">{t('pub.cat.manufacturer')}</dt><dd className="min-w-0 break-words text-right font-medium">{option.medicine.manufacturer ?? '—'}</dd></div>
-                  <div className="flex flex-wrap justify-between gap-x-3"><dt className="text-sw-muted">{t('pub.cat.pack')}</dt><dd className="min-w-0 break-words text-right font-medium">{option.medicine.packSize ?? '—'}</dd></div>
+                  <div className="flex flex-wrap justify-between gap-x-3"><dt className="text-sw-muted">{t('pub.cat.manufacturer')}</dt><dd className="min-w-0 break-words text-end font-medium">{option.medicine.manufacturer ?? '—'}</dd></div>
+                  <div className="flex flex-wrap justify-between gap-x-3"><dt className="text-sw-muted">{t('pub.cat.pack')}</dt><dd className="min-w-0 break-words text-end font-medium">{option.medicine.packSize ?? '—'}</dd></div>
                   <div className="flex flex-wrap justify-between gap-x-3"><dt className="text-sw-muted">MRP</dt><dd className="font-bold tabular-nums text-sw-forest">{option.medicine.mrpPaise !== null ? formatINR(option.medicine.mrpPaise) : t('med.substitutes.priceUnknown')}</dd></div>
                 </dl>
               </li>
             ))}
           </ul>
           <div className="mt-6 hidden overflow-x-auto rounded-sheet border border-sw-hairline bg-sw-card sm:block">
-            <table className="w-full min-w-[36rem] text-left text-base">
+            <table className="w-full min-w-[36rem] text-start text-base">
               <thead className="bg-sw-forest text-white">
                 <tr>
                   <th className="px-5 py-3.5 font-bold">{t('pub.cat.colMedicine')}</th>

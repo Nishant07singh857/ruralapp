@@ -382,7 +382,7 @@ export function CartView() {
                         {maxQtyNote}
                       </p>
                     )}
-                    <div className="ms-auto text-right">
+                    <div className="ms-auto text-end">
                       <div className="text-lg font-semibold tabular-nums text-sw-forest">
                         <Currency amount={item.price * item.quantity} />
                       </div>

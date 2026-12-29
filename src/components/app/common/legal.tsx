@@ -422,7 +422,7 @@ export function LegalLink({ page, children }: { page: LegalPage; children: React
     <button
       type="button"
       onClick={() => setLegalPage(page)}
-      className="hover:underline inline-flex min-h-12 items-center gap-1 py-2 text-left"
+      className="hover:underline inline-flex min-h-12 items-center gap-1 py-2 text-start"
     >
       {children}
     </button>

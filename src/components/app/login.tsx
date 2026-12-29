@@ -196,7 +196,7 @@ export function LoginScreen({ googleClientId }: { googleClientId?: string | null
               <div className="mb-2 text-sm font-semibold uppercase tracking-wide text-sw-muted">{t('login.demo')}</div>
               <div className="grid grid-cols-1 gap-2">
                 {DEMO_ACCOUNTS.map((a) => (
-                  <button key={a.email} type="button" disabled={loading} onClick={() => quickLogin(a.email)} className="pressable flex min-h-12 flex-wrap items-center justify-between gap-x-3 rounded-full bg-white/80 dark:bg-white/10 px-4 py-2 text-left text-base outline-none transition duration-200 ease-out hover:bg-white dark:hover:bg-white/20 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 disabled:opacity-60">
+                  <button key={a.email} type="button" disabled={loading} onClick={() => quickLogin(a.email)} className="pressable flex min-h-12 flex-wrap items-center justify-between gap-x-3 rounded-full bg-white/80 dark:bg-white/10 px-4 py-2 text-start text-base outline-none transition duration-200 ease-out hover:bg-white dark:hover:bg-white/20 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 disabled:opacity-60">
                     <span>{a.label}</span>
                     <span className="text-base leading-relaxed text-sw-muted">{a.email}</span>
                   </button>

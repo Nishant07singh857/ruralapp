@@ -334,7 +334,7 @@ export function AdminOrders() {
                     {selected.fulfilmentType === 'PICKUP' ? <><Package className="h-3 w-3 me-1" />{t('order.fulfilment.PICKUP')}</> : <><Truck className="h-3 w-3 me-1" />{t('coupon.category.DELIVERY')}</>}
                   </Badge>
                 </div>
-                <div className="text-right">
+                <div className="text-end">
                   <div className="text-sm text-sw-muted">{t('order.total')}</div>
                   <div className="text-2xl font-bold tabular-nums tracking-tight text-sw-forest"><Currency amount={selected.totalAmount} /></div>
                 </div>

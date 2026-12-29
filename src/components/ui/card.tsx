@@ -11,6 +11,9 @@ const cardVariants = {
   sage: "border-sw-hairline bg-sw-sage text-sw-ink",
   mint: "border-transparent bg-sw-mint text-sw-ink",
   forest: "border-transparent bg-sw-forest text-sw-cream",
+  // Playbook 05: grouping by space/divider, no box — for rows inside
+  // a form or another card where a second rounded container adds noise.
+  flat: "border-transparent bg-transparent text-sw-ink shadow-none",
 } as const
 
 function Card({
