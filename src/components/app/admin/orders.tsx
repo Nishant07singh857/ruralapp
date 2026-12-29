@@ -359,13 +359,13 @@ export function AdminOrders() {
               ) : null}
               {/* Patient + pharmacy */}
               <div className="grid sm:grid-cols-2 gap-3">
-                <div className="rounded-card border border-sw-hairline p-4">
+                <div className="rounded-card bg-sw-sage p-4 dark:bg-white/5">
                   <div className="text-sm font-bold text-sw-muted flex items-center gap-1.5 mb-1"><User className="h-3.5 w-3.5" />{t('role.PATIENT')}</div>
                   <div className="text-base font-medium">{selected.patient?.user?.name || '—'}</div>
                   <div className="text-sm text-sw-muted">{selected.patient?.user?.email}</div>
                   {selected.patient?.user?.phone && <div className="text-sm text-sw-muted tabular-nums">{formatPhoneIN(selected.patient.user.phone)}</div>}
                 </div>
-                <div className="rounded-card border border-sw-hairline p-4">
+                <div className="rounded-card bg-sw-sage p-4 dark:bg-white/5">
                   <div className="text-sm font-bold text-sw-muted flex items-center gap-1.5 mb-1"><Store className="h-3.5 w-3.5" />{t('support.cat.PHARMACY')}</div>
                   <div className="text-base font-medium">{selected.pharmacy?.name || '—'}</div>
                   {selected.pharmacy?.city && <div className="text-sm text-sw-muted">{selected.pharmacy.city}</div>}
@@ -373,7 +373,7 @@ export function AdminOrders() {
               </div>
 
               {/* Items */}
-              <div className="rounded-card border border-sw-hairline">
+              <div className="rounded-card bg-sw-sage dark:bg-white/5">
                 <div className="flex items-center justify-between gap-3 border-b border-sw-hairline px-4 py-3 text-sm font-bold text-sw-muted">
                   <span>{t('admin4.common.medicine')}</span>
                   <span>{t('admin4.orders.qtyPriceSubtotal')}</span>
@@ -403,7 +403,7 @@ export function AdminOrders() {
 
               {/* Payment + delivery */}
               <div className="grid sm:grid-cols-2 gap-3">
-                <div className="rounded-card border border-sw-hairline p-4">
+                <div className="rounded-card bg-sw-sage p-4 dark:bg-white/5">
                   <div className="text-sm font-bold text-sw-muted flex items-center gap-1.5 mb-1"><CreditCard className="h-3.5 w-3.5" />{t('support.cat.PAYMENT')}</div>
                   {selected.payment ? (
                     <div className="text-sm space-y-0.5">
@@ -414,7 +414,7 @@ export function AdminOrders() {
                     </div>
                   ) : <div className="text-sm text-sw-muted">{t('admin4.orders.noPaymentRecord')}</div>}
                 </div>
-                <div className="rounded-card border border-sw-hairline p-4">
+                <div className="rounded-card bg-sw-sage p-4 dark:bg-white/5">
                   <div className="text-sm font-bold text-sw-muted flex items-center gap-1.5 mb-1"><Truck className="h-3.5 w-3.5" />{t('coupon.category.DELIVERY')}</div>
                   {selected.delivery ? (
                     <div className="text-sm space-y-0.5">
@@ -427,14 +427,14 @@ export function AdminOrders() {
               </div>
 
               {selected.deliveryAddress && (
-                <div className="rounded-card border border-sw-hairline p-4">
+                <div className="rounded-card bg-sw-sage p-4 dark:bg-white/5">
                   <div className="text-sm font-bold text-sw-muted flex items-center gap-1.5 mb-1"><MapPin className="h-3.5 w-3.5" />{t('cart.address')}</div>
                   <div className="text-base">{selected.deliveryAddress}{selected.deliveryPincode ? ` — ${selected.deliveryPincode}` : ''}</div>
                 </div>
               )}
 
               {/* Status timeline */}
-              <div className="rounded-card border border-sw-hairline p-4 sm:p-5">
+              <div className="rounded-card bg-sw-sage p-4 dark:bg-white/5 sm:p-5">
                 <div className="mb-3 flex items-center gap-1.5 text-sm font-bold uppercase tracking-[0.06em] text-sw-muted">
                   <History className="h-4 w-4" aria-hidden="true" />{t('lab.timeline')}
                 </div>

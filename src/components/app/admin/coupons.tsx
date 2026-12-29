@@ -549,7 +549,7 @@ export function AdminCouponsView() {
             </div>
 
           {formError ? <p role="alert" className="text-base font-bold text-destructive">{formError}</p> : null}
-          <DialogFooter>
+          <DialogFooter className="sticky bottom-0 z-10 -mx-4 -mb-4 border-t border-sw-hairline bg-card px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <DialogClose asChild>
               <Button type="button" variant="outline" disabled={saving} className="min-h-12 flex-1 sm:flex-none">{t('common.cancel')}</Button>
             </DialogClose>

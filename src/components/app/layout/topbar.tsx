@@ -560,11 +560,11 @@ export function Topbar() {
         <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
           <SheetContent
             side="left"
-            className="flex w-[280px] max-w-[85vw] flex-col overflow-y-auto border-sw-hairline bg-[#f6f2e9] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] [&>button.pressable]:hidden dark:border-[#1d453c] dark:bg-[#0a2620]"
+            className="flex w-[280px] max-w-[85vw] flex-col overflow-y-auto border-rekha bg-[#f6f2e9] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] [&>button.pressable]:hidden dark:bg-[#0a2620]"
           >
             <SheetHeader className="pb-1 text-start">
               <div className="flex items-center gap-2.5">
-                <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-[#0b3b36] text-[16px] font-bold text-sw-lime">
+                <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-sw-forest text-[16px] font-bold text-sw-lime">
                   {t('app.name').trim().charAt(0) || 'S'}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -611,7 +611,7 @@ export function Topbar() {
                           className={cn(
                             'flex min-h-12 w-full items-center gap-3 rounded-[14px] px-3 text-start text-[14px] leading-tight outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 [&_svg]:[stroke-width:1.5]',
                             active
-                              ? 'bg-[#0b3b36] font-semibold text-white dark:bg-sw-lime dark:text-sw-forest'
+                              ? 'bg-sw-forest font-semibold text-white dark:bg-sw-lime dark:text-sw-forest'
                               : 'font-medium text-sw-ink hover:bg-white dark:text-sw-cream dark:hover:bg-white/10',
                           )}
                         >
@@ -625,7 +625,7 @@ export function Topbar() {
                             <Icon className="size-[18px]" />
                           </span>
                           <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                          <Ellipsis aria-hidden className={cn('size-4 shrink-0', active ? 'text-white/70' : 'text-sw-muted/60')} />
+                          <Ellipsis aria-hidden className={cn('size-4 shrink-0', active ? 'text-white/70 dark:text-sw-forest' : 'text-sw-muted dark:text-sw-cream/60')} />
                         </button>
                       )
                     })}

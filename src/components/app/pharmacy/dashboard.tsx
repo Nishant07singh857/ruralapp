@@ -12,7 +12,7 @@ import { api } from '@/lib/api-client'
 import { Button } from '@/components/ui/button'
 import {
   ShoppingBag, Megaphone, CalendarClock,
-  RefreshCw, ChevronRight, Pill, Plus, X, Ellipsis, LayoutGrid,
+  RefreshCw, ChevronRight, Pill, Plus, X, Ellipsis, LayoutGrid, Star,
 } from 'lucide-react'
 import { ErrorState, StatusBadge, Currency, Freshness, AvailabilityPill } from '@/components/app/common/states'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
@@ -560,7 +560,7 @@ export function PhDashboard() {
         {dashboard.pharmacy.rating > 0 ? (
           <span aria-label={t('pharmv6.dash.ratingAria', { n: dashboard.pharmacy.rating.toFixed(1) })}>
             <TagPill small tone="gold" dot={false}>
-              <span aria-hidden>★</span> {dashboard.pharmacy.rating.toFixed(1)}
+              <Star aria-hidden className="size-[11px] fill-current" /> {dashboard.pharmacy.rating.toFixed(1)}
             </TagPill>
           </span>
         ) : null}
@@ -682,12 +682,14 @@ export function PhDashboard() {
                   className="h-9 w-full min-w-0 bg-transparent text-[13px] text-sw-ink outline-none placeholder:text-sw-muted dark:text-sw-cream"
                 />
               </label>
+              {/* bg-[var(--sw-forest)], not bg-sw-forest: the unlayered
+                  .dark .bg-sw-forest flip would override dark:bg-sw-lime. */}
               <button
                 type="button"
                 onClick={handleTokenLookup}
                 disabled={tokenLoading || !tokenInput.trim()}
                 aria-busy={tokenLoading}
-                className="ph-hit flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#0b3b36] px-4 text-[13px] font-medium text-white outline-none transition-colors duration-150 hover:bg-[#0e463f] focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 disabled:opacity-50 dark:bg-sw-lime dark:text-sw-forest"
+                className="ph-hit flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--sw-forest)] px-4 text-[13px] font-medium text-white outline-none transition-colors duration-150 hover:bg-[var(--sw-forest-soft)] focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 disabled:opacity-50 dark:bg-sw-lime dark:text-sw-forest"
               >
                 {tokenLoading ? <RefreshCw className="size-3.5 animate-spin" aria-hidden /> : <Search className="size-3.5" aria-hidden />}
                 {t('pro3.pharm.tokenLookup')}
@@ -740,7 +742,7 @@ export function PhDashboard() {
                     selected
                       // Mobile reel segmented: active filled emerald,
                       // white text. Laptop Dribbble: white pill + ring.
-                      ? 'ph-hit flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-3.5 text-[13px] font-semibold leading-none text-sw-ink shadow-[inset_0_0_0_1.5px_#0b3b36,0_1px_3px_rgb(11_59_54/0.08)] outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 max-[599px]:bg-[#0b3b36] max-[599px]:px-2 max-[599px]:text-white max-[599px]:shadow-none dark:bg-white/10 dark:text-sw-cream dark:shadow-[inset_0_0_0_1.5px_#e8c476] dark:max-[599px]:bg-sw-lime dark:max-[599px]:text-sw-forest dark:max-[599px]:shadow-none'
+                      ? 'ph-hit flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-3.5 text-[13px] font-semibold leading-none text-sw-ink shadow-[inset_0_0_0_1.5px_var(--sw-forest),0_1px_3px_rgb(11_59_54/0.08)] outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 max-[599px]:bg-sw-forest max-[599px]:px-2 max-[599px]:text-white max-[599px]:shadow-none dark:bg-white/10 dark:text-sw-cream dark:shadow-[inset_0_0_0_1.5px_var(--sw-lime)] dark:max-[599px]:bg-sw-lime dark:max-[599px]:text-sw-forest dark:max-[599px]:shadow-none'
                       : `${pillBtn} max-[599px]:justify-center max-[599px]:bg-transparent max-[599px]:px-2 max-[599px]:shadow-none dark:max-[599px]:bg-transparent`
                   }
                 >
@@ -757,7 +759,7 @@ export function PhDashboard() {
           <button
             type="button"
             onClick={() => setView('ph-inventory-add')}
-            className="ph-hit flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#0b3b36] px-4 text-[13px] font-medium leading-none text-white outline-none transition-colors duration-150 hover:bg-[#0e463f] focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-sw-lime dark:text-sw-forest"
+            className="ph-hit flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--sw-forest)] px-4 text-[13px] font-medium leading-none text-white outline-none transition-colors duration-150 hover:bg-[var(--sw-forest-soft)] focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-sw-lime dark:text-sw-forest"
           >
             <Plus className="size-3.5" aria-hidden />
             {t('phdash.addInventory')}

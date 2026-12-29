@@ -13,7 +13,7 @@ import { api } from '@/lib/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Coins, RefreshCw, Wallet, CreditCard, Receipt, Calendar, Landmark, Percent } from 'lucide-react'
+import { Coins, RefreshCw, Wallet, CreditCard, Receipt, Calendar, Landmark, Percent, ArrowDown } from 'lucide-react'
 import { ErrorState, Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { formatINR } from '@/lib/money'
@@ -197,9 +197,9 @@ export function PhEarnings() {
               {data.settlements.length === 0 ? (
                 <p className="text-base text-sw-muted">{t('pharmv2.earnings.noSettlements')}</p>
               ) : (
-                <div className="space-y-2">
+                <div className="space-y-2 divide-y divide-sw-hairline">
                   {data.settlements.map((s, idx) => (
-                    <div key={s.id} {...rise(idx)} className="ph-rowcard rounded-[20px] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+                    <div key={s.id} {...rise(idx)} className="p-5 sm:p-6">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="text-lg font-semibold text-sw-forest">
@@ -235,10 +235,11 @@ export function PhEarnings() {
               {data.payouts.length === 0 ? (
                 <p className="text-base text-sw-muted">{t('pharmv2.earnings.noPayouts')}</p>
               ) : (
-                <div className="space-y-2">
+                <div className="space-y-2 divide-y divide-sw-hairline">
                   {data.payouts.map((p, idx) => (
                     <div key={p.id} {...rise(idx)}>
                       <RichRow
+                        flat
                         icon={<Landmark className="h-5 w-5" aria-hidden />}
                         title={fmtDate(p.paidAt || p.createdAt)}
                         sub={p.providerRef || p.failureReason || '—'}
@@ -259,9 +260,9 @@ export function PhEarnings() {
               <CardHeader className="rounded-full pb-2"><CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
                 <Receipt className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />{t('pharmv2.earnings.invoices')}<span aria-hidden className="size-2.5 rounded-full bg-sw-forest" /><span className="ph-listhead-count bg-sw-mint text-sw-forest">{data.invoices.length}</span>
               </CardTitle></CardHeader>
-              <CardContent><div className="space-y-2">
+              <CardContent><div className="space-y-2 divide-y divide-sw-hairline">
                 {data.invoices.map((inv) => (
-                  <div key={inv.id} className="ph-rowcard flex items-center justify-between gap-2 rounded-[20px] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+                  <div key={inv.id} className="flex items-center justify-between gap-2 p-5 sm:p-6">
                     <div>
                       <div className="font-bold text-base">{inv.invoiceNumber}</div>
                       <div className="text-sm text-sw-muted">{fmtDate(inv.issuedAt)} · {t(`sub.status.${inv.status}`) !== `sub.status.${inv.status}` ? t(`sub.status.${inv.status}`) : inv.status.replaceAll('_', ' ')}</div>
@@ -287,7 +288,7 @@ export function PhEarnings() {
               URL.revokeObjectURL(url)
             }}
           >
-            {t('pharmv2.downloadStatement')} <span aria-hidden>↓</span>
+            {t('pharmv2.downloadStatement')} <ArrowDown className="h-4 w-4" aria-hidden />
           </Button>
         </>
       )}

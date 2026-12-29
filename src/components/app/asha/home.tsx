@@ -332,14 +332,14 @@ function AddHouseholdForm({ onSaved, onCancel, existing }: { onSaved: () => void
           type="checkbox"
           checked={consent}
           onChange={(e) => setConsent(e.target.checked)}
-          className="size-6 shrink-0 accent-[#0b3b36]"
+          className="size-6 shrink-0 accent-sw-forest"
         />
         <span className="text-lg font-semibold leading-snug text-sw-ink">{t('asha.household.consentLabel')}</span>
       </label>
 
       {problem ? <p role="alert" className="text-lg font-semibold text-destructive">{problem}</p> : null}
       <div className="flex flex-wrap gap-2">
-        <PrimaryButton onClick={() => void save()} disabled={saving}>
+        <PrimaryButton onClick={() => void save()} disabled={saving} loading={saving}>
           {saving ? t('common.loading') : t('asha.household.save')}
         </PrimaryButton>
         <SecondaryButton onClick={onCancel} className="min-h-14 text-xl">{t('common.cancel')}</SecondaryButton>
@@ -414,8 +414,9 @@ export function AshaVillage() {
     (h) => !kindFilter || asArray(h.members).some((m) => memberKind(m.kind) === kindFilter),
   )
 
+  // pb-20: aakhri save/send keyboard + bottom nav/FAB ke peeche na chhupe
   return (
-    <div className="space-y-5 pb-4">
+    <div className="space-y-5 pb-20">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <ScreenHead eyebrow={t('asha.title')} title={t('asha.village.title')} />
         <LangPill />

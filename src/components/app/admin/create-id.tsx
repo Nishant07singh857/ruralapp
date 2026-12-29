@@ -307,7 +307,7 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
                   </div>
                 </div>
               )}
-              <DialogFooter className="gap-2 pt-1">
+              <DialogFooter className="sticky bottom-0 z-10 -mx-4 -mb-4 gap-2 border-t border-sw-hairline bg-card px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
                 <Button type="button" variant="outline" disabled={busy} onClick={() => setOpen(false)} className="min-h-12 rounded-full">
                   {t('common.cancel')}
                 </Button>

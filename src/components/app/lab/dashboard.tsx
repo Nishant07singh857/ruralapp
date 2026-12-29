@@ -161,7 +161,7 @@ export function LabDashboard() {
             </p>
             {heroSample ? (
               <p className="mt-4 flex flex-wrap items-center gap-2 text-base">
-                <span className={`rounded-full px-3 py-1 text-sm font-bold ${overdueSample ? 'bg-destructive text-white' : 'bg-sw-lime text-sw-forest'}`}>
+                <span className={`rounded-full px-3 py-1 text-sm font-bold ${overdueSample ? 'bg-destructive text-destructive-foreground' : 'bg-sw-lime text-sw-forest'}`}>
                   {overdueSample ? t('fix3.overdueAppt') : t('v6.lab.nextSample')} · {relTimeLabel(heroSample.scheduledAt, t)}
                 </span>
                 <span className="font-bold">{heroSample.patient?.name || t('pro3.lab.patient')}</span>

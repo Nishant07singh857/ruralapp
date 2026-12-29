@@ -20,7 +20,6 @@ import {
   Store,
   Tag,
   X,
-  Loader2,
   Pill,
   Truck,
   IndianRupee,
@@ -495,16 +494,18 @@ export function CartView() {
                 </div>
               ) : (
                 <div className="flex gap-2">
+                  {/* scroll-mb-44! : focus scroll must clear the fixed CTA
+                      bar + bottom nav (! beats the unlayered global
+                      input scroll-margin in globals-base.css) */}
                   <Input
                     value={coupon}
                     onChange={(e) => setCoupon(e.target.value.toUpperCase())}
                     placeholder={t('cart.coupon')}
                     aria-label={t('cart.coupon')}
-                    className="font-mono uppercase"
+                    className="scroll-mb-44! font-mono uppercase"
                     onKeyDown={(e) => { if (e.key === 'Enter') applyCoupon() }}
                   />
-                  <Button size="sm" variant="outline" className="min-h-14 shrink-0" onClick={applyCoupon} disabled={validating}>
-                    {validating ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
+                  <Button size="sm" variant="outline" className="min-h-14 shrink-0" onClick={applyCoupon} loading={validating}>
                     {t('cart.apply')}
                   </Button>
                 </div>

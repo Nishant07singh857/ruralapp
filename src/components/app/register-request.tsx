@@ -34,7 +34,7 @@ const ROLES = [
 ] as const
 type RoleId = (typeof ROLES)[number]['id']
 
-const INPUT_CLS = 'min-h-12 w-full min-w-0 rounded-[0.75rem] border border-input bg-white px-4 dark:bg-[#0d2f2a] dark:text-[#faf7f0] py-2.5 text-base text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus:border-sw-olive focus:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)]'
+const INPUT_CLS = 'min-h-12 w-full min-w-0 rounded-[0.75rem] border border-input bg-white px-4 dark:bg-[#0d2f2a] dark:text-[var(--sw-cream)] py-2.5 text-base text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus:border-sw-olive focus:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)]'
 
 const AUTOCOMPLETE: Record<string, string> = {
   name: 'name', phone: 'tel', email: 'email', password: 'new-password',
@@ -502,7 +502,7 @@ export function RegisterRequestScreen({ initialRole }: { initialRole?: string | 
                     onChange={(e) => { setDeclared(e.target.checked); setErrors((prev) => ({ ...prev, declared: '' })) }}
                     aria-invalid={errors.declared ? true : undefined}
                     aria-describedby={errors.declared ? 'partner-declared-error' : undefined}
-                    className="mt-1 h-6 w-6 shrink-0 accent-[#0b3b36]"
+                    className="mt-1 h-6 w-6 shrink-0 accent-sw-forest"
                   />
                   <span>{tx('reg.declaration', 'I confirm that the details above are true and the licence/registration is mine (or my organisation\'s). I understand my account opens only after verification and approval.')}</span>
                 </label>
@@ -510,7 +510,7 @@ export function RegisterRequestScreen({ initialRole }: { initialRole?: string | 
               </div>
               {formError ? <p role="alert" className="rounded-3xl border border-destructive/30 bg-white/90 p-4 dark:bg-[#0d2f2a] text-base font-semibold leading-relaxed text-destructive">{formError}</p> : null}
               <AuthLegalLine />
-              <button disabled={loading} className={authPrimaryCls}>
+              <button disabled={loading} aria-busy={loading || undefined} className={authPrimaryCls}>
                 {loading && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
                 {loading ? t('reg.sending') : t('reg.submit')}
               </button>

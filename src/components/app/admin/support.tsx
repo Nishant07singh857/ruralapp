@@ -193,7 +193,7 @@ function TicketDetailDialog({
               </div>
             )}
 
-            <div ref={scrollRef} className="max-h-[40vh] overflow-y-auto space-y-2 pr-1">
+            <div ref={scrollRef} className="max-h-[40dvh] overflow-y-auto space-y-2 pr-1">
               {messages.length === 0 ? (
                 <div className="text-center text-base text-sw-muted py-4">{t('support.empty')}</div>
               ) : (

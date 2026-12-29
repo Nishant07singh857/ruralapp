@@ -236,7 +236,7 @@ function AppShellInner({ hasSessionCookie, googleClientId, partnerRole }: AppShe
       <div className="sw-shell-bg flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center text-foreground" role="alert">
         <p className="text-xl font-semibold">ASHA panel abhi band hai</p>
         <p className="max-w-sm text-base text-muted-foreground">Admin ne ASHA panel band kiya hai. Aapka data surakshit hai — panel chalu hote hi sab waisa hi milega.</p>
-        <button type="button" onClick={() => { void performLogout() }} className="min-h-12 rounded-full bg-[#0b3b36] px-6 text-base font-semibold text-white outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">
+        <button type="button" onClick={() => { void performLogout() }} className="min-h-12 rounded-full bg-sw-forest px-6 text-base font-semibold text-white outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">
           {t('common.logout')}
         </button>
       </div>

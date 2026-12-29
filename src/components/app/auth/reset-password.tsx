@@ -216,7 +216,7 @@ export function ResetPasswordScreen() {
                 ) : null}
               </div>
 
-              <button type="submit" disabled={loading} className={authPrimaryCls}>
+              <button type="submit" disabled={loading} aria-busy={loading || undefined} className={authPrimaryCls}>
                 {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <KeyRound className="h-5 w-5" aria-hidden />}
                 {t('auth.reset.submit')}
               </button>
@@ -225,7 +225,7 @@ export function ResetPasswordScreen() {
             <AuthLegalLine className="mt-3" />
             <div className="mt-3 border-t border-white/60 pt-3">
               <button type="button" onClick={backToLogin} className="pressable flex min-h-12 w-full items-center justify-center rounded-full px-4 text-base font-semibold text-sw-forest outline-none transition duration-200 ease-out hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
-                <ArrowLeft className="mr-1.5 h-5 w-5 rtl:rotate-180" aria-hidden />
+                <ArrowLeft className="me-1.5 h-5 w-5 rtl:rotate-180" aria-hidden />
                 {t('auth.reset.back')}
               </button>
             </div>

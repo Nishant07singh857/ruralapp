@@ -161,7 +161,7 @@ export function PhForecastView() {
 
       {result && !loading && result.forecasts.length === 0 && (
         <EmptyArt kind="forecast" title={t('ai.forecast.title')} sub={t('ai.forecast.empty')}
-          action={<ArrowButton onClick={generate}>{t('common.retry')}</ArrowButton>} />
+          action={<ArrowButton onClick={generate} disabled={loading} aria-busy={loading || undefined}>{loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}{t('common.retry')}</ArrowButton>} />
       )}
 
       {result && result.forecasts.length > 0 && (
@@ -280,7 +280,7 @@ export function PhForecastView() {
 
       {!result && !loading && !error && !needsUpgrade && (
         <EmptyArt kind="forecast" title={t('ai.forecast.title')} sub={t('ai.forecast.subtitle')}
-          action={<ArrowButton onClick={generate}>{t('ai.forecast.generate')}</ArrowButton>} />
+          action={<ArrowButton onClick={generate} disabled={loading} aria-busy={loading || undefined}>{loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}{loading ? t('ai.forecast.generating') : t('ai.forecast.generate')}</ArrowButton>} />
       )}
     </div>
   )

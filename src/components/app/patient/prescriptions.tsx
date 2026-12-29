@@ -373,7 +373,7 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
                 <Button type="button" size="sm" variant="outline" onClick={handleAddItem}>
                   <Plus className="h-5 w-5" aria-hidden />{t('pat.addItem')}</Button>
               </div>
-              <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-[40vh] overflow-y-auto pe-1">
                 {items.map((it, i) => (
                   <div key={i} className="relative space-y-3 rounded-card bg-sw-sage p-4">
                     <div className="flex items-start justify-between gap-2">
@@ -449,7 +449,7 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
             <Button variant="outline" onClick={() => setUploadOpen(false)} disabled={submitting}>
               {t('common.cancel')}
             </Button>
-            <ArrowButton onClick={handleSubmit} disabled={submitting}>
+            <ArrowButton onClick={handleSubmit} aria-busy={submitting || undefined} disabled={submitting}>
               <span className="inline-flex items-center gap-2">
                 {submitting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Upload className="h-5 w-5" aria-hidden />}
                 {t('rx.upload')}

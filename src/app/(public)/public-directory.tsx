@@ -15,7 +15,7 @@
 // instead of a silent 30-row truncation.
 import * as React from 'react'
 import Link from 'next/link'
-import { ChevronRight, Search, X } from 'lucide-react'
+import { ChevronRight, Search, Star, X } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 import { DirectoryShell, DirectorySkeletonRows } from './directory-shell'
 
@@ -26,6 +26,7 @@ interface Row {
   title: string
   sub: string
   meta?: string
+  rating?: string
   href: string
 }
 
@@ -76,8 +77,8 @@ function toRow(kind: DirectoryKind, raw: Record<string, unknown>): Row | null {
   const ratingCount = typeof raw.ratingCount === 'number' ? raw.ratingCount : null
   // A rating without its review count is not shown (no fake trust).
   const ratingText = rating !== null && ratingCount !== null && ratingCount > 0
-    ? `★ ${rating.toFixed(1)} (${ratingCount})`
-    : ''
+    ? `${rating.toFixed(1)} (${ratingCount})`
+    : undefined
   if (kind === 'medicines') {
     const title = [s(raw.name), s(raw.strength), s(raw.form)].filter(Boolean).join(' ')
     if (!title) return null
@@ -104,7 +105,8 @@ function toRow(kind: DirectoryKind, raw: Record<string, unknown>): Row | null {
       id,
       title,
       sub: [s(raw.specialty), s(raw.qualification)].filter(Boolean).join(' · '),
-      meta: [ratingText, fee].filter(Boolean).join(' · ') || undefined,
+      meta: fee || undefined,
+      rating: ratingText,
       href: loginNext(`/app/appointments/book?doctorId=${encodeURIComponent(id)}`),
     }
   }
@@ -115,7 +117,8 @@ function toRow(kind: DirectoryKind, raw: Record<string, unknown>): Row | null {
     id,
     title,
     sub: [s(raw.city), s(raw.address), s(raw.pincode)].filter(Boolean).join(' · '),
-    meta: [ratingText, distance, s(raw.operatingHours)].filter(Boolean).join(' · ') || undefined,
+    meta: [distance, s(raw.operatingHours)].filter(Boolean).join(' · ') || undefined,
+    rating: ratingText,
     href: kind === 'labs'
       ? loginNext(`/app/labs/book?labId=${encodeURIComponent(id)}`)
       : loginNext('/app/pharmacies'),
@@ -303,7 +306,18 @@ export function PublicDirectory({ kind, heading }: { kind: DirectoryKind; headin
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                       <span className="min-w-0 break-words text-base font-bold text-sw-ink">{row.title}</span>
-                      {row.meta ? <span className="shrink-0 text-sm font-semibold text-sw-olive">{row.meta}</span> : null}
+                      {row.rating || row.meta ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-sw-olive">
+                          {row.rating ? (
+                            <>
+                              <Star className="h-4 w-4 fill-sw-olive text-sw-olive" aria-hidden />
+                              {row.rating}
+                            </>
+                          ) : null}
+                          {row.rating && row.meta ? <span aria-hidden>·</span> : null}
+                          {row.meta}
+                        </span>
+                      ) : null}
                     </span>
                     {row.sub ? <span className="mt-1 block break-words text-sm leading-relaxed text-sw-muted">{row.sub}</span> : null}
                     {kind !== 'medicines' ? (

@@ -15,7 +15,7 @@ import { friendlyError } from '@/lib/friendly-error'
 import {
   FileText, Lock, RotateCcw, Truck, Eye, Cookie, Scale,
   ShieldCheck, ShieldAlert, Sun, Moon, ChevronRight,
-  Settings as SettingsIcon, Globe, Type,
+  Settings as SettingsIcon, Globe, Type, Loader2,
 } from 'lucide-react'
 
 const POLICIES: { page: LegalPage; labelKey: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -43,6 +43,22 @@ export function PanelSettings() {
   const dark = theme === 'dark'
   const largeText = useLargeText()
   const ashaPanel = useAshaPanelEnabled()
+  // ASHA toggle pending guard (playbook 10.1): server jawab aane tak
+  // dohra tap band — warna do ulta request race karte the. setEnabled
+  // optimistic hai aur galti par rollback karta hai; pending ke dauran
+  // button disabled + spinner, aria-pressed asal value hi dikhata hai.
+  const [ashaPending, setAshaPending] = React.useState(false)
+  const toggleAshaPanel = async () => {
+    if (ashaPending || !ashaPanel.loaded) return
+    setAshaPending(true)
+    try {
+      await ashaPanel.setEnabled(!ashaPanel.enabled)
+    } catch (e) {
+      toast.error(friendlyError(e))
+    } finally {
+      setAshaPending(false)
+    }
+  }
   const isAdmin = session?.role === 'ADMIN' || session?.role === 'SUPER_ADMIN'
   const initials = session?.name.trim().split(/\s+/).map((n) => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'S'
 
@@ -81,7 +97,7 @@ export function PanelSettings() {
         <button type="button" aria-pressed={largeText.enabled} onClick={largeText.toggle} className={row}>
           <span aria-hidden className={chip}><Type className="size-[18px]" /></span>
           <span className="min-w-0 flex-1">{t('a11y.largeText')}</span>
-          <span aria-hidden className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150 ${largeText.enabled ? 'bg-[#0b3b36] dark:bg-sw-lime' : 'bg-sw-sage dark:bg-white/15'}`}>
+          <span aria-hidden className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150 ${largeText.enabled ? 'bg-sw-forest dark:bg-sw-lime' : 'bg-sw-sage dark:bg-white/15'}`}>
             <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all duration-150 ${largeText.enabled ? 'start-[22px]' : 'start-0.5'}`} />
           </span>
         </button>
@@ -92,17 +108,19 @@ export function PanelSettings() {
           <button
             type="button"
             aria-pressed={ashaPanel.enabled}
-            onClick={() => { void ashaPanel.setEnabled(!ashaPanel.enabled).catch((e) => toast.error(friendlyError(e))) }}
-            className={row}
+            aria-busy={ashaPending || undefined}
+            disabled={ashaPending || !ashaPanel.loaded}
+            onClick={() => { void toggleAshaPanel() }}
+            className={`${row} disabled:cursor-wait disabled:opacity-70`}
           >
-            <span aria-hidden className={chip}><ShieldCheck className="size-[18px]" /></span>
+            <span aria-hidden className={chip}>{ashaPending ? <Loader2 className="size-[18px] animate-spin" /> : <ShieldCheck className="size-[18px]" />}</span>
             <span className="min-w-0 flex-1">
               <span className="block leading-tight">ASHA panel</span>
               <span className="block text-[12px] font-normal leading-tight text-sw-muted">
                 {ashaPanel.enabled ? 'On — ASHA login aur panel chalu hai' : 'Off — ASHA panel band hai, data surakshit hai'}
               </span>
             </span>
-            <span aria-hidden className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150 ${ashaPanel.enabled ? 'bg-[#0b3b36] dark:bg-sw-lime' : 'bg-sw-sage dark:bg-white/15'}`}>
+            <span aria-hidden className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150 ${ashaPanel.enabled ? 'bg-sw-forest dark:bg-sw-lime' : 'bg-sw-sage dark:bg-white/15'}`}>
               <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all duration-150 ${ashaPanel.enabled ? 'start-[22px]' : 'start-0.5'}`} />
             </span>
           </button>

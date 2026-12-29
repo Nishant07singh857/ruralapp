@@ -119,7 +119,7 @@ export function AdminPrivacyQueue() {
               {['PENDING','UNDER_REVIEW'].includes(r.status) && <Button size="sm" className="min-h-12" disabled={busyId !== null} onClick={() => act('erasure', r.id, 'APPROVED')}>{t('admin.approve')}</Button>}
               {r.status === 'APPROVED' && <Button size="sm" className="min-h-12" variant="destructive" onClick={() => { setConfirming(confirming === r.id ? null : r.id); setConfirmText(''); setReason('') }}>{t('admin4.privacy.executeErasure')}</Button>}
               {confirming === r.id && (
-                <div className="w-full space-y-3 rounded-card border border-sw-hairline bg-sw-sage p-4 sm:p-5">
+                <div className="w-full space-y-3 rounded-card bg-sw-sage p-4 sm:p-5">
                   <p className="text-base leading-relaxed text-sw-ink">{t('adm.sensitive.erasureNote')}</p>
                   <div className="space-y-1.5">
                     <Label htmlFor={`erasure-reason-${r.id}`}>{t('adm.sensitive.reason')} *</Label>

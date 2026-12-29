@@ -344,7 +344,7 @@ export function Segmented({ options, value, onChange, className, ariaLabel }: {
  * weight, pastel status tag with dot, chevron. Whole row is the tap
  * target (≥64px) when onClick is set; text wraps, never clips.
  */
-export function RichRow({ avatarText, icon, title, sub, meta, status, statusTone: tone, onClick, chevron, right, compact = false }: {
+export function RichRow({ avatarText, icon, title, sub, meta, status, statusTone: tone, onClick, chevron, right, compact = false, flat = false }: {
   avatarText?: string
   icon?: React.ReactNode
   title: React.ReactNode
@@ -357,6 +357,9 @@ export function RichRow({ avatarText, icon, title, sub, meta, status, statusTone
   right?: React.ReactNode
   /** Reference board density: 14px title, 12px sub, tighter padding. */
   compact?: boolean
+  /** Inside an outer Card: drop the row's own box (bg/border/radius),
+      keep the same 14px padding so density does not change. */
+  flat?: boolean
 }) {
   const showChevron = chevron ?? Boolean(onClick)
   const inner = (
@@ -392,9 +395,11 @@ export function RichRow({ avatarText, icon, title, sub, meta, status, statusTone
     </>
   )
   const classes = cn(
-    compact
-      ? 'ph-card flex w-full min-w-0 items-center gap-2.5 p-3 text-start'
-      : 'ph-card flex min-h-16 w-full min-w-0 items-center gap-3.5 p-4 text-start',
+    flat
+      ? 'flex min-h-16 w-full min-w-0 items-center gap-3.5 p-3.5 text-start'
+      : compact
+        ? 'ph-card flex w-full min-w-0 items-center gap-2.5 p-3 text-start'
+        : 'ph-card flex min-h-16 w-full min-w-0 items-center gap-3.5 p-4 text-start',
     onClick && 'cursor-pointer outline-none transition-colors duration-150 hover:border-[#c9d8c6] hover:bg-[#fbfdf9] focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 motion-safe:active:scale-[0.99] dark:hover:bg-[#123a31]',
   )
   if (onClick) {

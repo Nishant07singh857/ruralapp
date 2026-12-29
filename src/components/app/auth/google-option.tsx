@@ -129,7 +129,7 @@ export function GoogleOption({
         </div>
       )}
       {googleClientId ? (
-        <button type="button" disabled={busy} onClick={() => void google()} className="pressable flex min-h-14 w-full flex-nowrap items-center justify-center gap-x-3 rounded-[0.75rem] border border-input bg-white px-4 py-2 text-center text-base font-bold leading-snug text-sw-ink shadow-[0_14px_28px_-20px_rgba(11,59,54,0.6)] outline-none transition duration-200 ease-out hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 active:scale-[0.98] disabled:opacity-60">
+        <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void google()} className="pressable flex min-h-14 w-full flex-nowrap items-center justify-center gap-x-3 rounded-[0.75rem] border border-input bg-white px-4 py-2 text-center text-base font-bold leading-snug text-sw-ink shadow-[0_14px_28px_-20px_rgba(11,59,54,0.6)] outline-none transition duration-200 ease-out hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 active:scale-[0.98] disabled:opacity-60">
           {busy ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden /> : <GoogleMark />}
           <span className="min-w-0 whitespace-nowrap">{labels.google}</span>
         </button>

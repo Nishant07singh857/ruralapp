@@ -470,6 +470,9 @@ export function CheckoutView() {
               {fulfilmentType === 'DELIVERY' && (
                 <div className="space-y-4 rounded-card bg-sw-sage p-5">
                   <div className="space-y-2">
+                    {/* scroll-mb-44! on this page's fields: focus scroll
+                        clears the fixed CTA bar + bottom nav (! beats the
+                        unlayered global input scroll-margin) */}
                     <Label htmlFor="address" className="flex items-center gap-2 text-base font-semibold text-sw-forest">
                       <MapPin className="h-5 w-5 text-sw-olive" aria-hidden />
                       {t('cart.address')} *
@@ -483,7 +486,7 @@ export function CheckoutView() {
                       aria-invalid={fieldErrors.address ? true : undefined}
                       aria-describedby={`checkout-address-hint${fieldErrors.address ? ' checkout-address-error' : ''}`}
                       rows={3}
-                      className="min-h-28 rounded-card bg-sw-card text-base"
+                      className="scroll-mb-44! min-h-28 rounded-card bg-sw-card text-base"
                     />
                     <p id="checkout-address-hint" className="text-sm text-sw-muted">{t('pat2.checkout.landmarkHint')}</p>
                     {fieldErrors.address && <p id="checkout-address-error" role="alert" className="text-base font-semibold text-destructive">{fieldErrors.address}</p>}
@@ -501,7 +504,7 @@ export function CheckoutView() {
                       value={deliveryPincode}
                       onChange={(e) => setDeliveryPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                       placeholder="110001"
-                      className="max-w-48 text-lg font-semibold tracking-widest"
+                      className="scroll-mb-44! max-w-48 text-lg font-semibold tracking-widest"
                       inputMode="numeric"
                       autoComplete="postal-code"
                       enterKeyHint="done"
@@ -688,7 +691,7 @@ export function CheckoutView() {
                     value={couponCode}
                     onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                     placeholder={t('cart.coupon')}
-                    className="min-h-12 font-mono uppercase"
+                    className="scroll-mb-44! min-h-12 font-mono uppercase"
                     aria-label={t('cart.coupon')}
                     aria-invalid={fieldErrors.coupon || (couponCode && couponResult && !couponResult.valid) ? true : undefined}
                     aria-describedby={fieldErrors.coupon ? 'checkout-coupon-error' : couponCode && couponResult && !couponResult.valid ? 'checkout-coupon-invalid' : undefined}
@@ -729,7 +732,7 @@ export function CheckoutView() {
                 <span className="text-3xl font-semibold tabular-nums tracking-tight text-sw-forest"><Currency amount={total} /></span>
               </div>
 
-              <ArrowButton className="hidden w-full justify-between lg:inline-flex" onClick={placeOrder} disabled={placing || verifying || (!!couponCode && !couponResult?.valid)}>
+              <ArrowButton className="hidden w-full justify-between lg:inline-flex" onClick={placeOrder} aria-busy={placing || verifying || undefined} disabled={placing || verifying || (!!couponCode && !couponResult?.valid)}>
                 <span className="inline-flex items-center gap-2">
                   {(placing || verifying) && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
                   {verifying ? t('pay.verifying') : t('cart.placeOrder')}
@@ -750,7 +753,7 @@ export function CheckoutView() {
       <div aria-hidden className="h-24 lg:hidden" />
       {/* Sticky CTA (phone/tablet) — same handler/disabled logic as summary CTA */}
       <div className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 min-[600px]:bottom-3 rounded-sheet border border-sw-hairline bg-sw-card/90 p-2 shadow-[0_18px_40px_-18px_rgb(11_61_42/0.4)] backdrop-blur-xl lg:hidden">
-        <ArrowButton className="w-full justify-between" onClick={placeOrder} disabled={placing || verifying || (!!couponCode && !couponResult?.valid)}>
+        <ArrowButton className="w-full justify-between" onClick={placeOrder} aria-busy={placing || verifying || undefined} disabled={placing || verifying || (!!couponCode && !couponResult?.valid)}>
           <span className="inline-flex items-center gap-2">
             {(placing || verifying) && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
             {verifying ? t('pay.verifying') : t('cart.placeOrder')}

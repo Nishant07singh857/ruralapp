@@ -49,7 +49,7 @@ export function DailyRevenueBarChart({
           <span className="text-[12px] font-bold tabular-nums text-sw-forest dark:text-sw-lime">{d.revenue > 0 ? compactINR(d.revenue) : ''}</span>
           <span
             aria-hidden
-            className="w-full max-w-9 rounded-t-lg bg-gradient-to-b from-[#0b3b36] to-[#8a6414] dark:from-[#e8c476] dark:to-[#8a6414]"
+            className="w-full max-w-9 rounded-t-lg bg-gradient-to-b from-sw-forest to-sw-olive dark:from-sw-lime dark:to-sw-olive"
             style={{ height: `${Math.max(d.revenue > 0 ? 4 : 1, (d.revenue / max) * 72)}%`, opacity: d.revenue === max ? 1 : 0.72 }}
           />
           <span className="max-w-full truncate text-[12px] font-medium text-sw-muted">{dayLabel(d.label)}</span>
@@ -121,7 +121,7 @@ export function TopMedicinesBarChart({
         <div key={d.name} className="flex items-center gap-3" title={`${d.name} · ${compactINR(d.revenue)} · ${revenueUnitsLabel(d.qty)}`}>
           <span className="w-28 shrink-0 truncate text-[13px] font-medium text-sw-ink dark:text-sw-cream sm:w-36">{d.name}</span>
           <span aria-hidden className="h-5 min-w-0 flex-1 overflow-hidden rounded-full bg-sw-sage dark:bg-white/10">
-            <span className="block h-full rounded-full bg-gradient-to-r from-[#8a6414] to-[#0b3b36] dark:from-[#8a6414] dark:to-[#e8c476]" style={{ width: `${Math.max(2, (d.revenue / max) * 100)}%` }} />
+            <span className="block h-full rounded-full bg-gradient-to-r from-sw-olive to-sw-forest dark:from-sw-olive dark:to-sw-lime" style={{ width: `${Math.max(2, (d.revenue / max) * 100)}%` }} />
           </span>
           <span className="w-16 shrink-0 text-end text-[12px] font-bold tabular-nums text-sw-forest dark:text-sw-lime">{compactINR(d.revenue)}</span>
         </div>

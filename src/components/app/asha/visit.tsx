@@ -155,7 +155,7 @@ function vitalsFrom(values: Record<string, string>): {
 }
 
 const RESULT_BANNER: Record<AshaResult, string> = {
-  RED: 'bg-destructive text-white',
+  RED: 'bg-destructive text-destructive-foreground',
   YELLOW: 'bg-amber-400 text-amber-950',
   GREEN: 'bg-sw-forest text-sw-lime',
 }
@@ -265,8 +265,9 @@ export function AshaVisit() {
     setView('asha-referral-new', { memberId, kind })
   }
 
+  // pb-20: aakhri save/send keyboard + bottom nav/FAB ke peeche na chhupe
   return (
-    <div className="space-y-5 pb-4">
+    <div className="space-y-5 pb-20">
       <MemberHead ctx={ctx} kind={kind} title={t('asha.visit.title')} />
       <SyncBanner />
 
@@ -288,7 +289,7 @@ export function AshaVisit() {
           ) : null}
           <ClinicalNote />
           {outcome.result !== 'GREEN' ? (
-            <PrimaryButton onClick={goReferral} className={outcome.result === 'RED' ? 'bg-destructive text-white' : 'bg-amber-400 text-amber-950'}>
+            <PrimaryButton onClick={goReferral} className={outcome.result === 'RED' ? 'bg-destructive text-destructive-foreground' : 'bg-amber-400 text-amber-950'}>
               <Send className="h-6 w-6" aria-hidden />
               {t('asha.visit.referNow')}
             </PrimaryButton>
@@ -328,8 +329,8 @@ export function AshaVisit() {
           </section>
 
           {problem ? <p role="alert" className="text-lg font-bold text-destructive">{problem}</p> : null}
-          <PrimaryButton onClick={() => void save()} disabled={saving}>
-            <Check className="h-6 w-6" aria-hidden />
+          <PrimaryButton onClick={() => void save()} disabled={saving} loading={saving}>
+            {saving ? null : <Check className="h-6 w-6" aria-hidden />}
             {saving ? t('asha.visit.saving') : t('asha.visit.save')}
           </PrimaryButton>
         </>
@@ -408,8 +409,9 @@ export function AshaDanger() {
 
   const totalSteps = signs.length + 1
 
+  // pb-20: aakhri save/send keyboard + bottom nav/FAB ke peeche na chhupe
   return (
-    <div className="space-y-5 pb-4">
+    <div className="space-y-5 pb-20">
       <MemberHead ctx={ctx} kind={kind} title={t('asha.danger.title')} />
       <SyncBanner />
 
@@ -431,7 +433,7 @@ export function AshaDanger() {
           ) : null}
           <ClinicalNote />
           {outcome.result !== 'GREEN' ? (
-            <PrimaryButton onClick={goReferral} className={outcome.result === 'RED' ? 'bg-destructive text-white' : 'bg-amber-400 text-amber-950'}>
+            <PrimaryButton onClick={goReferral} className={outcome.result === 'RED' ? 'bg-destructive text-destructive-foreground' : 'bg-amber-400 text-amber-950'}>
               <Send className="h-6 w-6" aria-hidden />
               {t('asha.danger.referNow')}
             </PrimaryButton>
@@ -496,7 +498,7 @@ export function AshaDanger() {
             onChange={(key, value) => setVitals({ ...vitals, [key]: value })}
           />
           {problem ? <p role="alert" className="text-lg font-bold text-destructive">{problem}</p> : null}
-          <PrimaryButton onClick={() => void check()} disabled={checking}>
+          <PrimaryButton onClick={() => void check()} disabled={checking} loading={checking}>
             {checking ? t('common.loading') : t('asha.danger.checkNow')}
           </PrimaryButton>
           <SecondaryButton onClick={() => setStep(signs.length - 1)}>
@@ -572,8 +574,9 @@ export function AshaReferralNew() {
     }
   }
 
+  // pb-20: aakhri save/send keyboard + bottom nav/FAB ke peeche na chhupe
   return (
-    <div className="space-y-5 pb-4">
+    <div className="space-y-5 pb-20">
       {confirmDialog}
       <MemberHead ctx={ctx} kind={kind} title={t('asha.referral.title')} />
       <SyncBanner />
@@ -630,7 +633,7 @@ export function AshaReferralNew() {
             <div className="grid grid-cols-2 gap-3">
               <a
                 href="tel:108"
-                className="sw-press flex min-h-16 items-center justify-center gap-2 rounded-card bg-destructive px-4 text-2xl font-bold text-white shadow-lift outline-none focus-visible:ring-[3px] focus-visible:ring-destructive/50"
+                className="sw-press flex min-h-16 items-center justify-center gap-2 rounded-card bg-destructive px-4 text-2xl font-bold text-destructive-foreground shadow-lift outline-none focus-visible:ring-[3px] focus-visible:ring-destructive/50"
               >
                 <PhoneCall className="h-7 w-7" aria-hidden />
                 {t('asha.referral.call108')}
@@ -678,13 +681,13 @@ export function AshaReferralNew() {
               onChange={(e) => setReason(e.target.value)}
               placeholder={t('asha.referral.reasonPlaceholder')}
               rows={3}
-              className="w-full rounded-card border border-input bg-sw-card px-4 py-3 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
+              className="w-full scroll-mb-32 rounded-card border border-input bg-sw-card px-4 py-3 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
             />
           </label>
 
           {problem ? <p role="alert" className="text-lg font-bold text-destructive">{problem}</p> : null}
-          <PrimaryButton onClick={() => void send()} disabled={sending} className="bg-destructive text-white">
-            <Send className="h-6 w-6" aria-hidden />
+          <PrimaryButton onClick={() => void send()} disabled={sending} loading={sending} className="bg-destructive text-destructive-foreground">
+            {sending ? null : <Send className="h-6 w-6" aria-hidden />}
             {sending ? t('asha.referral.sending') : t('asha.referral.send')}
           </PrimaryButton>
         </>

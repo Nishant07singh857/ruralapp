@@ -36,6 +36,7 @@ export function AssistedOrderView() {
   const [requestId, setRequestId] = React.useState('')
   const [patientName, setPatientName] = React.useState('')
   const [busy, setBusy] = React.useState(false)
+  const [resending, setResending] = React.useState(false)
   const [error, setError] = React.useState('')
   const [draftRestored, setDraftRestored] = React.useState(false)
   const guard = useInFlightGuard()
@@ -201,7 +202,7 @@ export function AssistedOrderView() {
               type="button" variant="outline" className="rounded-full min-h-14 w-full text-base font-bold" disabled={busy}
               onClick={async () => {
                 if (!guard.acquire('assisted')) return
-                setBusy(true); setError('')
+                setBusy(true); setResending(true); setError('')
                 try {
                   const res = await api.post<{ requestId: string; patientName?: string }>('/assisted-requests', {
                     patientPhone: phone.trim(), medicineName: medicine.trim(),
@@ -211,10 +212,12 @@ export function AssistedOrderView() {
                   setOtp('')
                 } catch (err: any) {
                   setError(friendlyError(err, t('pro3.pharm.assistedOtpSendError')))
-                } finally { setBusy(false); guard.release('assisted') }
+                } finally { setBusy(false); setResending(false); guard.release('assisted') }
               }}
+              aria-busy={resending || undefined}
             >
-              {t('fix3.resendOtp')}
+              {resending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
+              {resending ? t('otp.sending') : t('fix3.resendOtp')}
             </Button>
             <Button type="button" variant="outline" className="rounded-full min-h-14 w-full text-base font-bold" disabled={busy} onClick={reset}>
               {t('pro3.pharm.startAgain')}

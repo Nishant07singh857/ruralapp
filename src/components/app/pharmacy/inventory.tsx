@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import {
   Package, RefreshCw, Plus, Minus, AlertTriangle, Search, Pill, PlusCircle, MoreHorizontal,
-  Loader2, CalendarClock, UploadCloud,
+  Loader2, CalendarClock, UploadCloud, Check,
 } from 'lucide-react'
 import {
   ErrorState, AvailabilityPill, Currency, Freshness,
@@ -447,7 +447,7 @@ export function PhInventory() {
               {t('common.cancel')}
             </Button>
             <Button onClick={submitAdjust} disabled={adjusting}>
-              {adjusting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckSmall />}
+              {adjusting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Check className="h-4 w-4" aria-hidden />}
               {t('pro3.pharm.save')}
             </Button>
           </DialogFooter>
@@ -455,8 +455,4 @@ export function PhInventory() {
       </Dialog>
     </div>
   )
-}
-
-function CheckSmall() {
-  return <span className="font-bold leading-none">✓</span>
 }

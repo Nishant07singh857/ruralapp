@@ -166,7 +166,7 @@ export function PatientRegisterScreen({ googleClientId }: { googleClientId?: str
                   onChange={(e) => { setConsented(e.target.checked); setErrors((prev) => ({ ...prev, consent: '' })) }}
                   aria-invalid={errors.consent ? true : undefined}
                   aria-describedby={errors.consent ? 'patreg-consent-error' : undefined}
-                  className="mt-0.5 h-6 w-6 shrink-0 accent-[#0b3b36]"
+                  className="mt-0.5 h-6 w-6 shrink-0 accent-sw-forest"
                 />
                 <span>
                   {(() => { const v = t('patreg.consent'); return v === 'patreg.consent' ? 'I agree to the Terms of Service and Privacy Policy linked below, and confirm I am registering for myself or my family.' : v })()}
@@ -175,7 +175,7 @@ export function PatientRegisterScreen({ googleClientId }: { googleClientId?: str
               {errors.consent ? <p id="patreg-consent-error" role="alert" className="mt-1.5 text-base font-semibold text-destructive">{errors.consent}</p> : null}
             </div>
             {formError ? <p role="alert" className="rounded-3xl border border-destructive/30 bg-white/90 p-4 dark:bg-[#0d2f2a] text-base font-semibold leading-relaxed text-destructive">{formError}</p> : null}
-            <button type="submit" disabled={loading} className={authPrimaryCls}>
+            <button type="submit" disabled={loading} aria-busy={loading || undefined} className={authPrimaryCls}>
               {loading && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
               {t('patreg.submit')}
             </button>

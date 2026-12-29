@@ -303,7 +303,7 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
   return (
     <aside className="hidden min-h-0 shrink-0 min-[600px]:flex">
       {/* Icon rail */}
-      <div className={cn("w-[52px] shrink-0 flex-col items-center gap-1 border-e border-sw-hairline bg-white pb-[5.25rem] pt-3 transition-[opacity] duration-200 dark:border-[#1d453c] dark:bg-[#0a2620]", collapsed ? "flex" : "flex min-[700px]:hidden")}>
+      <div className={cn("w-[52px] shrink-0 flex-col items-center gap-1 border-e border-rekha bg-white pb-[5.25rem] pt-3 transition-[opacity] duration-200 dark:bg-[#0a2620]", collapsed ? "flex" : "flex min-[700px]:hidden")}>
         <span aria-hidden className="mb-2 flex size-8 items-center justify-center rounded-[10px] bg-sw-mint text-[15px] font-bold text-sw-forest dark:bg-white/10 dark:text-sw-lime">
           {t('app.name').trim().charAt(0) || 'S'}
         </span>
@@ -313,7 +313,7 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
           aria-label={t('nav.allFeatures')}
           title={t('nav.allFeatures')}
           onClick={toggleSidebar}
-          className="mb-1 hidden size-10 items-center justify-center rounded-full text-sw-ink/55 outline-none transition-colors duration-150 hover:bg-sw-sage hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 min-[700px]:flex dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white"
+          className="mb-1 hidden size-10 items-center justify-center rounded-full text-sw-muted outline-none transition-colors duration-150 hover:bg-sw-sage hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 min-[700px]:flex dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white"
         >
           <PanelLeftOpen className="size-[18px]" aria-hidden />
         </button>
@@ -332,8 +332,8 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
                 className={cn(
                   'flex size-10 items-center justify-center rounded-full outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 [&_svg]:[stroke-width:1.5]',
                   active
-                    ? 'bg-[#0b3b36] text-white dark:bg-sw-lime dark:text-sw-forest'
-                    : 'text-sw-ink/55 hover:bg-sw-sage hover:text-sw-ink dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white',
+                    ? 'bg-sw-forest text-white dark:bg-sw-lime dark:text-sw-forest'
+                    : 'text-sw-muted hover:bg-sw-sage hover:text-sw-ink dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white',
                 )}
               >
                 <Icon className="size-[18px]" />
@@ -348,7 +348,7 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
             aria-label={dark ? t('theme.day') : t('theme.night')}
             title={dark ? t('theme.day') : t('theme.night')}
             onClick={() => setTheme(dark ? 'light' : 'dark')}
-            className="flex size-10 items-center justify-center rounded-full text-sw-ink/55 outline-none transition-colors duration-150 hover:bg-sw-sage hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white"
+            className="flex size-10 items-center justify-center rounded-full text-sw-muted outline-none transition-colors duration-150 hover:bg-sw-sage hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white"
           >
             {dark ? <Sun className="size-[18px]" aria-hidden /> : <Moon className="size-[18px]" aria-hidden />}
           </button>
@@ -365,7 +365,7 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
       </div>
 
       {/* Light sidebar */}
-      <div className={cn("w-[218px] shrink-0 flex-col border-e border-sw-hairline bg-[#f7f8f4] transition-[opacity] duration-200 dark:border-[#1d453c] dark:bg-[#0c2a23]", collapsed ? "hidden" : "hidden min-[700px]:flex")}>
+      <div className={cn("w-[218px] shrink-0 flex-col border-e border-rekha bg-[#f7f8f4] transition-[opacity] duration-200 dark:bg-[#0c2a23]", collapsed ? "hidden" : "hidden min-[700px]:flex")}>
         <div className="px-4 pb-1 pt-4">
           <div className="flex items-center gap-2">
             <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-tight text-sw-ink dark:text-sw-cream">
@@ -377,13 +377,13 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
               aria-label={t('common.close')}
               title={t('common.close')}
               onClick={toggleSidebar}
-              className="flex size-10 shrink-0 items-center justify-center rounded-full text-sw-ink/55 outline-none transition-colors duration-150 hover:bg-white hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full text-sw-muted outline-none transition-colors duration-150 hover:bg-white hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white"
             >
               <PanelLeftClose className="size-[18px]" aria-hidden />
             </button>
           </div>
           <p className="mt-0.5 flex items-center gap-1 text-[12px] font-medium capitalize leading-tight text-sw-muted">
-            <span aria-hidden className="size-1.5 rounded-full bg-[#c6922a]" />
+            <span aria-hidden className="size-1.5 rounded-full bg-sw-olive dark:bg-sw-lime" />
             {t(`role.${session.role}`)}
           </p>
         </div>
@@ -425,7 +425,7 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
                           {item.badge}
                         </span>
                       ) : (
-                        <Ellipsis aria-hidden className="size-3.5 shrink-0 text-sw-muted/60" />
+                        <Ellipsis aria-hidden className="size-3.5 shrink-0 text-sw-muted dark:text-sw-cream/60" />
                       )}
                     </button>
                   )
@@ -518,7 +518,7 @@ export function MobileNav() {
   return (
     <nav
       aria-label={t('nav.allFeatures')}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-sw-hairline bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_rgba(11,59,54,0.35)] min-[600px]:hidden dark:border-[#1d453c] dark:bg-[#0a2620]"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-rekha bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_rgba(11,59,54,0.35)] min-[600px]:hidden dark:bg-[#0a2620]"
     >
       <div className="grid px-2" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
         {tabs.map((item) => {
@@ -538,7 +538,7 @@ export function MobileNav() {
               )}>
                 <span className={cn(
                   'flex size-9 items-center justify-center rounded-full transition-colors duration-200',
-                  active ? 'bg-[#0b3b36] text-white dark:bg-sw-lime dark:text-sw-forest' : 'text-sw-muted',
+                  active ? 'bg-sw-forest text-white dark:bg-sw-lime dark:text-sw-forest' : 'text-sw-muted',
                 )}>
                   <Icon className="size-5 shrink-0" aria-hidden />
                 </span>
