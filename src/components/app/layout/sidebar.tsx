@@ -537,8 +537,8 @@ export function MobileNav() {
                 active ? 'font-semibold text-sw-forest dark:text-sw-lime' : 'font-medium text-sw-muted',
               )}>
                 <span className={cn(
-                  'flex size-9 items-center justify-center rounded-full transition-colors duration-200',
-                  active ? 'bg-sw-forest text-white dark:bg-sw-lime dark:text-sw-forest' : 'text-sw-muted',
+                  'flex size-9 items-center justify-center rounded-full transition-[background-color,color,transform] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+                  active ? 'sw-nav-pop bg-sw-forest text-white dark:bg-sw-lime dark:text-sw-forest' : 'text-sw-muted',
                 )}>
                   <Icon className="size-5 shrink-0" aria-hidden />
                 </span>
