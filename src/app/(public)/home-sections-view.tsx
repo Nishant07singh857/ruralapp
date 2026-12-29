@@ -99,6 +99,16 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               </button>
             </form>
             <p className="mt-3 max-w-lg text-sm leading-relaxed text-sw-muted">{t('pub2.hero.searchNote')}</p>
+            {/* Top-5 demo (landdding pick): one promise, one action,
+                trust marks right under the search — no second CTA. */}
+            <ul className="mt-4 flex max-w-lg flex-wrap gap-2" aria-label={t('pub2.hero.trustD')}>
+              {[ShieldCheck, Pill, Mic].map((Icon, i) => (
+                <li key={i} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-mint/70 px-3 text-[0.8125rem] font-semibold text-sw-forest dark:bg-white/5">
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden />
+                  {t(['pub.trust.licence', 'pub.trust.rx', 'pub.trust.voice'][i]).replace(/^✓\s*/, '')}
+                </li>
+              ))}
+            </ul>
             {/* Phone-only task grid: all four entry points visible —
                 the old rail cut cards mid-text (re-audit). */}
             <nav aria-label={t('pub2.hero.categories')} className="mt-7 grid grid-cols-2 gap-3 sm:hidden">

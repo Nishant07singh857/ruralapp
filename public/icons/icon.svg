@@ -1,10 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Swasth">
-  <rect width="512" height="512" rx="112" fill="#0B3D2A"/>
-  <!-- Swasth Aangan mark: the courtyard arch doorway in cream on forest,
-       lime sun above the care cross, lime ground line.
-       Single source for logo / favicon / PWA icon; maskable = full-bleed. -->
-  <path d="M156 416V256c0-96 50-160 100-160s100 64 100 160v160Z" fill="#F7F8F1"/>
-  <circle cx="256" cy="178" r="27" fill="#C6E88A"/>
-  <path d="M236 234h40v42h42v40h-42v62h-40v-62h-42v-40h42Z" fill="#0B3D2A"/>
-  <rect x="118" y="416" width="276" height="19" rx="9.5" fill="#C6E88A"/>
+  <rect width="512" height="512" rx="112" fill="#0B3B36"/>
+  <!-- Top-5 demo (iconly pick): leaf + care plus, one mark that
+       stays readable at home-screen size. -->
+  <path d="M392 120C300 124 196 168 152 256c-34 68-34 140-32 160 20 2 92 2 160-32 88-44 132-148 136-240-8-8-16-16-24-24Z" fill="#FFFDF7"/>
+  <path d="M150 402C210 300 300 210 396 138" stroke="#C6922A" stroke-width="16" stroke-linecap="round" fill="none"/>
+  <path d="M238 218h44v44h44v44h-44v44h-44v-44h-44v-44h44Z" fill="#0B3B36"/>
 </svg>
