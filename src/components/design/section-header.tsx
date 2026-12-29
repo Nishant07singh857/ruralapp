@@ -4,8 +4,8 @@ import { cn } from "@/lib/utils"
 import { Eyebrow } from "./eyebrow"
 
 /**
- * Section header: eyebrow + sans headline (h1 32/42 weight 700,
- * h2 20/26 weight 600 (1.618 golden scale) per the type scale in globals-base.css) whose
+ * Section header: eyebrow + sans headline (h1 32/40 weight 700,
+ * h2 24/28 weight 600 per the type scale in globals-base.css) whose
  * closing phrase (`accent`) is set in olive (light surfaces) or lime
  * (dark surfaces) — colour only, never italic. Optional copy/CTA.
  * All strings arrive as props — resolve i18n keys in the caller.
@@ -56,10 +56,10 @@ export function SectionHeader({
           "tracking-[-0.02em] text-balance",
           headingLevel === 1 ? "font-bold" : "font-semibold",
           size === "lg"
-            ? "text-3xl sm:text-4xl"
+            ? "text-4xl sm:text-5xl"
             : headingLevel === 3
               ? "text-lg sm:text-xl"
-              : "text-xl sm:text-2xl"
+              : "text-2xl sm:text-3xl"
         )}
       >
         {title}

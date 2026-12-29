@@ -96,7 +96,7 @@ export function FocalBand({
     <section className="p-focal p-rise p-6 sm:p-8" style={{ '--d': `${delay}ms` } as React.CSSProperties}>
       {eyebrow ? <Eyebrow tone="lime">{eyebrow}</Eyebrow> : null}
       {title ? (
-        <p className="mt-3 max-w-xl text-2xl leading-[1.18] font-semibold tracking-tight text-balance sm:text-3xl">
+        <p className="mt-3 max-w-xl text-[1.65rem] leading-[1.18] font-semibold tracking-tight text-balance sm:text-[2rem]">
           {title}
         </p>
       ) : null}

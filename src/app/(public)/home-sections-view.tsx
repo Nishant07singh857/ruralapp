@@ -68,7 +68,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
         <div className="grid items-center gap-9 lg:grid-cols-12 lg:gap-14">
           <div className="min-w-0 lg:col-span-7">
             <Eyebrow>{t('pub2.hero.eyebrow')}</Eyebrow>
-            <h1 className="sw-home-title mt-5 max-w-[12ch] text-5xl font-bold leading-[1.04] tracking-[-0.015em] text-sw-ink sm:mt-6 sm:max-w-[13ch] sm:leading-[1.05] lg:text-6xl">
+            <h1 className="sw-home-title mt-5 max-w-[12ch] text-[2.5rem] font-semibold leading-[1.04] tracking-[-0.015em] text-sw-ink sm:mt-6 sm:max-w-[13ch] sm:text-6xl sm:leading-[1.05] lg:text-7xl">
               {t('pub2.hero.title')} <span className="text-sw-olive">{t('pub2.hero.accent')}</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-[1.6] text-sw-muted sm:mt-7 sm:text-xl sm:leading-[1.6]">
@@ -99,16 +99,6 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               </button>
             </form>
             <p className="mt-3 max-w-lg text-sm leading-relaxed text-sw-muted">{t('pub2.hero.searchNote')}</p>
-            {/* Top-5 (landdding pick, laptop + mobile per owner 2026-12-29): one promise, one action,
-                trust marks right under the search — no second CTA. */}
-            <ul className="mt-4 flex max-w-lg flex-wrap gap-2" aria-label={t('pub2.hero.trustD')}>
-              {[ShieldCheck, Pill, Mic].map((Icon, i) => (
-                <li key={i} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-mint/70 px-3 text-xs font-semibold text-sw-forest dark:bg-white/5">
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden />
-                  {t(['pub.trust.licence', 'pub.trust.rx', 'pub.trust.voice'][i]).replace(/^✓\s*/, '')}
-                </li>
-              ))}
-            </ul>
             {/* Phone-only task grid: all four entry points visible —
                 the old rail cut cards mid-text (re-audit). */}
             <nav aria-label={t('pub2.hero.categories')} className="mt-7 grid grid-cols-2 gap-3 sm:hidden">
@@ -346,7 +336,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
           green mass (re-audit round 3). */}
       <section className={`${wrap} pb-12 sm:pb-16`}>
         <div className="relative overflow-hidden rounded-sheet px-6 py-12 sm:px-10 sm:py-16" style={panelStyle}>
-          <h2 className="sw-home-title max-w-xl text-3xl font-semibold leading-[1.12] tracking-[-0.015em] text-white sm:text-4xl sm:leading-[1.1]">
+          <h2 className="sw-home-title max-w-xl text-[2rem] font-semibold leading-[1.12] tracking-[-0.015em] text-white sm:text-5xl sm:leading-[1.1]">
             {t('pub2.final.title')} {t('pub2.final.accent')}
           </h2>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-sw-cream/85 sm:text-lg">{t('pub6.final.sub')}</p>

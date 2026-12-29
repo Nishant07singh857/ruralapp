@@ -208,7 +208,7 @@ export function DocPrescriptions() {
                 onClick={() => openDetail(p)}
                 className={`group relative overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card p-5 text-start transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] hover:shadow-[0_20px_40px_-20px_rgb(11_61_42/0.35)] motion-safe:hover:-translate-y-0.5 sm:p-6 ${riseClass} ${focusRing}`}
               >
-                <span aria-hidden className="pointer-events-none absolute -bottom-4 -end-1 select-none text-6xl font-bold leading-none text-sw-mint">℞</span>
+                <span aria-hidden className="pointer-events-none absolute -bottom-4 -end-1 select-none text-[64px] font-bold leading-none text-sw-mint">℞</span>
                 <span className="relative flex items-start justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-2 text-lg font-bold text-sw-forest">
                     <Pill className="size-5 shrink-0 text-sw-olive" aria-hidden />

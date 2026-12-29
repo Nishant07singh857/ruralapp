@@ -178,7 +178,7 @@ export function RecordsView() {
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink">
       <header className="space-y-3">
         <Eyebrow>{t('pat2.records.eyebrow')}</Eyebrow>
-        <h1 className="text-2xl font-medium leading-[1.15] tracking-tight text-balance text-sw-forest sm:text-3xl">
+        <h1 className="text-[1.75rem] font-medium leading-[1.15] tracking-tight text-balance text-sw-forest sm:text-[2.125rem]">
           {t('nav.records')}
         </h1>
         <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">

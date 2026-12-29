@@ -23,7 +23,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
-import { SuccessTick } from '@/components/design/success-tick'
 import { ArrowLeft, Truck, Store, CreditCard, Loader2, FileText, ShieldCheck, Tag, X, Banknote, Smartphone, Pill, MapPin } from 'lucide-react'
 import { Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
@@ -345,7 +344,7 @@ export function CheckoutView() {
       setCheckoutNonce(mintCheckoutNonce())
 
       if (!isOnlinePayment) {
-        toast.success(t('cart.orderPlaced'), { icon: <SuccessTick className="h-6 w-6 shrink-0" /> })
+        toast.success(t('cart.orderPlaced'))
         setView('orders')
         return
       }
@@ -422,7 +421,7 @@ export function CheckoutView() {
       <BackButton onClick={() => setView('cart')}>{t('common.back')}</BackButton>
       <div>
         <Eyebrow>{t('pat2.checkout.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-2xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-3xl">{t('pat2.checkout.title')} <span className="text-sw-olive">{t('pat2.checkout.accent')}</span></h1>
+        <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">{t('pat2.checkout.title')} <span className="text-sw-olive">{t('pat2.checkout.accent')}</span></h1>
         {/* 3-word progress: address, payment, confirm — all on this screen */}
         <div className="mt-5"><StepJourney steps={[t('pat2.checkout.stepAddress'), t('pat2.checkout.stepPayment'), t('pat2.checkout.stepConfirm')]} current={fulfilmentType === 'DELIVERY' && (!deliveryAddress.trim() || !/^[1-9]\d{5}$/.test(deliveryPincode.trim())) ? 0 : hasRxItems && !prescriptionId ? 1 : 2} /></div>
       </div>

@@ -241,7 +241,7 @@ export function CarePlanView() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Eyebrow>{t('pat2.care.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-2xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-3xl">
+          <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
             {t('carePlan.title')}
           </h1>
           <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">

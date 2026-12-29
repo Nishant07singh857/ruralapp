@@ -77,7 +77,7 @@ export function RequestList() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Eyebrow>{t('pat2.request.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-2xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-3xl">{t('pat2.request.listTitle')} <span className="text-sw-olive">{t('pat2.request.listAccent')}</span></h1>
+          <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">{t('pat2.request.listTitle')} <span className="text-sw-olive">{t('pat2.request.listAccent')}</span></h1>
           <p className="mt-2 text-base text-sw-muted">{t('pat.requestsSub')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

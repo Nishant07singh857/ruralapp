@@ -36,7 +36,7 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
           document keeps a readable measure inside its column. */}
       <section className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-6 sm:py-16">
         <Eyebrow>{t('pub6.legal.eyebrow')}</Eyebrow>
-        <h1 className="sw-home-title mt-3 text-3xl font-bold leading-[1.12] tracking-[-0.015em] text-sw-forest sm:text-4xl">{title}</h1>
+        <h1 className="sw-home-title mt-3 text-3xl font-semibold leading-[1.12] tracking-[-0.015em] text-sw-forest sm:text-4xl">{title}</h1>
         <p className="mt-4">
           <Link href="/" prefetch={false} className="pressable inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 font-bold text-sw-forest outline-none transition duration-200 hover:border-sw-olive/50 hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
             <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden />

@@ -159,7 +159,7 @@ export function PhSubscriptionView() {
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div>
               <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('sub.current')}</div>
-              <div className="mt-1 flex items-center gap-2 text-2xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
+              <div className="mt-1 flex items-center gap-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
                 {isPro ? (
                   <>
                     <Crown className="h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
@@ -304,7 +304,7 @@ export function PhSubscriptionView() {
                 {t('sub.free')}
               </CardTitle>
               <CardDescription className="flex flex-wrap items-baseline gap-2">
-                <span className="text-3xl font-bold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">{formatINR(0)}</span>
+                <span className="text-[32px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">{formatINR(0)}</span>
                 <span className="text-base">{t('sub.perMonth')}</span>
               </CardDescription>
             </CardHeader>
@@ -335,7 +335,7 @@ export function PhSubscriptionView() {
                 {t('sub.pharmacyPro')}
               </CardTitle>
               <CardDescription className="flex flex-wrap items-baseline gap-2">
-                <span className="text-3xl font-bold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest"><Currency amount={cycle === 'YEARLY' ? pharmacyPro.yearly : pharmacyPro.monthly} /></span>
+                <span className="text-[32px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest"><Currency amount={cycle === 'YEARLY' ? pharmacyPro.yearly : pharmacyPro.monthly} /></span>
                 <span className="text-base">{cycle === 'YEARLY' ? t('sub.perYear') : t('sub.perMonth')}</span>
               </CardDescription>
             </CardHeader>

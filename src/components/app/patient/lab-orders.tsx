@@ -161,7 +161,7 @@ export function LabOrdersView() {
           <BackButton onClick={() => setView('labs')}>{t('common.back')}</BackButton>
           <div>
             <Eyebrow>{t('pat2.labOrders.eyebrow')}</Eyebrow>
-            <h1 className="mt-1 text-2xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-3xl">
+            <h1 className="mt-1 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
               {t('lab.myOrders')}
             </h1>
             <p className="mt-1.5 text-base text-sw-muted">{t('pat.labOrdersSub')}</p>

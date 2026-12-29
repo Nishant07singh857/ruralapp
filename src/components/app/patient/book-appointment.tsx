@@ -202,7 +202,7 @@ export function BookAppointmentView() {
         <BackButton onClick={() => setView('doctors')}>{t('common.back')}</BackButton>
         <div>
           <Eyebrow>{t('pat2.book.eyebrow')}</Eyebrow>
-          <h1 className="mt-1 text-2xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-3xl">
+          <h1 className="mt-1 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
             {t('appt.book')}
           </h1>
         </div>

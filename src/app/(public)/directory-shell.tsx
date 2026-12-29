@@ -46,7 +46,7 @@ export function DirectoryShell({
 }) {
   return (
     <div className="mt-14 sm:mt-20">
-      <h2 className="text-xl font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest sm:text-2xl">{heading}</h2>
+      <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{heading}</h2>
       {note ? (
         <p className="mt-4 max-w-2xl rounded-card border border-sw-olive/30 bg-sw-mint/70 px-4 py-3 text-base leading-relaxed text-sw-forest dark:bg-white/5 dark:text-sw-cream">{note}</p>
       ) : null}

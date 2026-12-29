@@ -71,7 +71,7 @@ export function VoiceToggleHome() {
         </>
       ) : (
         <div className="mx-auto max-w-3xl text-start text-sw-ink sm:text-center">
-          <h2 className="sw-home-title mt-4 max-w-[16ch] text-3xl font-semibold leading-[1.12] tracking-[-0.015em] text-sw-forest sm:mx-auto sm:mt-5 sm:text-4xl sm:font-medium">
+          <h2 className="sw-home-title mt-4 max-w-[16ch] text-[2rem] font-semibold leading-[1.12] tracking-[-0.015em] text-sw-forest sm:mx-auto sm:mt-5 sm:text-4xl sm:font-medium md:text-5xl">
             {t('pub.hero.title')}
           </h2>
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-sw-muted sm:mx-auto sm:mt-4 sm:text-lg">

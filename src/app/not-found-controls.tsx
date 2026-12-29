@@ -28,7 +28,7 @@ const btn: React.CSSProperties = {
   background: 'rgba(255,255,255,0.7)',
   color: 'inherit',
   padding: '8px 16px',
-  fontSize: 16,
+  fontSize: 15,
   fontWeight: 700,
   cursor: 'pointer',
   fontFamily: 'system-ui, sans-serif',

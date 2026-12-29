@@ -27,7 +27,7 @@ function page(title: string, body: string, status = 200): NextResponse {
       `<meta name="viewport" content="width=device-width, initial-scale=1">` +
       `<title>${title} — Swasth</title></head>` +
       `<body style="font-family:system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.6">` +
-      `<h1 style="font-size:20px">${title}</h1>${body}</body></html>`,
+      `<h1 style="font-size:1.4rem">${title}</h1>${body}</body></html>`,
     { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } },
   )
 }
@@ -50,7 +50,7 @@ async function GETHandler(req: NextRequest) {
     'Offers band karein?',
     `<p>Isse sirf promotional offers band honge. OTP, order aur ilaaj se judi zaroori jaankari aati rahegi.</p>` +
       `<form method="post" action="/api/v1/notifications/unsubscribe?token=${token}">` +
-      `<button type="submit" style="min-height:3rem;padding:0 1.5rem;border-radius:999px;border:0;background:#0b3b36;color:#fff;font-size:16px">Haan, offers band karo</button></form>`,
+      `<button type="submit" style="min-height:3rem;padding:0 1.5rem;border-radius:999px;border:0;background:#0b3b36;color:#fff;font-size:1rem">Haan, offers band karo</button></form>`,
   )
 }
 

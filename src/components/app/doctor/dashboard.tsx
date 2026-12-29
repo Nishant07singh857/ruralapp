@@ -267,7 +267,7 @@ export function DocDashboard() {
             </span>
             <div className="min-w-0">
               <Eyebrow className="text-sm font-bold">{t('pro3.doc.dash.eyebrow')}</Eyebrow>
-              <h1 className="mt-2 text-2xl font-semibold leading-[1.15] tracking-[-0.015em] break-words text-sw-forest sm:text-3xl">
+              <h1 className="mt-2 text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] break-words text-sw-forest sm:text-[2.125rem]">
                 {doctorName}{' '}
                 <span className="relative inline-block text-sw-olive">
                   {t('pro3.doc.dash.accent')}
@@ -362,7 +362,7 @@ export function DocDashboard() {
               <p className="text-sm font-bold text-sw-lime">
                 {t('v6.doc.dash.nextPatient')} · {+new Date(nextPatient.scheduledAt) < Date.now() - 2 * 60000 ? t('v6.doc.dash.waitingSince', { time: fmtTime(nextPatient.scheduledAt) }) : relTimeLabel(nextPatient.scheduledAt, t)}
               </p>
-              <p className="mt-2 text-4xl font-bold leading-none tracking-[-0.03em] tabular-nums sm:text-4xl">
+              <p className="mt-2 text-[36px] font-bold leading-none tracking-[-0.03em] tabular-nums sm:text-[44px]">
                 {fmtTime(nextPatient.scheduledAt)}
               </p>
               <p className="mt-3 flex items-center gap-3">

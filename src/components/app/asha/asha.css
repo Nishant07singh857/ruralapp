@@ -1,6 +1,6 @@
 /* ASHA panel — pharmacy-standard density supplement (2026-12-25).
    Coordinator wraps every ASHA view in .ph-sec (pharmacy.css: base
-   14 / title 14 semibold / desc 12 / tags 12 (golden ladder), pill controls). These
+   13 / title 14 semibold / desc 12 / tags 11, pill controls). These
    rules cover the sizes pharmacy.css misses inside ASHA views, plus
    hit-area touch targets, 390px overflow guards and dark muted
    contrast, so ASHA matches the pharmacy panel exactly. */
@@ -11,8 +11,8 @@
 }
 .ph-sec .text-3xl { font-size: 18px !important; line-height: 1.25 !important; }
 .ph-sec .text-4xl,
-.ph-sec .text-5xl,
-.ph-sec .text-6xl { font-size: 20px !important; line-height: 1.2 !important; }
+.ph-sec .text-5xl { font-size: 20px !important; line-height: 1.2 !important; }
+.ph-sec [class*="text-[1.625rem]"] { font-size: 15px !important; line-height: 1.35 !important; }
 .ph-sec img,
 .ph-sec video { max-width: 100%; height: auto; }
 .ph-sec [class*="grid-cols-"] > *,

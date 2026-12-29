@@ -69,8 +69,8 @@ const NF_CSS =
   DARK_RULES +
   `@media (prefers-color-scheme: dark){${OS_DARK_RULES}}` +
   '.nf-tool-label{display:none}' +
-  '@media (max-width:639px){.nf-nav{display:none!important}.nf-header-inner{flex-wrap:wrap!important;gap:6px 8px!important;padding:8px 12px!important}.nf-controls{gap:6px!important;margin-left:auto;order:2}.nf-lang-select{min-height:44px!important;padding:6px 28px 6px 12px!important;font-size:14px!important;max-width:132px!important}.nf-login{order:3;min-height:44px!important;height:44px!important;padding:6px 14px!important;font-size:16px!important}.nf-tools{order:4;flex-basis:100%;justify-content:center;gap:8px!important;padding:2px 0 4px}.nf-tools button{width:auto!important;min-height:44px!important;padding:0 14px!important;gap:7px!important}.nf-tool-label{display:inline!important;font-size:14px}.nf-wordmark{font-size:20px!important;min-height:44px!important;order:1}}' +
-  '.large-text .nf-main h1{font-size:42px!important}.large-text .nf-main p{font-size:20px!important}.large-text .nf-foot a{font-size:16px!important}'
+  '@media (max-width:639px){.nf-nav{display:none!important}.nf-header-inner{flex-wrap:wrap!important;gap:6px 8px!important;padding:8px 12px!important}.nf-controls{gap:6px!important;margin-left:auto;order:2}.nf-lang-select{min-height:44px!important;padding:6px 28px 6px 12px!important;font-size:14px!important;max-width:132px!important}.nf-login{order:3;min-height:44px!important;height:44px!important;padding:6px 14px!important;font-size:15px!important}.nf-tools{order:4;flex-basis:100%;justify-content:center;gap:8px!important;padding:2px 0 4px}.nf-tools button{width:auto!important;min-height:44px!important;padding:0 14px!important;gap:7px!important}.nf-tool-label{display:inline!important;font-size:14px}.nf-wordmark{font-size:22px!important;min-height:44px!important;order:1}}' +
+  '.large-text .nf-main h1{font-size:45px!important}.large-text .nf-main p{font-size:20px!important}.large-text .nf-foot a{font-size:17px!important}'
 
 export default async function NotFound() {
   const raw = (await cookies()).get('swasth-lang')?.value?.trim().toLowerCase()
@@ -90,12 +90,12 @@ export default async function NotFound() {
       <style>{NF_CSS}</style>
       <header className="nf-header" style={{ borderBottom: '1px solid rgba(11,59,54,0.12)', fontFamily: 'system-ui, sans-serif' }}>
         <div className="nf-header-inner" style={{ display: 'flex', alignItems: 'center', gap: 16, width: '100%', maxWidth: 1280, margin: '0 auto', boxSizing: 'border-box', padding: '10px 20px' }}>
-        <Link href="/" className="nf-wordmark" aria-label={hindi ? 'Swasth — होम' : 'Swasth — home'} style={{ display: 'inline-flex', minHeight: 48, alignItems: 'center', fontSize: 20, fontWeight: 700, color: '#0b3b36', textDecoration: 'none' }}>
+        <Link href="/" className="nf-wordmark" aria-label={hindi ? 'Swasth — होम' : 'Swasth — home'} style={{ display: 'inline-flex', minHeight: 48, alignItems: 'center', fontSize: 22, fontWeight: 700, color: '#0b3b36', textDecoration: 'none' }}>
           Swasth<span className="nf-dot" style={{ color: '#7a560f' }}>.</span>
         </Link>
         <nav className="nf-nav" aria-label={hindi ? 'मुख्य' : 'Main'} style={{ display: 'flex', gap: 4, marginLeft: 'auto' }}>
           {nav.map(([href, label]) => (
-            <Link key={href} href={href} style={{ display: 'inline-flex', minHeight: 48, alignItems: 'center', padding: '0 14px', borderRadius: 999, color: '#55665a', fontSize: 16, fontWeight: 600, textDecoration: 'none' }}>
+            <Link key={href} href={href} style={{ display: 'inline-flex', minHeight: 48, alignItems: 'center', padding: '0 14px', borderRadius: 999, color: '#55665a', fontSize: 15, fontWeight: 600, textDecoration: 'none' }}>
               {label}
             </Link>
           ))}

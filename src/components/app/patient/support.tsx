@@ -433,7 +433,7 @@ export function SupportView() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-3">
           <Eyebrow>{t('pat2.support.eyebrow')}</Eyebrow>
-          <h1 className="text-2xl font-medium leading-[1.15] tracking-tight text-balance text-sw-forest sm:text-3xl">
+          <h1 className="text-[1.75rem] font-medium leading-[1.15] tracking-tight text-balance text-sw-forest sm:text-[2.125rem]">
             {t('support.title')}
           </h1>
           <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
