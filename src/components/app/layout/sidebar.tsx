@@ -332,7 +332,7 @@ function PanelSidebar({ groups }: { groups: NavGroup[] }) {
                 className={cn(
                   'flex size-10 items-center justify-center rounded-full outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 [&_svg]:[stroke-width:1.5]',
                   active
-                    ? 'sw-nav-pop bg-sw-forest text-white dark:bg-sw-lime dark:text-sw-forest'
+                    ? 'bg-sw-forest text-white dark:bg-sw-lime dark:text-sw-forest'
                     : 'text-sw-muted hover:bg-sw-sage hover:text-sw-ink dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white',
                 )}
               >
