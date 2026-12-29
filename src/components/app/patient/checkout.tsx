@@ -345,7 +345,7 @@ export function CheckoutView() {
       setCheckoutNonce(mintCheckoutNonce())
 
       if (!isOnlinePayment) {
-        toast.success(t('cart.orderPlaced'), window.matchMedia('(min-width: 1024px)').matches ? { icon: <SuccessTick className="h-6 w-6 shrink-0" /> } : undefined)
+        toast.success(t('cart.orderPlaced'), { icon: <SuccessTick className="h-6 w-6 shrink-0" /> })
         setView('orders')
         return
       }

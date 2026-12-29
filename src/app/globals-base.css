@@ -1032,11 +1032,9 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
 }
 
 
-/* Top-5 design (2026-12-29): 60fps-style motion, LAPTOP ONLY
-   (owner: mobile abhi rok do). Every movement 150-250ms,
-   compositor-only, reduced-motion safe. Below 1024px none of
-   this applies, so phone rendering is byte-for-byte the old one. */
-@media (min-width: 1024px) {
+/* Top-5 design (2026-12-29): 60fps-style motion, laptop + mobile
+   (owner: mobile me bhi kar do). Every movement 150-250ms,
+   compositor-only, reduced-motion safe. */
 [data-slot="sheet-overlay"] { transition: opacity 180ms ease-out; }
 [data-slot="sheet-content"][data-side="bottom"] {
   border-radius: 1.75rem 1.75rem 0 0;
@@ -1054,7 +1052,6 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
 @keyframes sw-tick-check { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
 .sw-success-tick circle { stroke-dasharray: 151; animation: sw-tick-circle 240ms ease-out both; }
 .sw-success-tick path { stroke-dasharray: 36; animation: sw-tick-check 180ms ease-out 120ms both; }
-}
 @media (prefers-reduced-motion: reduce) {
   .sw-nav-pop, .sw-success-tick circle, .sw-success-tick path { animation: none !important; stroke-dashoffset: 0; }
 }

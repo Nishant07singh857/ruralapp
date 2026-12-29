@@ -99,9 +99,9 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               </button>
             </form>
             <p className="mt-3 max-w-lg text-sm leading-relaxed text-sw-muted">{t('pub2.hero.searchNote')}</p>
-            {/* Top-5 (landdding pick, laptop only per owner 2026-12-29): one promise, one action,
+            {/* Top-5 (landdding pick, laptop + mobile per owner 2026-12-29): one promise, one action,
                 trust marks right under the search — no second CTA. */}
-            <ul className="mt-4 hidden max-w-lg flex-wrap gap-2 min-[1024px]:flex" aria-label={t('pub2.hero.trustD')}>
+            <ul className="mt-4 flex max-w-lg flex-wrap gap-2" aria-label={t('pub2.hero.trustD')}>
               {[ShieldCheck, Pill, Mic].map((Icon, i) => (
                 <li key={i} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-mint/70 px-3 text-xs font-semibold text-sw-forest dark:bg-white/5">
                   <Icon className="h-4 w-4 shrink-0" aria-hidden />
