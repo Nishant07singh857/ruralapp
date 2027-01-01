@@ -62,6 +62,7 @@ function patientGroups(t: (k: string) => string, cartCount: number): NavGroup[] 
       items: [
         { key: 'home', label: t('nav.home'), icon: Home },
         { key: 'find-medicine', label: t('nav.findMedicine'), icon: Search },
+        { key: 'request-create', label: t('parchi.navSend'), icon: Send },
         { key: 'prescriptions', label: t('nav.prescriptions'), icon: FileText },
         { key: 'doctors', label: t('nav.doctors'), icon: Stethoscope },
         { key: 'appointments', label: t('nav.appointments'), icon: Calendar },
@@ -102,7 +103,7 @@ export function pharmacyGroups(t: (k: string) => string): NavGroup[] {
       fallbackKey: 'phdash.requests',
       items: [
         { key: 'ph-dashboard', label: t('phdash.title'), icon: LayoutDashboard },
-        { key: 'ph-requests', label: t('phdash.requests'), icon: Bell },
+        { key: 'ph-requests', label: t('parchi.feedTitle'), icon: Bell },
         { key: 'ph-orders', label: t('nav.orders'), icon: ShoppingBag },
         { key: 'ph-assisted', label: t('phdash.assisted'), icon: HandHelping },
       ],
@@ -501,7 +502,7 @@ export function MobileNav() {
       (view === 'asha-household' || view === 'asha-mother' || view === 'asha-child'))
 
   const shortTabLabel = (item: NavItem): string =>
-    item.key === 'ph-requests' ? t('nav.short.requests')
+    item.key === 'ph-requests' ? t('parchi.feedShort')
     : item.key === 'ph-inventory' ? t('nav.short.stock')
     : item.key === 'doc-appointments' ? t('nav.short.appointments')
     : item.key === 'admin-verify' ? t('nav.short.verify')

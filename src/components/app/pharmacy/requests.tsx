@@ -37,7 +37,12 @@ interface MedicineRequest {
   createdAt: string
   expiresAt: string | null
   prescriptionId?: string | null
-  patient?: { user?: { name: string } } | null
+  prescriptionPhotoUrl?: string | null
+  distanceKm?: number | null
+  city?: string | null
+  pincode?: string | null
+  // Anonymized until the patient selects this pharmacy.
+  patient?: { name: string; phone: string | null; address: string | null } | null
   responses?: PharmacyResponse[]
 }
 
@@ -96,13 +101,13 @@ export function PhRequests() {
     return true
   })
   const filtered = applyListFilter(baseFiltered, { query: listQuery, status: 'all', sort: listSort,
-        text: (r) => `${r.medicineName} ${r.patient?.user?.name ?? ''} ${r.notes ?? ''}`,
+        text: (r) => `${r.medicineName} ${r.patient?.name ?? ''} ${r.notes ?? ''}`,
         statusOf: (r) => r.status, dateOf: (r) => r.createdAt, nameOf: (r) => r.medicineName })
 
   return (
     <div className="ph-sec dense-stack min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
-        eyebrow={t('phdash.requests')}
+        eyebrow={t('parchi.feedTitle')}
         title={openCount === 0 ? t('pro3.pharm.requestsClear') : <span className="tabular-nums">{openCount}</span>}
         accent={openCount === 0 ? undefined : t('pro3.pharm.requestsWaiting')}
         sub={
@@ -149,7 +154,7 @@ export function PhRequests() {
 <div className="space-y-4">
         <div className="ph-listhead" aria-live="polite">
           <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-sw-forest" />
-          <span className="ph-listhead-title text-sw-forest">{t('phdash.requests')}</span>
+          <span className="ph-listhead-title text-sw-forest">{t('parchi.feedTitle')}</span>
           <span className="ph-listhead-count bg-sw-mint text-sw-forest">{filtered.length}</span>
           {requests.length >= 50 && <span className="text-sm font-semibold text-sw-muted">{t('pharmv7.list.cappedLatest', { n: requests.length })}</span>}
         </div>
@@ -176,7 +181,7 @@ export function PhRequests() {
                       </div>
               <div className="text-sm text-sw-muted flex items-center gap-1 mt-0.5">
                         <User className="h-4 w-4 shrink-0" aria-hidden />
-                        {r.patient?.user?.name || t('pro3.pharm.patient')} • {t('pro3.pharm.qtyLabel', { n: r.quantity })}
+                        {r.patient?.name || t('pro3.pharm.patient')} • {t('pro3.pharm.qtyLabel', { n: r.quantity })}
                       </div>
                     </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -198,12 +203,34 @@ export function PhRequests() {
                       </span>
                     )}
                     <span className="inline-flex items-center gap-0.5">
-                      <MapPin className="h-4 w-4" aria-hidden /> {t('pro3.pharm.radiusKm', { n: r.radiusKm })}
+                      <MapPin className="h-4 w-4" aria-hidden />
+                      {r.distanceKm != null
+                        ? t('parchi.distanceKm', { distance: r.distanceKm.toFixed(1) })
+                        : [r.city, r.pincode].filter(Boolean).join(' ') || '—'}
+                    </span>
+                    <span className="ph-tag bg-sw-sage text-sw-forest">
+                      {r.radiusKm >= 10000 ? t('parchi.radiusIndia') : t('pro3.pharm.radiusKm', { n: r.radiusKm })}
                     </span>
                     <span className="inline-flex items-center gap-0.5">
                       <MessageCircle className="h-4 w-4" aria-hidden /> {t('pro3.pharm.responseCount', { n: respCount })}
                     </span>
                   </div>
+
+                  {r.prescriptionPhotoUrl && (
+                    <button
+                      type="button"
+                      className="relative z-10 block w-full overflow-hidden rounded-[20px] outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                      onClick={() => setView('ph-request-detail', { id: r.id })}
+                      aria-label={`${t('parchi.viewPhoto')} — ${r.medicineName}`}
+                    >
+                      <img
+                        src={r.prescriptionPhotoUrl}
+                        alt={t('parchi.photoAlt')}
+                        loading="lazy"
+                        className="h-36 w-full object-cover"
+                      />
+                    </button>
+                  )}
 
                   {r.notes && (
             <div className="ph-desc line-clamp-2 rounded-[20px] bg-sw-sage px-3 py-2">
@@ -213,7 +240,7 @@ export function PhRequests() {
 
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-sw-hairline pt-3">
                     <span className="flex items-center gap-2">
-                      <AvatarStack names={[r.patient?.user?.name || t('pro3.pharm.patient')]} />
+                      <AvatarStack names={[r.patient?.name || t('pro3.pharm.patient')]} />
                     {alreadyResponded ? (
                       <span className="ph-tag bg-sw-mint text-sw-forest">
                         <CheckCircleSmall /> {t('phdash.responded')}
@@ -234,7 +261,7 @@ export function PhRequests() {
                       }}
                       aria-label={`${alreadyResponded ? t('common.viewDetails') : t('phdash.respond')} ${r.medicineName}`}
                     >
-                      {alreadyResponded ? t('common.viewDetails') : t('phdash.respond')}
+                      {alreadyResponded ? t('common.viewDetails') : t('parchi.respondPrice')}
                     </Button>
                   </div>
                 </CardContent>

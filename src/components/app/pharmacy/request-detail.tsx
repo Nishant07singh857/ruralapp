@@ -52,9 +52,14 @@ interface MedicineRequest {
   radiusKm: number
   notes: string | null
   prescriptionId: string | null
+  prescriptionPhotoUrl?: string | null
+  distanceKm?: number | null
+  city?: string | null
+  pincode?: string | null
   createdAt: string
   expiresAt: string | null
-  patient?: { user?: { name: string } } | null
+  // Anonymized until the patient selects this pharmacy.
+  patient?: { name: string; phone: string | null; address: string | null } | null
   responses?: PharmacyResponse[]
 }
 
@@ -188,7 +193,8 @@ export function PhRequestDetail() {
                 <span className="min-w-0 break-words">{request.medicineName}</span>
               </CardTitle>
               <CardDescription className="mt-1 text-sm">
-                {t('pro3.pharm.requestedQty', { n: request.quantity })} • {t('pro3.pharm.radiusKm', { n: request.radiusKm })}
+                {t('pro3.pharm.requestedQty', { n: request.quantity })} • {request.radiusKm >= 10000 ? t('parchi.radiusIndia') : t('pro3.pharm.radiusKm', { n: request.radiusKm })}
+                {request.distanceKm != null ? <> • {t('parchi.distanceKm', { distance: request.distanceKm.toFixed(1) })}</> : null}
               </CardDescription>
             </div>
             <StatusBadge status={request.status} label={t(`req.status.${request.status}`) || request.status} />
@@ -197,7 +203,7 @@ export function PhRequestDetail() {
         <CardContent className="space-y-2 pt-1">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-sw-muted">
             <span className="inline-flex items-center gap-1">
-              <User className="h-4 w-4 shrink-0" aria-hidden /> {request.patient?.user?.name || t('pro3.pharm.patient')}
+              <User className="h-4 w-4 shrink-0" aria-hidden /> {request.patient?.name || t('pro3.pharm.patient')}
             </span>
             <span className="inline-flex items-center gap-1">
               <Clock className="h-4 w-4" aria-hidden /> {t('pro3.pharm.createdAt', { date: fmtDateTime(request.createdAt) })}
@@ -215,6 +221,20 @@ export function PhRequestDetail() {
               </span>
             )}
           </div>
+          {request.prescriptionPhotoUrl && (
+            <a
+              href={request.prescriptionPhotoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block overflow-hidden rounded-[20px] outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+              aria-label={t('parchi.viewPhoto')}
+            >
+              <img src={request.prescriptionPhotoUrl} alt={t('parchi.photoAlt')} className="max-h-80 w-full object-contain bg-sw-card" />
+            </a>
+          )}
+          {!request.patient && (
+            <p className="text-sm text-sw-muted">{t('parchi.privacyNote')}</p>
+          )}
           {request.notes && (
             <div className="ph-desc rounded-[20px] bg-sw-sage px-3 py-2">{request.notes}</div>
           )}

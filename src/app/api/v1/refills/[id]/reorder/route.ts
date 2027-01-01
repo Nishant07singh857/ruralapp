@@ -118,7 +118,7 @@ async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id:
       quantity,
       prescriptionId: prescription?.id ?? null,
       status: 'OPEN',
-      radiusKm: 10,
+      radiusKm: 50,
       latitude: patient?.latitude ?? null,
       longitude: patient?.longitude ?? null,
       pincode: patient?.pincode ?? null,
