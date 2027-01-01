@@ -68,7 +68,7 @@ async function GETHandler(req: NextRequest) {
   // no scoping relation on MedicineRequest, so it is denied.
   const where: any = {}
   let pharmacyId: string | null = null
-  let pharmacyProfile: any = null
+  let pharmacyProfile: { id: string; latitude: number | null; longitude: number | null; pincode: string | null; city: string | null; verificationStatus: string } | null = null
   if (session.role === ROLES.PATIENT) {
     const patientId = session.patientId
       || (await db.patient.findUnique({ where: { userId: session.userId }, select: { id: true } }))?.id
@@ -102,18 +102,18 @@ async function GETHandler(req: NextRequest) {
 
   const now = new Date()
   const visibleRequests = pharmacyId
-    ? requests.filter((request: any) => {
-        const targeted = (request.broadcastTargets || []).some((t: any) => t.pharmacyId === pharmacyId)
-        const responded = (request.responses || []).some((r: any) => r.pharmacyId === pharmacyId)
-        return targeted || responded || pharmacyFeedEligibility(request, pharmacyProfile, now).eligible
+    ? requests.filter((request) => {
+        const targeted = (request.broadcastTargets || []).some((t) => t.pharmacyId === pharmacyId)
+        const responded = (request.responses || []).some((r) => r.pharmacyId === pharmacyId)
+        return targeted || responded || pharmacyFeedEligibility(request, pharmacyProfile!, now).eligible
       }).slice(0, 50)
     : requests
 
-  const items = visibleRequests.map((request: any) => {
+  const items = visibleRequests.map((request) => {
     if (pharmacyId) {
-      const myTarget = (request.broadcastTargets || []).find((t: any) => t.pharmacyId === pharmacyId)
-      const myResponse = (request.responses || []).find((r: any) => r.pharmacyId === pharmacyId)
-      const feed = pharmacyFeedEligibility(request, pharmacyProfile, now)
+      const myTarget = (request.broadcastTargets || []).find((t) => t.pharmacyId === pharmacyId)
+      const myResponse = (request.responses || []).find((r) => r.pharmacyId === pharmacyId)
+      const feed = pharmacyFeedEligibility(request, pharmacyProfile!, now)
       return {
         ...anonymizeRequestForPharmacy(request, {
           distanceKm: myTarget?.distanceKm ?? feed.distanceKm,

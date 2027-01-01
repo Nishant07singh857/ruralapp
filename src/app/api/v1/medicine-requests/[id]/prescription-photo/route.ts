@@ -67,7 +67,7 @@ async function GETHandler(req: NextRequest, { params }: { params: Promise<{ id: 
   })
   if (!prescription) return notFound('Prescription photo not found')
 
-  const doc = await (db as any).prescriptionDocument
+  const doc = await db.prescriptionDocument
     .findFirst({
       where: { prescriptionId: prescription.id },
       orderBy: { createdAt: 'desc' },

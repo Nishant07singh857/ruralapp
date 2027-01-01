@@ -251,7 +251,7 @@ export function pharmacyFeedEligibility(
   const no: FeedEligibility = { eligible: false, distanceKm: null, via: null }
   if (!pharmacy?.id) return no
   if (pharmacy.verificationStatus && pharmacy.verificationStatus !== 'APPROVED') return no
-  if (!QUOTEABLE_REQUEST_STATUSES.includes(request.status as any)) return no
+  if (!QUOTEABLE_REQUEST_STATUSES.includes(request.status as never)) return no
   if (request.expiresAt && new Date(request.expiresAt).getTime() <= now.getTime()) return no
   const radiusKm = normalizeRadiusKm(request.radiusKm)
   const bothGeo = isValidGeo(request) && isValidGeo(pharmacy)
@@ -670,7 +670,7 @@ export function quoteBlockReason(
   request: { status?: string | null; expiresAt?: Date | string | null },
   now: Date = new Date(),
 ): BroadcastGuardResult {
-  if (!QUOTEABLE_REQUEST_STATUSES.includes(request.status as any)) {
+  if (!QUOTEABLE_REQUEST_STATUSES.includes(request.status as never)) {
     return guardFail(
       request.status === 'PENDING_CONSENT' ? 'CONSENT_PENDING' : 'REQUEST_NOT_QUOTABLE',
       request.status === 'PENDING_CONSENT'

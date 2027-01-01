@@ -113,7 +113,7 @@ export function RequestCreate() {
         body: form,
         credentials: 'same-origin',
       })
-      const upJson = await upRes.json().catch(() => ({} as any))
+      const upJson = await upRes.json().catch(() => ({} as Record<string, unknown>))
       if (!upRes.ok || !upJson?.success || !upJson.data?.path) {
         throw new Error(t('parchi.uploadFailed'))
       }
