@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import {
   Package, RefreshCw, Plus, Minus, AlertTriangle, Search, Pill, PlusCircle, MoreHorizontal,
-  Loader2, CalendarClock, UploadCloud, Check,
+  Loader2, CalendarClock, UploadCloud, Check, Camera,
 } from 'lucide-react'
 import {
   ErrorState, AvailabilityPill, Currency, Freshness,
@@ -28,6 +28,7 @@ import {
 } from './ui'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { friendlyError } from '@/lib/friendly-error'
+import { MedicineImage } from '@/components/app/common/medicine-image'
 import { useInFlightGuard } from './pharmacy-utils'
 
 
@@ -40,6 +41,7 @@ interface Medicine {
   form: string | null
   packSize: string | null
   prescriptionRequired: boolean
+  imageUrl?: string | null
 }
 
 interface InventoryItem {
@@ -93,6 +95,23 @@ export function PhInventory() {
   const [adjustQty, setAdjustQty] = React.useState(0)
   const [adjusting, setAdjusting] = React.useState(false)
   const guard = useInFlightGuard()
+  const [photoUploadingId, setPhotoUploadingId] = React.useState<string | null>(null)
+  const photoInputRef = React.useRef<HTMLInputElement>(null)
+  const photoTargetRef = React.useRef<InventoryItem | null>(null)
+  const openPhotoPicker = (inv: InventoryItem) => { photoTargetRef.current = inv; photoInputRef.current?.click() }
+  const onPhotoChosen = async (file: File | undefined) => {
+    const target = photoTargetRef.current
+    if (!file || !target) return
+    if (!guard.acquire('medicine-photo')) return
+    setPhotoUploadingId(target.medicineId)
+    try {
+      const form = new FormData(); form.append('file', file)
+      const res = await fetch(`/api/v1/medicines/${target.medicineId}/image`, { method: 'POST', body: form, credentials: 'include' })
+      if (!res.ok) { const j = await res.json().catch(() => null); throw new Error(j?.error?.message || j?.message || t('upload.failed')) }
+      toast.success(t('pro3.pharm.photoUploaded')); load()
+    } catch (e: any) { toast.error(friendlyError(e)) }
+    finally { setPhotoUploadingId(null); guard.release('medicine-photo'); if (photoInputRef.current) photoInputRef.current.value = '' }
+  }
   const [adjustReason, setAdjustReason] = React.useState('')
   const [adjustError, setAdjustError] = React.useState<string | null>(null)
 
@@ -278,9 +297,13 @@ export function PhInventory() {
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <span aria-hidden className={`flex size-16 shrink-0 items-center justify-center rounded-[20px] ${tone === 'red' || tone === 'red-expiry' ? 'bg-destructive/10 text-destructive' : tone === 'amber' ? 'bg-warning/15 text-warning' : 'bg-sw-mint text-sw-forest'}`}>
-                    <Pill className="h-7 w-7" />
-                  </span>
+                  {inv.medicine.imageUrl ? (
+                    <MedicineImage name={inv.medicine.name} imageUrl={inv.medicine.imageUrl} size="md" className="!size-16 !rounded-[20px]" />
+                  ) : (
+                    <span aria-hidden className={`flex size-16 shrink-0 items-center justify-center rounded-[20px] ${tone === 'red' || tone === 'red-expiry' ? 'bg-destructive/10 text-destructive' : tone === 'amber' ? 'bg-warning/15 text-warning' : 'bg-sw-mint text-sw-forest'}`}>
+                      <Pill className="h-7 w-7" />
+                    </span>
+                  )}
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5 text-lg font-semibold text-sw-forest">
                       <span className="min-w-0 break-words">{inv.medicine?.name ?? '—'}</span>
@@ -342,9 +365,15 @@ export function PhInventory() {
                     <AvailabilityPill status={inv.availabilityStatus} t={t} />
                     <Freshness updatedAt={inv.updatedAt} />
                   </div>
-                  <Button size="sm" variant="outline" onClick={() => openAdjust(inv)}>
-                    {t('pro3.pharm.adjustStock')}
-                  </Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" onClick={() => openPhotoPicker(inv)} disabled={photoUploadingId === inv.medicineId} aria-busy={photoUploadingId === inv.medicineId || undefined} title={t('pro3.pharm.photoHint')}>
+                      {photoUploadingId === inv.medicineId ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Camera className="h-4 w-4" aria-hidden />}
+                      {inv.medicine.imageUrl ? t('pro3.pharm.changePhoto') : t('pro3.pharm.addPhoto')}
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => openAdjust(inv)}>
+                      {t('pro3.pharm.adjustStock')}
+                    </Button>
+                  </div>
                 </div>
               </li>
             )
@@ -364,6 +393,7 @@ export function PhInventory() {
         </ArrowButton>
       )}
 
+      <input ref={photoInputRef} type="file" accept="image/png,image/jpeg,image/webp" capture="environment" className="hidden" aria-label={t('pro3.pharm.medicinePhoto')} onChange={(e) => void onPhotoChosen(e.target.files?.[0])} />
       {/* Adjust dialog */}
       <Dialog open={adjustOpen} onOpenChange={setAdjustOpen}>
         <DialogContent showCloseButton={false} className="ph-sec ph-dialog sm:max-w-md">

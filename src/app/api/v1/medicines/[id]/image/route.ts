@@ -7,7 +7,7 @@ import { validateAndSanitiseUpload } from '@/lib/upload-validation'
 import crypto from 'crypto'
 import { z } from 'zod'
 import { parseParams, idSchema } from '@/lib/validation'
-import { putPublicObject, StorageNotConfigured } from '@/lib/storage'
+import { putPrivateObject, getSignedReadUrl, StorageNotConfigured } from '@/lib/storage'
 
 const paramsSchema = z.object({ id: idSchema })
 
@@ -68,13 +68,16 @@ async function uploadHandler(req: NextRequest, { params }: { params: Promise<{ i
   const filename = `${medicine.id}-${hash}.${validated.upload.ext}`
   let imageUrl: string
   try {
-    const stored = await putPublicObject({
+    // Backblaze bucket is private: store privately and serve through
+    // this route (GET below redirects to a short-lived signed URL),
+    // so the catalogue photo actually displays instead of 403.
+    await putPrivateObject({
       bucket: 'medicine-images',
       key: filename,
       body: validated.upload.body,
       contentType: validated.upload.contentType,
     })
-    imageUrl = stored.url
+    imageUrl = `/api/v1/medicines/${medicine.id}/image?v=${hash}.${validated.upload.ext}`
   } catch (e) {
     if (e instanceof StorageNotConfigured) {
       return badRequest('Image storage is not configured on the server. Configure S3 or Supabase storage.')
@@ -110,3 +113,27 @@ export const POST = withObservability(
     uploadHandler,
   ),
 )
+
+// GET /api/v1/medicines/[id]/image?v=<hash>.<ext> — public catalogue
+// photo read: redirect to a short-lived signed URL for the private
+// Backblaze object. The hash in `v` is the content hash from upload,
+// so the object key is reconstructed without trusting user input
+// beyond a strict pattern.
+async function readHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const parsedParams = parseParams(await params, paramsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
+  const v = req.nextUrl.searchParams.get('v') || ''
+  if (!/^[a-f0-9]{16}\.(png|jpg|webp)$/.test(v)) return notFound('Medicine image not found')
+  const medicine = await db.medicine.findUnique({ where: { id }, select: { imageUrl: true } })
+  if (!medicine?.imageUrl || !medicine.imageUrl.includes(`v=${v}`)) return notFound('Medicine image not found')
+  try {
+    const signed = await getSignedReadUrl('medicine-images', `${id}-${v}`, 3600)
+    return Response.redirect(new URL(signed, req.url), 302)
+  } catch (e) {
+    if (e instanceof StorageNotConfigured) return notFound('Medicine image not found')
+    throw e
+  }
+}
+
+export const GET = withObservability({ name: 'medicines.image.read' }, readHandler)
