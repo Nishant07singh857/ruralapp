@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, notFound, badRequest, forbidden, roleGate } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
-import { rankResponses, quoteBlockReason, validateQuoteInput } from '@/lib/broadcast'
+import { rankResponses, quoteBlockReason, validateQuoteInput, pharmacyFeedEligibility } from '@/lib/broadcast'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, intSchema, longTextSchema, numericSchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
@@ -29,12 +29,12 @@ const postParamsSchema = z.object({
 export const runtime = 'nodejs'
 
 // POST /api/v1/medicine-requests/[id]/responses
-// Pharmacy responds to a medicine request it was broadcast-targeted for.
+// Pharmacy responds with price to a parchi-feed request: broadcast-
+// targeted, feed-eligible (inside the request radius —
+// pharmacyFeedEligibility), or a legacy request with no broadcast
+// targets. Anyone else gets 403.
 // Body (unchanged): { status, quantity?, price?, pickupTime?, deliveryTime?,
-//   notes?, expiresAt? } — price is integer paise.
-// Legacy requests with no broadcast targets (created before product-60d)
-// remain open to any verified pharmacy; targeted requests reject
-// non-targeted pharmacies with 403. Responses after the 30-min SLA are
+//   notes?, expiresAt? } — price is integer paise. Responses after the 30-min SLA are
 // accepted but flagged late and ranked down on response time. Patient
 // identity is never returned here (anonymized until selection).
 async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -73,8 +73,19 @@ async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id:
     if (!quoteBlock.ok) return badRequest(quoteBlock.message, quoteBlock.code)
 
     const myTarget = (request.broadcastTargets || []).find((t: any) => t.pharmacyId === session.pharmacyId)
-    if ((request.broadcastTargets || []).length > 0 && !myTarget) {
-      return forbidden('This request was not broadcast to your pharmacy')
+    let feedDistanceKm: number | null = null
+    let feedVia: string | null = null
+    if (!myTarget && (request.broadcastTargets || []).length > 0) {
+      const pharmacyProfile = await db.pharmacy.findUnique({
+        where: { id: session.pharmacyId },
+        select: { id: true, latitude: true, longitude: true, pincode: true, city: true, verificationStatus: true },
+      })
+      const feed = pharmacyProfile ? pharmacyFeedEligibility(request, pharmacyProfile) : null
+      if (!feed?.eligible) {
+        return forbidden('This request is outside your parchi feed radius')
+      }
+      feedDistanceKm = feed.distanceKm
+      feedVia = feed.via
     }
 
     // Prevent duplicate responses by same pharmacy
@@ -96,7 +107,7 @@ async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id:
         deliveryTime: body.deliveryTime || null,
         notes: body.notes || null,
         expiresAt: validated.quote.expiresAt,
-        distanceKm: myTarget?.distanceKm ?? null,
+        distanceKm: myTarget?.distanceKm ?? feedDistanceKm,
       },
       include: { pharmacy: { select: { id: true, name: true, city: true, rating: true } } },
     })
@@ -126,6 +137,22 @@ async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id:
       await db.medicineRequestBroadcastTarget.update({
         where: { id: myTarget.id },
         data: { status: 'RESPONDED', respondedAt: now },
+      })
+    } else if (feedVia) {
+      // Feed responder joins the target list as RESPONDED so summaries,
+      // ranking distance and selection reveal treat it like a target.
+      await db.medicineRequestBroadcastTarget.createMany({
+        data: [{
+          requestId: id,
+          pharmacyId: session.pharmacyId,
+          distanceKm: feedDistanceKm,
+          matchType: feedVia,
+          status: 'RESPONDED',
+          notifiedAt: now,
+          respondedAt: now,
+          expiresAt: request.responseDueAt ?? now,
+        }],
+        skipDuplicates: true,
       })
     }
 

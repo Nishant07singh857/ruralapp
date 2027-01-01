@@ -274,7 +274,7 @@ export function VoiceHeroFlow() {
       const data = await api.post<{ request: { id: string } }>('/medicine-requests', {
         medicineName: item,
         quantity,
-        radiusKm: 10,
+        radiusKm: 50,
         lat: coords.lat,
         lng: coords.lng,
         pincode: null,

@@ -209,7 +209,7 @@ export function RequestDetail() {
                 {request.medicineName}
               </CardTitle>
               <CardDescription className="mt-2 text-base text-sw-cream/85">
-                {t('pat2.request.qtyRadius', { qty: request.quantity, km: request.radiusKm })}
+                {request.radiusKm >= 10000 ? `${t('pro3.pharm.requestedQty', { n: request.quantity })} • ${t('parchi.radiusIndia')}` : t('pat2.request.qtyRadius', { qty: request.quantity, km: Math.max(50, request.radiusKm) })}
               </CardDescription>
             </div>
             <StatusBadge status={request.status} label={statusLabel(t, 'req.status', request.status)} />

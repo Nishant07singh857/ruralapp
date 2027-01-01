@@ -1,11 +1,12 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, notFound, unauthorized, getSession } from '@/lib/api'
+import { ok, notFound, forbidden, unauthorized, getSession } from '@/lib/api'
 import { safeUserSelect } from '@/lib/safe-user'
 import {
   anonymizeRequestForPharmacy,
   canRevealPatientToPharmacy,
   broadcastSummary,
+  pharmacyFeedEligibility,
   shapeRankedResponses,
 } from '@/lib/broadcast'
 import { z } from 'zod'
@@ -24,9 +25,10 @@ export const runtime = 'nodejs'
 // Patient owner / admin: full request + responses ranked by
 // price/distance/response-time/rating (src/lib/broadcast.ts) + broadcast
 // summary (targets, 30-min response SLA).
-// Pharmacy: only if broadcast-targeted or already responded; anonymized
-// (no patient name/phone/address/exact geo) until the patient selects its
-// response, after which patient contact is revealed.
+// Pharmacy: broadcast-targeted, already responded, or parchi-feed
+// eligible (inside the request radius — pharmacyFeedEligibility);
+// anonymized (no patient name/phone/address/exact geo) until the patient
+// selects its response, after which patient contact is revealed.
 async function GETHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession(req)
   if (!session) return unauthorized('Authentication required')
@@ -99,18 +101,28 @@ async function GETHandler(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 
   if (session.role === 'PHARMACY_ADMIN' || session.role === 'PHARMACIST') {
-    const pharmacyId = session.pharmacyId
-      || (await db.pharmacy.findUnique({ where: { userId: session.userId }, select: { id: true } }))?.id
-    if (!pharmacyId) return notFound('Medicine request not found')
+    const pharmacyProfile = await db.pharmacy.findUnique({
+      where: session.pharmacyId ? { id: session.pharmacyId } : { userId: session.userId },
+      select: { id: true, latitude: true, longitude: true, pincode: true, city: true, verificationStatus: true },
+    })
+    const pharmacyId = pharmacyProfile?.id
+    if (!pharmacyId) return forbidden('Pharmacy profile not found')
     const myTarget = (request.broadcastTargets || []).find((t: any) => t.pharmacyId === pharmacyId)
     const myResponse = (request.responses || []).find((r: any) => r.pharmacyId === pharmacyId)
-    if (!myTarget && !myResponse) return notFound('Medicine request not found')
+    const feed = pharmacyFeedEligibility(request, pharmacyProfile)
+    if (!myTarget && !myResponse && !feed.eligible) {
+      return forbidden('This request is outside your parchi feed radius')
+    }
     return ok({
       request: {
         ...anonymizeRequestForPharmacy(request, {
-          distanceKm: myTarget?.distanceKm ?? null,
+          distanceKm: myTarget?.distanceKm ?? feed.distanceKm,
           revealPatient: canRevealPatientToPharmacy(request, pharmacyId),
+          prescriptionPhotoUrl: request.prescriptionId
+            ? `/api/v1/medicine-requests/${request.id}/prescription-photo`
+            : null,
         }),
+        feedVia: myTarget ? 'TARGETED' : feed.via,
         myTargetStatus: myTarget?.status ?? null,
         myResponse: myResponse ?? null,
         // Compat: pharmacy UI derives 'already responded' from responses[].

@@ -11,6 +11,8 @@ import {
   canRevealPatientToPharmacy,
   broadcastMedicineRequest,
   broadcastSummary,
+  normalizeRadiusKm,
+  pharmacyFeedEligibility,
   responseDueAt,
   shapeRankedResponses,
 } from '@/lib/broadcast'
@@ -51,10 +53,12 @@ const requestInclude = {
 } as const
 
 // GET /api/v1/medicine-requests
-// Patient sees own (full, responses ranked); pharmacy sees ONLY requests it
-// was broadcast-targeted for or responded to, anonymized until the patient
-// selects its response; admin sees all. (Product-60d radius broadcast:
-// previously every pharmacy saw every OPEN request with patient identity.)
+// Patient sees own (full, responses ranked); admin sees all. Pharmacy =
+// parchi feed: requests it was broadcast-targeted for or responded to,
+// PLUS every OPEN/RESPONDED request whose radius (min 50 km, up to
+// Poora India) covers this pharmacy — anonymized (name/number only
+// after the patient selects its response), with distance and an
+// eligibility-gated parchi photo URL. See pharmacyFeedEligibility.
 async function GETHandler(req: NextRequest) {
   const gate = await roleGate(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN', 'SUPER_ADMIN', 'DOCTOR'])
   if (!gate.session) return gate.response
@@ -64,19 +68,24 @@ async function GETHandler(req: NextRequest) {
   // no scoping relation on MedicineRequest, so it is denied.
   const where: any = {}
   let pharmacyId: string | null = null
+  let pharmacyProfile: { id: string; latitude: number | null; longitude: number | null; pincode: string | null; city: string | null; verificationStatus: string } | null = null
   if (session.role === ROLES.PATIENT) {
     const patientId = session.patientId
       || (await db.patient.findUnique({ where: { userId: session.userId }, select: { id: true } }))?.id
     if (!patientId) return forbidden('Patient profile not found')
     where.patientId = patientId
   } else if (session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST) {
-    pharmacyId = session.pharmacyId
-      || (await db.pharmacy.findUnique({ where: { userId: session.userId }, select: { id: true } }))?.id
-      || null
+    pharmacyProfile = await db.pharmacy.findUnique({
+      where: session.pharmacyId ? { id: session.pharmacyId } : { userId: session.userId },
+      select: { id: true, latitude: true, longitude: true, pincode: true, city: true, verificationStatus: true },
+    })
+    pharmacyId = pharmacyProfile?.id || null
     if (!pharmacyId) return forbidden('Pharmacy profile not found')
     where.OR = [
       { broadcastTargets: { some: { pharmacyId } } },
       { responses: { some: { pharmacyId } } },
+      // Feed candidates; radius/geo/pincode eligibility filtered below.
+      { status: { in: ['OPEN', 'RESPONDED'] } },
     ]
   } else if (session.role === ROLES.DOCTOR) {
     return forbidden('Medicine requests are not available for this role')
@@ -87,18 +96,33 @@ async function GETHandler(req: NextRequest) {
     where,
     include: requestInclude,
     orderBy: { createdAt: 'desc' },
-    take: 50,
+    // Pharmacy feed scans wider, then eligibility-filters to the latest 50.
+    take: pharmacyId ? 200 : 50,
   })
 
-  const items = requests.map((request: any) => {
+  const now = new Date()
+  const visibleRequests = pharmacyId
+    ? requests.filter((request) => {
+        const targeted = (request.broadcastTargets || []).some((t) => t.pharmacyId === pharmacyId)
+        const responded = (request.responses || []).some((r) => r.pharmacyId === pharmacyId)
+        return targeted || responded || pharmacyFeedEligibility(request, pharmacyProfile!, now).eligible
+      }).slice(0, 50)
+    : requests
+
+  const items = visibleRequests.map((request) => {
     if (pharmacyId) {
-      const myTarget = (request.broadcastTargets || []).find((t: any) => t.pharmacyId === pharmacyId)
-      const myResponse = (request.responses || []).find((r: any) => r.pharmacyId === pharmacyId)
+      const myTarget = (request.broadcastTargets || []).find((t) => t.pharmacyId === pharmacyId)
+      const myResponse = (request.responses || []).find((r) => r.pharmacyId === pharmacyId)
+      const feed = pharmacyFeedEligibility(request, pharmacyProfile!, now)
       return {
         ...anonymizeRequestForPharmacy(request, {
-          distanceKm: myTarget?.distanceKm ?? null,
+          distanceKm: myTarget?.distanceKm ?? feed.distanceKm,
           revealPatient: canRevealPatientToPharmacy(request, pharmacyId),
+          prescriptionPhotoUrl: request.prescriptionId
+            ? `/api/v1/medicine-requests/${request.id}/prescription-photo`
+            : null,
         }),
+        feedVia: myTarget ? 'TARGETED' : feed.via,
         myTargetStatus: myTarget?.status ?? null,
         myResponse: myResponse ?? null,
         // Compat: pharmacy UI derives 'already responded' from responses[].
@@ -120,10 +144,12 @@ async function GETHandler(req: NextRequest) {
 // POST /api/v1/medicine-requests
 // Body (unchanged): { medicineName, medicineId?, quantity, prescriptionId?,
 //   radiusKm?, lat?, lng?, pincode?, city?, notes?, expiresAt?, idempotencyKey? }
-// Broadcasts to the nearest 10-15 verified pharmacies (haversine; city /
-// pincode fallback without geo — see src/lib/broadcast.ts), anonymized,
-// with a 30-minute response SLA. Response adds `broadcast` summary;
-// targetCount 0 means no nearby verified pharmacy was found.
+// Radius: min/default 50 km, patient may widen to 100/200/500/10000
+// (Poora India); clamped server-side. Broadcasts to verified pharmacies
+// inside the radius (max 50, India max 100; city/pincode fallback
+// without geo — see src/lib/broadcast.ts), anonymized, 30-min SLA.
+// A parchi-only request (prescriptionId, no medicineName) is stored as
+// 'Parchi se dawai' so pharmacies read the name off the photo.
 async function createMedRequestHandler(req: NextRequest) {
   const gate = await roleGate(req, ['PATIENT', 'ADMIN'])
   if (!gate.session) return gate.response
@@ -133,10 +159,23 @@ async function createMedRequestHandler(req: NextRequest) {
   const parsedBody = await parseBody(req, createMedRequestHandlerBodySchema)
   if (!parsedBody.ok) return parsedBody.response
   const body = parsedBody.data as any
+  const prescriptionId = body.prescriptionId || null
   const medicineName = (body.medicineName || '').toString().trim()
+    || (prescriptionId ? 'Parchi se dawai' : '')
   const quantity = parseInt(body.quantity || '1')
   if (!medicineName) return badRequest('medicineName required')
   if (Number.isNaN(quantity) || quantity < 1) return badRequest('Invalid quantity')
+  // The parchi photo becomes visible to feed pharmacies: only the
+  // patient's OWN prescription may be attached, never someone else's.
+  if (prescriptionId) {
+    const rx = await db.prescription.findUnique({
+      where: { id: prescriptionId },
+      select: { id: true, patientId: true },
+    })
+    if (!rx || rx.patientId !== session.patientId) {
+      return forbidden('Prescription does not belong to this patient')
+    }
+  }
 
   // ---------- IDEMPOTENCY ----------
   let idempotencyKey: string | undefined =
@@ -167,9 +206,9 @@ async function createMedRequestHandler(req: NextRequest) {
       medicineName,
       medicineId: body.medicineId || null,
       quantity,
-      prescriptionId: body.prescriptionId || null,
+      prescriptionId,
       status: 'OPEN',
-      radiusKm: Math.min(body.radiusKm ?? 10, 50),
+      radiusKm: normalizeRadiusKm(body.radiusKm),
       latitude: body.lat ?? null,
       longitude: body.lng ?? null,
       pincode: body.pincode ?? null,

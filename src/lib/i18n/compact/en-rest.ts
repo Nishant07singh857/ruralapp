@@ -2282,6 +2282,11 @@ added to master catalogue — ask admin to enrich metadata (generic name, manufa
 Address
 Enter the new quantity. We'll compute the delta automatically.
 Adjust stock
+Medicine photo
+Add photo
+Change photo
+Medicine photo uploaded
+Real pack photo, PNG/JPG/WebP, max 5MB
 You have already responded to this request.
 Amount
 … and {n} more
@@ -3760,4 +3765,27 @@ All quiet — new orders and requests will appear here.
 AI Forecast needs a higher plan
 Your current plan does not include AI demand forecast. Upgrade to see the next 7 days of predicted demand per medicine.
 See subscription plans
-On this page`
+On this page
+Send parchi
+Parchi Feed
+Parchi
+All India
+{distance} km away
+Reply with price
+Prescription (parchi) photo
+View parchi photo
+Upload parchi photo
+Photo of the prescription — pharmacies read the medicine from it and reply with their price.
+Uploading…
+Parchi attached
+Parchi upload failed. Please try again.
+Remove parchi
+Medicine name (optional when a parchi is attached)
+Your parchi will reach pharmacies across India.
+Pharmacies within {radius} km will see your parchi and reply with price.
+Patient name and number are shown only after they select you.
+Book
+Book {name} from {pharmacy}
+{n} in stock
+{count} medicines found across India
+How far should we look?`

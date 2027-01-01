@@ -96,7 +96,8 @@ interface MedicineRequest {
   radiusKm: number
   notes: string | null
   createdAt: string
-  patient?: { user?: { name: string } } | null
+  // Anonymized until the patient selects this pharmacy.
+  patient?: { name: string } | null
   responses?: ResponseRow[]
 }
 
@@ -321,7 +322,7 @@ export function PhDashboard() {
       at: r.createdAt,
       icon: <Megaphone className="h-5 w-5" aria-hidden />,
       title: t('pharmv6.dash.activityRequest', { name: r.medicineName }),
-      sub: `${r.patient?.user?.name || t('pro3.pharm.patient')} · ${t('pro3.pharm.qtyLabel', { n: r.quantity })}`,
+      sub: `${r.patient?.name || t('pro3.pharm.patient')} · ${t('pro3.pharm.qtyLabel', { n: r.quantity })}`,
       time: ageLabel(t, r.createdAt),
       tone: urgencyTone(r.createdAt, r.status === 'OPEN'),
     })),
@@ -337,7 +338,7 @@ export function PhDashboard() {
     || (o.items || []).some((it) => it.medicineName.toLowerCase().includes(q))
   const matchRequest = (r: MedicineRequest) => !q
     || r.medicineName.toLowerCase().includes(q)
-    || (r.patient?.user?.name || '').toLowerCase().includes(q)
+    || (r.patient?.name || '').toLowerCase().includes(q)
   const byOldest = <T extends { createdAt: string }>(rows: T[]) =>
     [...rows].sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1))
   const byNewest = <T extends { createdAt: string }>(rows: T[]) =>
@@ -419,8 +420,7 @@ export function PhDashboard() {
     : []
   const searchCustomers = q
     ? Array.from(new Map(
-        [...orders, ...requests]
-          .map((r) => r.patient?.user?.name || '')
+        [...orders.map((o) => o.patient?.user?.name || ''), ...requests.map((r) => r.patient?.name || '')]
           .filter((name) => name && name.toLowerCase().includes(q))
           .map((name) => [name.toLowerCase(), name] as const),
       ).values())
@@ -438,7 +438,7 @@ export function PhDashboard() {
   const capped = requestsCapped || ordersCapped || inventoryCapped
   const waitingNames = [
     ...waitingOrders.map((o) => o.patient?.user?.name || t('pro3.pharm.patient')),
-    ...waitingRequests.map((r) => r.patient?.user?.name || t('pro3.pharm.patient')),
+    ...waitingRequests.map((r) => r.patient?.name || t('pro3.pharm.patient')),
   ]
 
   const orderStepPct = (status: string) =>
@@ -507,7 +507,7 @@ export function PhDashboard() {
     }
     const r = item.request
     const alreadyResponded = (r.responses || []).some((x) => x.pharmacyId === pharmacyId)
-    const patientName = r.patient?.user?.name || t('pro3.pharm.patient')
+    const patientName = r.patient?.name || t('pro3.pharm.patient')
     return (
       <div key={`r-${r.id}`} {...rise(i)}>
         <button type="button" onClick={() => setView('ph-request-detail', { id: r.id })} className={cardShell}>
@@ -811,7 +811,7 @@ export function PhDashboard() {
                       <button type="button" onClick={() => setView('ph-request-detail', { id: r.id })} className="flex w-full items-center justify-between gap-2 rounded-xl bg-sw-sage/60 px-3 py-2 text-start outline-none transition-colors duration-150 hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-white/5 dark:hover:bg-white/10">
                         <span className="min-w-0">
                           <span className="block truncate text-[13px] font-semibold text-sw-ink dark:text-sw-cream">{r.medicineName}</span>
-                          <span className="block truncate text-[12px] text-sw-muted">{r.patient?.user?.name || t('pro3.pharm.patient')} · {t('pro3.pharm.qtyLabel', { n: r.quantity })}</span>
+                          <span className="block truncate text-[12px] text-sw-muted">{r.patient?.name || t('pro3.pharm.patient')} · {t('pro3.pharm.qtyLabel', { n: r.quantity })}</span>
                         </span>
                         <ChevronRight className="size-4 shrink-0 text-sw-muted rtl:-scale-x-100" aria-hidden />
                       </button>

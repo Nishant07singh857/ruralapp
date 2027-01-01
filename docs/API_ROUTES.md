@@ -4,8 +4,8 @@
 > Regenerate: `bun run docs:api-routes` (or `node scripts/generate-api-routes.mjs`).
 > Freshness check: `node scripts/generate-api-routes.mjs --check`.
 
-- Route files: **226**
-- Handlers (method + path): **313**
+- Route files: **227**
+- Handlers (method + path): **315**
 - Mutating handlers (POST/PUT/PATCH/DELETE): **184**, of which with input validation: **184**
 
 ## Conventions
@@ -237,11 +237,13 @@
 | GET | `/api/v1/medicine-requests` | session, role: ADMIN/DOCTOR/PATIENT/PHARMACIST/PHARMACY_ADMIN/SUPER_ADMIN | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/medicine-requests/route.ts` |
 | POST | `/api/v1/medicine-requests` | session, role: ADMIN/DOCTOR/PATIENT/PHARMACIST/PHARMACY_ADMIN/SUPER_ADMIN | yes | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/medicine-requests/route.ts` |
 | GET | `/api/v1/medicine-requests/[id]` | session (+ in-handler role check: ADMIN/PATIENT/PHARMACIST/PHARMACY_ADMIN/SUPER_ADMIN) | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/medicine-requests/[id]/route.ts` |
+| GET | `/api/v1/medicine-requests/[id]/prescription-photo` | session (+ in-handler role check: ADMIN/PATIENT/PHARMACIST/PHARMACY_ADMIN/SUPER_ADMIN) | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/medicine-requests/[id]/prescription-photo/route.ts` |
 | POST | `/api/v1/medicine-requests/[id]/responses` | session, role: PHARMACIST/PHARMACY_ADMIN | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/medicine-requests/[id]/responses/route.ts` |
 | PATCH | `/api/v1/medicine-requests/[id]/responses` | session, role: PHARMACIST/PHARMACY_ADMIN | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/medicine-requests/[id]/responses/route.ts` |
 | POST | `/api/v1/medicine-requests/[id]/select` | session, role: ADMIN/PATIENT | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/medicine-requests/[id]/select/route.ts` |
 | GET | `/api/v1/medicines` | public (no session check found) | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/medicines/route.ts` |
 | GET | `/api/v1/medicines/[id]` | public (no session check found) | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/medicines/[id]/route.ts` |
+| GET | `/api/v1/medicines/[id]/image` | public (no session check found) | no | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/medicines/[id]/image/route.ts` |
 | POST | `/api/v1/medicines/[id]/image` | public (no session check found) | yes | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/medicines/[id]/image/route.ts` |
 | GET | `/api/v1/medicines/[id]/substitutes` | public (no session check found) | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/medicines/[id]/substitutes/route.ts` |
 | POST | `/api/v1/medicines/[id]/substitutes/confirm` | session, role: PHARMACIST/PHARMACY_ADMIN | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/medicines/[id]/substitutes/confirm/route.ts` |

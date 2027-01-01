@@ -31,7 +31,7 @@ const bodySchema = z.object({
   pincode: pincodeSchema.optional(),
   city: z.string().trim().max(100).optional(),
   notes: z.string().trim().max(1000).optional(),
-  radiusKm: z.number().int().min(1).max(50).default(10),
+  radiusKm: z.number().int().min(1).max(10000).default(50), // stored clamped to min 50 below
 })
 
 async function handler(req: NextRequest) {
@@ -73,7 +73,7 @@ async function handler(req: NextRequest) {
       quantity: payload.quantity,
       prescriptionId: payload.prescriptionId,
       status: ASSISTED_PENDING_STATUS,
-      radiusKm: body.radiusKm,
+      radiusKm: Math.min(Math.max(body.radiusKm, 50), 10000),
       pincode: payload.pincode,
       city: body.city ?? null,
       notes: body.notes ?? null,

@@ -27,7 +27,7 @@ export interface PrescriptionAccessInput {
 
 export type PrescriptionAccessBasis =
   | 'ADMIN' | 'PATIENT_OWNER' | 'PRESCRIBING_DOCTOR' | 'CONSENT'
-  | 'ROUTED_PHARMACY' | 'ORDER_PHARMACY' | 'DENIED'
+  | 'ROUTED_PHARMACY' | 'ORDER_PHARMACY' | 'PARCHI_FEED' | 'DENIED'
 
 export function decidePrescriptionAccess(
   input: PrescriptionAccessInput,

@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Slider } from '@/components/ui/slider'
 import {
   Select,
   SelectContent,
@@ -19,13 +18,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { ArrowLeft, Loader2, Megaphone, Navigation, MapPin, Camera, FileText, Pill } from 'lucide-react'
+import { Loader2, Megaphone, Navigation, MapPin, Camera, FileText, Pill, X, Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { FrostedCard } from '@/components/design/frosted-card'
 import { friendlyError } from '@/lib/friendly-error'
 import { BackButton } from '@/components/design/back-button'
+import { RadiusChips, INDIA_RADIUS_KM } from '@/components/app/common/radius-chips'
 
 interface Prescription {
   id: string
@@ -45,7 +45,9 @@ export function RequestCreate() {
   }, [])
   const [medicineName, setMedicineName] = React.useState(viewParams.medicineName || draft?.medicineName || '')
   const [quantity, setQuantity] = React.useState(Math.min(1000, Math.max(1, Number(draft?.quantity) || 1)))
-  const [radiusKm, setRadiusKm] = React.useState(Math.min(50, Math.max(5, Number(draft?.radiusKm) || 10)))
+  const [radiusKm, setRadiusKm] = React.useState(
+    [50, 100, 200, 500, INDIA_RADIUS_KM].includes(Number(draft?.radiusKm)) ? Number(draft.radiusKm) : 50,
+  )
   const [notes, setNotes] = React.useState(draft?.notes || '')
   const [pincode, setPincode] = React.useState(draft?.pincode || '')
   const [rxLoadError, setRxLoadError] = React.useState(false)
@@ -56,6 +58,9 @@ export function RequestCreate() {
     } catch { /* ignore */ }
   }, [medicineName, quantity, radiusKm, notes, pincode])
   const [prescriptionId, setPrescriptionId] = React.useState('')
+  const [parchiPreview, setParchiPreview] = React.useState<string | null>(null)
+  const [parchiUploading, setParchiUploading] = React.useState(false)
+  const parchiInputRef = React.useRef<HTMLInputElement>(null)
   const [prescriptions, setPrescriptions] = React.useState<Prescription[]>([])
   const [submitting, setSubmitting] = React.useState(false)
   const [coords, setCoords] = React.useState<{ lat: number; lng: number } | null>(null)
@@ -92,8 +97,46 @@ export function RequestCreate() {
   }, [])
   React.useEffect(() => { requestCoords() }, [requestCoords])
 
+  // Parchi common point: photo seedha yahin upload hoti hai (camera ya
+  // file), prescription ban kar isi request se jud jati hai — alag
+  // prescriptions page par jaane ki zaroorat nahi.
+  const handleParchiFile = async (file: File | undefined) => {
+    if (!file || parchiUploading) return
+    setParchiUploading(true)
+    setFormError('')
+    try {
+      const form = new FormData()
+      form.append('file', file)
+      form.append('bucket', 'prescriptions')
+      const upRes = await fetch('/api/v1/uploads/prescription', {
+        method: 'POST',
+        body: form,
+        credentials: 'same-origin',
+      })
+      const upJson = await upRes.json().catch(() => ({} as Record<string, unknown>))
+      if (!upRes.ok || !upJson?.success || !upJson.data?.path) {
+        throw new Error(t('parchi.uploadFailed'))
+      }
+      // Durable serve URL (path-based), never the expiring signed URL.
+      const documentUrl = `/api/v1/uploads/prescription?bucket=prescriptions&path=${encodeURIComponent(upJson.data.path)}`
+      const created = await api.post<{ prescription: { id: string } }>('/prescriptions', { documentUrl })
+      if (!created?.prescription?.id) throw new Error(t('parchi.uploadFailed'))
+      setPrescriptionId(created.prescription.id)
+      setParchiPreview(file.type.startsWith('image/') ? (upJson.data.url as string) : null)
+      toast.success(t('parchi.uploaded'))
+    } catch (e) {
+      toast.error(friendlyError(e, t('parchi.uploadFailed')))
+    } finally {
+      setParchiUploading(false)
+      if (parchiInputRef.current) parchiInputRef.current.value = ''
+    }
+  }
+
   const handleSubmit = async () => {
-    if (!medicineName.trim()) { setFormError(t('pat.medicineNameRequired')); return }
+    // Parchi lagi ho to dawai ka naam optional hai — pharmacy photo se
+    // padhegi; API ke liye default naam jata hai.
+    const effectiveMedicineName = medicineName.trim() || (prescriptionId ? 'Parchi se dawai' : '')
+    if (!effectiveMedicineName) { setFormError(t('pat.medicineNameRequired')); return }
     const pinOk = /^[1-9]\d{5}$/.test(pincode.trim())
     if (pincode.trim() && !pinOk) { setFormError(t('pat.validPincode')); return }
     if (!coords && !pinOk) { setFormError(t('geo.locationNeededBody')); return }
@@ -103,7 +146,7 @@ export function RequestCreate() {
     setSubmitting(true)
     try {
       await api.post('/medicine-requests', {
-        medicineName: medicineName.trim(),
+        medicineName: effectiveMedicineName,
         quantity,
         radiusKm,
         lat: coords?.lat ?? null,
@@ -118,7 +161,7 @@ export function RequestCreate() {
     } catch (e: any) {
       if (e?.code === 'NETWORK_ERROR' || (typeof navigator !== 'undefined' && !navigator.onLine)) {
         try {
-          await enqueueMedicineRequest({ medicineName: medicineName.trim(), quantity, radiusKm, lat: coords?.lat, lng: coords?.lng, pincode: pinOk ? pincode.trim() : null, notes: notes || undefined, prescriptionId: prescriptionId || undefined })
+          await enqueueMedicineRequest({ medicineName: effectiveMedicineName, quantity, radiusKm, lat: coords?.lat, lng: coords?.lng, pincode: pinOk ? pincode.trim() : null, notes: notes || undefined, prescriptionId: prescriptionId || undefined })
           toast.info(t('offline.savedOffline'))
           setView('request-list')
           return
@@ -152,13 +195,42 @@ export function RequestCreate() {
             <Camera className="h-8 w-8" />
           </span>
           <p className="mt-4 text-xl font-semibold leading-snug text-sw-forest">{t('pat2.request.photoTitle')}</p>
-          <p className="mt-2 text-base leading-relaxed text-sw-muted">{t('pat2.request.photoHint')}</p>
-          <div className="mt-5">
-            <ArrowButton variant="outline" onClick={() => setView('prescriptions')}>
+          <p className="mt-2 text-base leading-relaxed text-sw-muted">{t('parchi.uploadHint')}</p>
+          <input
+            ref={parchiInputRef}
+            type="file"
+            accept="image/*,.pdf"
+            className="sr-only"
+            aria-label={t('parchi.upload')}
+            onChange={(e) => handleParchiFile(e.target.files?.[0])}
+          />
+          {prescriptionId && parchiPreview ? (
+            <div className="mt-5 space-y-3">
+              <img src={parchiPreview} alt={t('parchi.photoAlt')} className="max-h-56 w-full rounded-card object-cover" />
+              <p className="flex items-center gap-2 text-base font-semibold text-sw-forest">
+                <Check className="h-5 w-5" aria-hidden /> {t('parchi.uploaded')}
+              </p>
+            </div>
+          ) : null}
+          <div className="mt-5 flex flex-wrap gap-2">
+            <ArrowButton variant="outline" disabled={parchiUploading} onClick={() => parchiInputRef.current?.click()}>
               <span className="inline-flex items-center gap-2">
-                <FileText className="h-5 w-5" aria-hidden /> {t('rx.upload')}
+                {parchiUploading
+                  ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+                  : <Camera className="h-5 w-5" aria-hidden />}
+                {parchiUploading ? t('parchi.uploading') : t('parchi.upload')}
               </span>
             </ArrowButton>
+            {prescriptionId ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-12"
+                onClick={() => { setPrescriptionId(''); setParchiPreview(null) }}
+              >
+                <X className="h-5 w-5" aria-hidden /> {t('parchi.remove')}
+              </Button>
+            ) : null}
           </div>
         </FrostedCard>
       </div>
@@ -166,7 +238,7 @@ export function RequestCreate() {
       <Card>
         <CardContent className="space-y-5 pt-6">
           <div className="space-y-2">
-            <Label htmlFor="req-med" className="flex items-center gap-2 text-base font-semibold text-sw-forest"><Pill className="h-5 w-5 text-sw-olive" aria-hidden />{t('req.medicine')} *</Label>
+            <Label htmlFor="req-med" className="flex items-center gap-2 text-base font-semibold text-sw-forest"><Pill className="h-5 w-5 text-sw-olive" aria-hidden />{prescriptionId ? t('parchi.medicineOptional') : `${t('req.medicine')} *`}</Label>
             <Input
               id="req-med"
               value={medicineName}
@@ -189,23 +261,11 @@ export function RequestCreate() {
               />
             </div>
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="req-radius" className="flex items-center gap-2 text-base font-semibold text-sw-forest">
-                  <Navigation className="h-5 w-5 text-sw-olive" aria-hidden />
-                  {t('req.radius')}
-                </Label>
-                <span className="rounded-full bg-sw-lime px-3 py-1 text-base font-bold tabular-nums text-sw-forest">{radiusKm} km</span>
-              </div>
-              <Slider
-                id="req-radius"
-                aria-label={t('med.search.radius')}
-                className="min-h-12"
-                value={[radiusKm]}
-                onValueChange={(v) => setRadiusKm(v[0])}
-                min={5}
-                max={50}
-                step={5}
-              />
+              <Label className="flex items-center gap-2 text-base font-semibold text-sw-forest">
+                <Navigation className="h-5 w-5 text-sw-olive" aria-hidden />
+                {t('parchi.radiusChipsLabel')}
+              </Label>
+              <RadiusChips value={radiusKm} onChange={setRadiusKm} />
             </div>
           </div>
 
@@ -232,7 +292,7 @@ export function RequestCreate() {
                 {t('pat.noRxUploaded')} <button type="button" onClick={() => setView('prescriptions')} className="inline-flex min-h-12 items-center rounded-full px-2 font-bold text-sw-forest underline underline-offset-4 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">{t('pat.uploadOne')}</button> {t('pat.forRxMedicines')}
               </div>
             ) : (
-              <Select value={prescriptionId || undefined} onValueChange={setPrescriptionId}>
+              <Select value={prescriptionId || undefined} onValueChange={(v) => { setPrescriptionId(v); setParchiPreview(null) }}>
                 <SelectTrigger id="request-rx-select" className="w-full rounded-full">
                   <SelectValue placeholder={t('pat.noRxAttached')} />
                 </SelectTrigger>
@@ -252,7 +312,7 @@ export function RequestCreate() {
           <div className="flex flex-wrap items-center gap-3 rounded-card bg-sw-sage px-5 py-3 text-base text-sw-forest">
             <MapPin className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
             {coordsLoading ? t('pat.detectingLocation') : coords ? (
-              <span>{t('pat.requestArea', { radius: radiusKm })}</span>
+              <span>{radiusKm >= INDIA_RADIUS_KM ? t('parchi.areaIndia') : t('parchi.areaKm', { radius: radiusKm })}</span>
             ) : (
               <>
                 <span className="min-w-0 flex-1">{t('pat.requestPinNote')}</span>

@@ -3,18 +3,28 @@
 // Pure selection/ranking/anonymization helpers (unit-tested, no DB import)
 // + db-injected orchestration used by the medicine-request routes.
 //
+// Radius semantics (owner 2027-01-01): minimum/default 50 km; the patient
+// may widen to 100 / 200 / 500 km or INDIA_RADIUS_KM (10000, the
+// "Poora India" sentinel — every APPROVED pharmacy). Legacy rows with a
+// smaller stored radius are read as 50 km (normalizeRadiusKm).
+//
 // Selection contract (selectBroadcastTargets):
 //   - Only APPROVED (verified) pharmacies are ever targeted.
 //   - With patient/request geo: nearest pharmacies by haversine distance,
-//     within the request radius first (max 15). If fewer than 10 are inside
-//     the radius, fill up to 10 with the next-nearest (hard cap 50 km —
-//     beyond that delivery is not realistic), then with same-city
-//     pharmacies that have no geo on file (matchType CITY, distance null).
-//   - Without geo: same-city match (case-insensitive), else same pincode
-//     prefix (first 3 digits, matchType PINCODE), else NO targets. We do
-//     not blast every pharmacy in the country: an anonymized request with
-//     zero targets stays OPEN and the patient is told no nearby verified
-//     pharmacy was found (request.broadcast.targetCount === 0).
+//     within the request radius first (max 50 targets; max 100 for
+//     India). The fill cap IS the radius — never beyond what the patient
+//     chose. If fewer than 10 are inside, same-city pharmacies with no
+//     geo on file fill up to 10 (matchType CITY, distance null). India
+//     also includes no-geo pharmacies (matchType INDIA).
+//   - Without geo: India => every APPROVED pharmacy (max 100). Otherwise
+//     same-city match (case-insensitive), else same pincode prefix
+//     (first 3 digits, matchType PINCODE), else NO targets: an anonymized
+//     request with zero targets stays OPEN and the patient is told no
+//     nearby verified pharmacy was found (broadcast.targetCount === 0).
+//   - Parchi feed: beyond broadcast targets, any APPROVED pharmacy inside
+//     the request radius may see/respond to an OPEN request
+//     (pharmacyFeedEligibility) — the feed is the common point where
+//     patient parchis land; broadcast targets only drive notifications.
 //   - Response SLA: pharmacies must respond within RESPONSE_SLA_MINUTES
 //     (30) of notification; target.expiresAt / request.responseDueAt carry
 //     the deadline and expireBroadcastTargets() sweeps lapsed targets.
@@ -35,9 +45,25 @@ import { relay, channels, events } from '@/lib/realtime'
 import { isMessagingConfigured, sendWhatsApp } from '@/lib/messaging'
 
 export const BROADCAST_MIN_TARGETS = 10
-export const BROADCAST_MAX_TARGETS = 15
-export const BROADCAST_EXPANSION_CAP_KM = 50
+export const BROADCAST_MAX_TARGETS = 50
+export const BROADCAST_MAX_TARGETS_INDIA = 100
+export const MIN_RADIUS_KM = 50
+export const DEFAULT_RADIUS_KM = 50
+/** "Poora India" sentinel radius: every APPROVED pharmacy is in range. */
+export const INDIA_RADIUS_KM = 10000
+export const RADIUS_OPTIONS_KM = [50, 100, 200, 500, INDIA_RADIUS_KM] as const
 export const RESPONSE_SLA_MINUTES = 30
+
+/** Clamp any client/legacy radius into 50..10000 (default 50). */
+export function normalizeRadiusKm(value?: number | null, fallback: number = DEFAULT_RADIUS_KM): number {
+  const n = value == null ? NaN : Number(value)
+  if (!Number.isFinite(n)) return Math.min(Math.max(Math.round(fallback), MIN_RADIUS_KM), INDIA_RADIUS_KM)
+  return Math.min(Math.max(Math.round(n), MIN_RADIUS_KM), INDIA_RADIUS_KM)
+}
+
+export function isIndiaRadius(radiusKm?: number | null): boolean {
+  return normalizeRadiusKm(radiusKm) >= INDIA_RADIUS_KM
+}
 
 export const RANKING_WEIGHTS = {
   price: 0.4,
@@ -71,7 +97,7 @@ export interface BroadcastOrigin extends GeoPoint {
 export interface BroadcastTargetSelection {
   pharmacyId: string
   distanceKm: number | null
-  matchType: 'GEO' | 'CITY' | 'PINCODE'
+  matchType: 'GEO' | 'CITY' | 'PINCODE' | 'INDIA'
 }
 
 function isValidGeo<T extends GeoPoint>(p: T | null | undefined): p is T & { latitude: number; longitude: number } {
@@ -106,9 +132,11 @@ export function selectBroadcastTargets(
   pharmacies: BroadcastPharmacy[],
   origin: BroadcastOrigin,
   opts: { min?: number; max?: number } = {},
-): { targets: BroadcastTargetSelection[]; mode: 'GEO' | 'CITY' | 'PINCODE' | 'NONE' } {
+): { targets: BroadcastTargetSelection[]; mode: 'GEO' | 'CITY' | 'PINCODE' | 'INDIA' | 'NONE' } {
   const min = opts.min ?? BROADCAST_MIN_TARGETS
-  const max = opts.max ?? BROADCAST_MAX_TARGETS
+  const radiusKm = normalizeRadiusKm(origin.radiusKm)
+  const india = radiusKm >= INDIA_RADIUS_KM
+  const max = opts.max ?? (india ? BROADCAST_MAX_TARGETS_INDIA : BROADCAST_MAX_TARGETS)
   const verified = (pharmacies || []).filter(
     (p) => p && p.id && (!p.verificationStatus || p.verificationStatus === 'APPROVED'),
   )
@@ -116,7 +144,6 @@ export function selectBroadcastTargets(
     (b.rating || 0) - (a.rating || 0)
 
   if (isValidGeo(origin)) {
-    const radiusKm = Math.min(Math.max(origin.radiusKm ?? 10, 1), 50)
     const withDistance = verified
       .filter(isValidGeo)
       .map((p) => ({ p, distanceKm: haversineKm(origin, p) }))
@@ -130,22 +157,25 @@ export function selectBroadcastTargets(
         targets.push(t)
       }
     }
-    // 1) Inside the requested radius, nearest first, up to max.
+    // 1) Inside the requested radius, nearest first, up to max. The
+    //    fill cap is the radius itself — never beyond the patient's pick.
     for (const { p, distanceKm } of withDistance) {
       if (distanceKm <= radiusKm) {
-        push({ pharmacyId: p.id, distanceKm: round2(distanceKm), matchType: 'GEO' })
+        push({ pharmacyId: p.id, distanceKm: round2(distanceKm), matchType: india ? 'INDIA' : 'GEO' })
       }
     }
-    // 2) Fill to min with next-nearest (hard cap), rural sparsity.
-    if (targets.length < min) {
+    if (india) {
+      // 2-India) Poora India: every remaining APPROVED pharmacy, geo or
+      //    not (distance when known), rating order for the no-geo rest.
       for (const { p, distanceKm } of withDistance) {
-        if (targets.length >= min) break
-        if (distanceKm <= BROADCAST_EXPANSION_CAP_KM) {
-          push({ pharmacyId: p.id, distanceKm: round2(distanceKm), matchType: 'GEO' })
-        }
+        push({ pharmacyId: p.id, distanceKm: round2(distanceKm), matchType: 'INDIA' })
       }
+      for (const p of verified.filter((x) => !isValidGeo(x)).sort(byRating)) {
+        push({ pharmacyId: p.id, distanceKm: null, matchType: 'INDIA' })
+      }
+      return { targets, mode: targets.length ? 'INDIA' : 'NONE' }
     }
-    // 3) Still short: same-city pharmacies without geo on file.
+    // 2) Still short of min: same-city pharmacies without geo on file.
     if (targets.length < min && normCity(origin.city)) {
       for (const p of verified.filter((x) => !isValidGeo(x) && normCity(x.city) === normCity(origin.city)).sort(byRating)) {
         if (targets.length >= min) break
@@ -155,6 +185,12 @@ export function selectBroadcastTargets(
     return { targets, mode: targets.length ? 'GEO' : 'NONE' }
   }
 
+  // No geo + India: every APPROVED pharmacy (rating order, max 100).
+  if (india) {
+    const targets = [...verified].sort(byRating).slice(0, max)
+      .map((p) => ({ pharmacyId: p.id, distanceKm: null, matchType: 'INDIA' as const }))
+    return { targets, mode: targets.length ? 'INDIA' : 'NONE' }
+  }
   // No geo: city match, then pincode-prefix match, then none (documented).
   if (normCity(origin.city)) {
     const cityMatches = verified
@@ -181,6 +217,87 @@ export function selectBroadcastTargets(
     }
   }
   return { targets: [], mode: 'NONE' }
+}
+
+// ---------- Parchi feed eligibility (pure) ----------
+
+export interface FeedEligibility {
+  eligible: boolean
+  distanceKm: number | null
+  via: 'INDIA' | 'GEO' | 'PINCODE' | null
+}
+
+/**
+ * May this pharmacy see/respond to this request in the parchi feed
+ * (beyond being broadcast-targeted or having already responded)?
+ * OPEN/RESPONDED + unexpired only; India radius admits every APPROVED
+ * pharmacy; with geo on both sides the haversine distance must be
+ * within the (min-50) radius; without geo the pincode prefix (first 3
+ * digits) must match. Patient identity stays anonymized regardless —
+ * this only gates visibility of the anonymized request + parchi photo.
+ */
+export function pharmacyFeedEligibility(
+  request: {
+    status?: string | null
+    radiusKm?: number | null
+    latitude?: number | null
+    longitude?: number | null
+    pincode?: string | null
+    expiresAt?: Date | string | null
+  },
+  pharmacy: BroadcastPharmacy,
+  now: Date = new Date(),
+): FeedEligibility {
+  const no: FeedEligibility = { eligible: false, distanceKm: null, via: null }
+  if (!pharmacy?.id) return no
+  if (pharmacy.verificationStatus && pharmacy.verificationStatus !== 'APPROVED') return no
+  if (!QUOTEABLE_REQUEST_STATUSES.includes(request.status as never)) return no
+  if (request.expiresAt && new Date(request.expiresAt).getTime() <= now.getTime()) return no
+  const radiusKm = normalizeRadiusKm(request.radiusKm)
+  const bothGeo = isValidGeo(request) && isValidGeo(pharmacy)
+  const distanceKm = bothGeo ? round2(haversineKm(request, pharmacy)) : null
+  if (radiusKm >= INDIA_RADIUS_KM) return { eligible: true, distanceKm, via: 'INDIA' }
+  if (bothGeo) {
+    return distanceKm != null && distanceKm <= radiusKm
+      ? { eligible: true, distanceKm, via: 'GEO' }
+      : { eligible: false, distanceKm, via: null }
+  }
+  const reqPin = pinPrefix(request.pincode)
+  if (reqPin.length === 3 && pinPrefix(pharmacy.pincode) === reqPin) {
+    return { eligible: true, distanceKm: null, via: 'PINCODE' }
+  }
+  return no
+}
+
+/**
+ * Storage object key inside a stored Prescription.documentUrl, across
+ * the shapes this app writes: the durable serve URL
+ * (/api/v1/uploads/prescription?bucket=prescriptions&path=<key>), a
+ * Supabase signed URL (.../object/sign/prescriptions/<key>?token=), and
+ * an S3/Backblaze presigned URL (https://endpoint/<bucket>/<key>?X-Amz-…)
+ * where the key is "<userId>/<file>". Null when nothing safe is found.
+ */
+export function extractPrescriptionStoragePath(documentUrl?: string | null): string | null {
+  if (!documentUrl) return null
+  const v = documentUrl.trim()
+  if (!v || v.includes('..')) return null
+  try {
+    const url = new URL(v, 'https://swasth.local')
+    const pathParam = url.searchParams.get('path')
+    if (pathParam && !pathParam.includes('..')) return pathParam
+    const segments = url.pathname.split('/').filter(Boolean).map((s) => decodeURIComponent(s))
+    const bucketIdx = segments.lastIndexOf('prescriptions')
+    if (bucketIdx >= 0 && segments.length > bucketIdx + 1) {
+      return segments.slice(bucketIdx + 1).join('/')
+    }
+    // S3-style: /<physical-bucket>/<userId>/<file> — key is the last two.
+    if (segments.length >= 3 && /\.(jpe?g|png|webp|pdf)$/i.test(segments[segments.length - 1])) {
+      return segments.slice(-2).join('/')
+    }
+    return null
+  } catch {
+    return null
+  }
 }
 
 function round2(n: number): number {
@@ -294,6 +411,8 @@ export interface AnonymizedRequest {
   notes: string | null
   hasPrescription: boolean
   prescriptionId: string | null
+  /** Eligibility-gated parchi photo serve URL (feed/detail only). */
+  prescriptionPhotoUrl: string | null
   createdAt: Date | string
   expiresAt: Date | string | null
   responseDueAt: Date | string | null
@@ -310,7 +429,7 @@ export interface AnonymizedRequest {
  */
 export function anonymizeRequestForPharmacy(
   request: any,
-  opts: { distanceKm?: number | null; revealPatient?: boolean } = {},
+  opts: { distanceKm?: number | null; revealPatient?: boolean; prescriptionPhotoUrl?: string | null } = {},
 ): AnonymizedRequest {
   const out: AnonymizedRequest = {
     id: request.id,
@@ -318,12 +437,13 @@ export function anonymizeRequestForPharmacy(
     medicineId: request.medicineId ?? null,
     quantity: request.quantity,
     status: request.status,
-    radiusKm: request.radiusKm,
+    radiusKm: normalizeRadiusKm(request.radiusKm),
     city: request.city ?? request.patient?.city ?? null,
     pincode: request.pincode ?? request.patient?.pincode ?? null,
     notes: redactContactInfo(request.notes),
     hasPrescription: !!request.prescriptionId,
     prescriptionId: request.prescriptionId ?? null,
+    prescriptionPhotoUrl: request.prescriptionId ? (opts.prescriptionPhotoUrl ?? null) : null,
     createdAt: request.createdAt,
     expiresAt: request.expiresAt ?? null,
     responseDueAt: request.responseDueAt ?? null,
@@ -343,7 +463,7 @@ export function anonymizeRequestForPharmacy(
 // ---------- Orchestration (db injected; routes pass @/lib/db) ----------
 
 export interface BroadcastResult {
-  mode: 'GEO' | 'CITY' | 'PINCODE' | 'NONE'
+  mode: 'GEO' | 'CITY' | 'PINCODE' | 'INDIA' | 'NONE'
   targetCount: number
   targets: BroadcastTargetSelection[]
   responseDueAt: Date
@@ -550,7 +670,7 @@ export function quoteBlockReason(
   request: { status?: string | null; expiresAt?: Date | string | null },
   now: Date = new Date(),
 ): BroadcastGuardResult {
-  if (!QUOTEABLE_REQUEST_STATUSES.includes(request.status as any)) {
+  if (!QUOTEABLE_REQUEST_STATUSES.includes(request.status as never)) {
     return guardFail(
       request.status === 'PENDING_CONSENT' ? 'CONSENT_PENDING' : 'REQUEST_NOT_QUOTABLE',
       request.status === 'PENDING_CONSENT'

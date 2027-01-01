@@ -6,7 +6,6 @@ import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { Slider } from '@/components/ui/slider'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Sticker } from '@/components/design/sticker'
@@ -36,6 +35,7 @@ import { MedicineImage } from '@/components/app/common/medicine-image'
 import { toast } from 'sonner'
 import { EmptyArt, SortSelect, safeNumber, tOr } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
+import { RadiusChips, INDIA_RADIUS_KM } from '@/components/app/common/radius-chips'
 
 interface Medicine {
   id: string
@@ -215,7 +215,7 @@ export function FindMedicine() {
   const { coords, loading: coordsLoading, denied: coordsDenied, request: requestCoords } = useCoords()
 
   const [query, setQuery] = React.useState(initialQuery)
-  const [radius, setRadius] = React.useState(15)
+  const [radius, setRadius] = React.useState(50)
   const [results, setResults] = React.useState<SearchResult[]>([])
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -283,6 +283,7 @@ export function FindMedicine() {
             ...(coords ? { lat: coords.lat, lng: coords.lng } : {}),
             ...(!coords && /^[1-9]\d{5}$/.test(pincode.trim()) ? { pincode: pincode.trim() } : {}),
             radiusKm: r,
+            sortBy: sort === 'price' ? 'price' : 'distance',
           }
         )
         if (searchSeqRef.current !== seq) return // stale response
@@ -295,7 +296,7 @@ export function FindMedicine() {
         if (searchSeqRef.current === seq) setLoading(false)
       }
     },
-    [coords, pincode]
+    [coords, pincode, sort]
   )
 
   // One debounced effect for query/radius/location changes (the old
@@ -311,7 +312,9 @@ export function FindMedicine() {
     runSearch(query, radius)
   }
 
-  const handleAdd = (pharmacy: PharmacyResult, medicine: Medicine) => {
+  // Price dekh kar book: chuni pharmacy se cart mein dal kar seedha
+  // cart/checkout flow par le jao (Rx gate checkout par lagta hai).
+  const handleBook = (pharmacy: PharmacyResult, medicine: Medicine) => {
     addToCart({
       pharmacyId: pharmacy.pharmacyId,
       pharmacyName: pharmacy.pharmacyName,
@@ -322,9 +325,8 @@ export function FindMedicine() {
       mrp: pharmacy.mrp,
       prescriptionRequired: medicine.prescriptionRequired,
     })
-    toast.success(t('pat.addedToCartName', { name: medicine.name }), {
-      action: { label: t('pat.viewCart'), onClick: () => setView('cart') },
-    })
+    toast.success(t('pat.addedToCartName', { name: medicine.name }))
+    setView('cart')
   }
 
   return (
@@ -399,23 +401,11 @@ export function FindMedicine() {
         </div>
 
         <div className="mt-5 space-y-2 px-2">
-          <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="radius" className="flex items-center gap-2 text-base font-semibold text-sw-forest">
-              <Navigation className="h-5 w-5 text-sw-forest" aria-hidden />
-              {t('med.search.radius')}
-            </Label>
-            <Sticker tone="white">{t('pat2.common.km', { distance: radius })}</Sticker>
-          </div>
-          <Slider
-            id="radius"
-            value={[radius]}
-            onValueChange={(v) => setRadius(v[0])}
-            min={5}
-            max={50}
-            step={5}
-            aria-label={t('med.search.radius')}
-            className="min-h-12"
-          />
+          <Label className="flex items-center gap-2 text-base font-semibold text-sw-forest">
+            <Navigation className="h-5 w-5 text-sw-forest" aria-hidden />
+            {t('parchi.radiusChipsLabel')}
+          </Label>
+          <RadiusChips value={radius} onChange={setRadius} />
         </div>
       </section>
 
@@ -515,7 +505,9 @@ export function FindMedicine() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-base text-sw-muted" role="status">
-              {t('pat2.find.resultsCount', { count: results.length, radius })}
+              {radius >= INDIA_RADIUS_KM
+                ? t('parchi.searchResultsIndia', { count: results.length })
+                : t('pat2.find.resultsCount', { count: results.length, radius })}
             </p>
             <SortSelect value={sort} onChange={setSort} label={t('common.sort')}
               options={[
@@ -548,7 +540,8 @@ export function FindMedicine() {
                 onToggle={() => setExpanded((p) => ({ ...p, [r.medicine.id]: !p[r.medicine.id] }))}
                 cartQty={(pharmacyId: string, medicineId: string) =>
                   cart.filter((c) => c.pharmacyId === pharmacyId && c.medicineId === medicineId).reduce((n, c) => n + c.quantity, 0)}
-                onAdd={handleAdd}
+                onBook={handleBook}
+                sort={sort}
                 onBroadcast={() => setView('request-create', { medicineName: r.medicine.name })}
                 onUploadRx={() => setView('prescriptions')}
                 onDetail={() => setView('medicine-detail', { id: r.medicine.id })}
@@ -589,7 +582,8 @@ function MedicineResultCard({
   result,
   expanded,
   onToggle,
-  onAdd,
+  onBook,
+  sort,
   cartQty,
   onBroadcast,
   onUploadRx,
@@ -599,7 +593,8 @@ function MedicineResultCard({
   result: SearchResult
   expanded: boolean
   onToggle: () => void
-  onAdd: (pharmacy: PharmacyResult, medicine: Medicine) => void
+  onBook: (pharmacy: PharmacyResult, medicine: Medicine) => void
+  sort: string
   cartQty: (pharmacyId: string, medicineId: string) => number
   onBroadcast: () => void
   onUploadRx: () => void
@@ -607,7 +602,13 @@ function MedicineResultCard({
   t: (k: string, vars?: Record<string, string | number>) => string
 }) {
   const m = result.medicine
-  const pharmacies = result.pharmacies || []
+  const pharmacies = [...(result.pharmacies || [])].sort((a, b) =>
+    sort === 'price'
+      ? (a.availabilityStatus === 'OUT_OF_STOCK' ? 1 : 0) - (b.availabilityStatus === 'OUT_OF_STOCK' ? 1 : 0)
+        || safeNumber(a.sellingPrice) - safeNumber(b.sellingPrice)
+      : sort === 'distance'
+        ? safeNumber(a.distanceKm, Number.MAX_SAFE_INTEGER) - safeNumber(b.distanceKm, Number.MAX_SAFE_INTEGER)
+        : 0)
   const visiblePharmacies = expanded ? pharmacies : pharmacies.slice(0, 3)
   const hiddenCount = Math.max(0, pharmacies.length - 3)
 
@@ -701,17 +702,23 @@ function MedicineResultCard({
                   <span className="text-lg font-semibold text-sw-forest">
                     <Currency amount={p.sellingPrice} />
                   </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Pill className="h-4 w-4" aria-hidden />
+                    {p.availabilityStatus === 'OUT_OF_STOCK' || p.quantity <= 0
+                      ? t('phdash.notAvailable')
+                      : t('parchi.stockLeft', { n: p.quantity })}
+                  </span>
                   <Freshness updatedAt={p.updatedAt} />
                 </div>
               </div>
               <ArrowButton
                 size="sm"
                 className="shrink-0"
-                disabled={p.availabilityStatus === 'OUT_OF_STOCK' || !p.withinRadius}
-                onClick={() => onAdd(p, m)}
-                aria-label={t('pat2.find.addFrom', { name: m.name, pharmacy: p.pharmacyName })}
+                disabled={p.availabilityStatus === 'OUT_OF_STOCK' || p.quantity <= 0}
+                onClick={() => onBook(p, m)}
+                aria-label={t('parchi.bookFrom', { name: m.name, pharmacy: p.pharmacyName })}
               >
-                {cartQty(p.pharmacyId, m.id) > 0 ? t('pat.inCart', { count: cartQty(p.pharmacyId, m.id) }) : t('med.add')}
+                {cartQty(p.pharmacyId, m.id) > 0 ? t('pat.inCart', { count: cartQty(p.pharmacyId, m.id) }) : t('parchi.book')}
               </ArrowButton>
             </div>
           ))}
