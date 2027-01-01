@@ -222,9 +222,26 @@ async function createMedRequestHandler(req: NextRequest) {
 
   // Radius broadcast: nearest verified pharmacies only, anonymized payloads,
   // in-app notification + realtime + WhatsApp rail when configured.
-  const broadcast = await broadcastMedicineRequest(db, request, { now })
+  // Fail-safe: the request row already exists and the pharmacy parchi
+  // feed admits by radius eligibility even without broadcast targets,
+  // so a broadcast/notification failure must never 500 the patient
+  // (live bug: Poora India requests created but returned 500).
+  let broadcast: Awaited<ReturnType<typeof broadcastMedicineRequest>>
+  try {
+    broadcast = await broadcastMedicineRequest(db, request, { now })
+  } catch (err) {
+    console.error('[medicine-requests] broadcast failed', err)
+    broadcast = {
+      mode: 'NONE',
+      targetCount: 0,
+      targets: [],
+      responseDueAt: responseDueAt(now),
+      notificationsCreated: 0,
+      messaging: { attempted: 0, sent: 0, failed: 0, configured: false },
+    }
+  }
 
-  await db.auditLog.create({
+  try { await db.auditLog.create({
     data: {
       actorId: session.userId,
       actorRole: session.role,
@@ -238,7 +255,7 @@ async function createMedRequestHandler(req: NextRequest) {
         messaging: broadcast.messaging,
       }),
     },
-  })
+  }) } catch (err) { console.error('[medicine-requests] audit failed', err) }
 
   void emitEvent({ event: 'request_created', aggregateType: 'medicine_request', aggregateId: request.id, actorId: session.userId, metadata: { status: request.status } })
   return ok({
